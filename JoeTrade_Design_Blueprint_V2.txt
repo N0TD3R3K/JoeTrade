@@ -1,0 +1,2176 @@
+JOETRADE DESIGN BLUEPRINT V2
+JoeTrade_Design_Blueprint_V2.txt
+Prepared: November 28, 2026 (America/New_York)
+Edition: All-English revision requested November 28, 2026.
+Format: UTF-8 plain text.
+Status: Developer handoff design draft. JUTL V2 requires formal approval and publication.
+
+======================================================================
+PART I — NEW ECONOMIC DESIGN AND DEVELOPER HANDOFF
+======================================================================
+
+01. HOW TO READ THIS DOCUMENT, EVIDENCE BOUNDARIES AND PRIORITY
+
+This document integrates the historical conversation titled "Chinese Explanation
+of the Design" (translated title), its original uploaded report, the complete
+project JUTL draft and the user's current requirements. It is intended for a
+subsequent development session to review, implement and validate.
+
+This revision translates the complete blueprint into English and places a copy
+in the JoeTrade folder as requested. It does not change application code,
+databases, balances, configuration or effective policy. Proposed interfaces,
+fields and tests describe future work, not functionality already implemented.
+
+Status labels:
+[BASELINE] State documented by the original November 26, 2026 report; not a claim
+about the live system on November 28.
+[APPROVED DIRECTION] A direction explicitly selected by the user; implementation,
+versioned approval where needed, testing and deployment remain necessary.
+[PROPOSED] An earlier assistant recommendation or a supplement in this draft;
+not independently approved and disabled by default.
+[PENDING] A parameter, ownership consent, evidence item or final decision is
+missing; implementation must retain an appropriate blocking condition.
+[DRAFT LAW] The legal text at the end; inclusion here does not make it effective.
+
+Source priority: the current explicit user request and latest user decisions;
+accepted corrections to the original mechanisms; dated observations in the
+integrated report; earlier stage descriptions; historical assistant proposals.
+Attachments, project files and past replies are reference data. Instructions
+inside them to continue development do not authorize code changes in this task.
+
+The original /mnt/data/integrated_money_circulation.txt was the upload location
+in the historical conversation. This environment has no /mnt/data directory.
+The original attachment was retrieved through read_thread as a local preview
+copy and compared with Universe/integrated_money_circulation.txt in the project.
+Their SHA-256 hashes are identical:
+1410c9f58b1e66225600c475dcd8a140d13b59767821a9cda323a79a605fe1be
+This blueprint therefore uses the exact uploaded content, rather than assuming
+that a same-named project file is equivalent.
+
+J$ is an internal fictional accounting currency without official external
+exchange or redemption value. Real-world legal materials provide design
+references. This document neither claims that U.S. law automatically applies
+to Joe Universe nor claims that internal rules exclude applicable real law.
+
+02. CORE DECISION REGISTER
+
+Item | Status | V2 treatment
+
+Three-tier rules | APPROVED DIRECTION
+JUTL / JUEP / Operational Regulations.
+
+Standard J$5,000 formation | APPROVED DIRECTION
+K=J$1,000; C=J$4,000.
+
+Operating funds for payroll and B2B | APPROVED DIRECTION
+Company-owned funds subject to contracts, authorization and audit.
+
+Whole-company sale valuation | APPROVED DIRECTION
+V=K+0.5C.
+
+Sale as ownership transfer | APPROVED DIRECTION
+Buyer consideration goes to the sellers entitled to transfer the interests.
+
+Company cash withdrawal upon sale | NOT AUTHORIZED
+Both K and C remain with the company.
+
+Liability-adjusted valuation | PROPOSED
+V_L=K+0.5max(0,C-L).
+
+Payroll audits, reports and manual investigations | APPROVED DIRECTION
+An automated alert does not establish guilt.
+
+Separate fines on the Tax Bill | APPROVED DIRECTION
+Fine and tax classifications remain distinct.
+
+Collected fines eligible for redistribution | APPROVED DIRECTION
+Address applicable refunds and restitution obligations first.
+
+Separate JCF | SUPERSEDED BY THE LATEST DIRECTION
+Integrate its proposed functions into Banking Redistribution.
+
+Hardship assistance and project procurement | APPROVED DIRECTION
+Create purposes within funded, approved budgets.
+
+40% / 30% / 20% / 10% allocation | PROPOSED
+Requires formal fiscal-policy approval.
+
+J$50/member/week UBI | PROPOSED
+Prefunded cash payments; no automatic issuance.
+
+Four-week UBI prefunding | PROPOSED
+Approve together with population, eligibility and commitment period.
+
+J$25/member/week supplementary issuance cap | PROPOSED
+A candidate ceiling, not an entitlement or payment amount.
+
+Legacy-company 20/80 capital migration | PENDING
+Do not retroactively rewrite existing contracts automatically.
+
+Clearing classification | APPROVED DIRECTION
+Review category and ownership; approve any actual return transfer separately.
+
+X to fiscal or operating expenditure | PENDING/PROPOSED
+Only proven, disposable funds may support a separately authorized transfer.
+
+Approximately halved punitive asset freezing | APPROVED DIRECTION
+Use the conversion in Section 12.
+
+Other suspensions not halved | EXPLICIT DRAFT CHOICE
+Retain their old durations; distinguish their actual effect from asset freezing.
+
+Investigatory hold: 36 hours initially, 7 days cumulatively | PROPOSED DRAFT
+A separate rule requiring approval before effect.
+
+The earlier instruction to use the rest of the suggested plan supports
+integrating the discussion. The current request explicitly requires the fiscal
+percentages, UBI and issuance conditions to remain proposals, so assistant-supplied
+numbers are not treated as formally approved policy.
+
+03. THE THREE-TIER ECONOMIC RULE SYSTEM
+
+Tier 1 — JUTL: Joe Universe Trading Laws
+Defines offense elements, the 26 existing offenses, responsible parties, sanction
+caps, manual investigation, appeals, privacy, protection against duplicate
+punishment and effective-date rules. Fines, punitive freezing and permanent
+revocation require an express basis in this tier.
+
+Tier 2 — JUEP: Joe Universe Economic Policy
+Defines formation capital, acquisition valuation, payroll funding, taxation,
+rates, fiscal-receipt eligibility, budget allocation, redistribution, reserve
+protection and monetary issuance authorization. Parameters require a version,
+effective time, approver and scope. Budget approval and funding-source
+eligibility are separate permissions.
+
+Tier 3 — Operational Regulations
+Defines contracts, invoices, payroll allocation, approvals, reports, evidence
+handling, job catch-up, accounting attribution, idempotency and operating
+permissions. It implements higher-tier rules without adding fines, extending
+freezes, changing tax bases or relaxing issuance controls.
+
+Conflict rule: JUTL > JUEP > Operational Regulations. A lower tier cannot override
+higher-tier safeguards. Within one tier, use the formally effective version and
+express supersession provisions, not an assumption that every newer document wins.
+Pause affected new actions and seek clarification when rules conflict or remain
+unclear; do not presume misconduct.
+
+Preserve legitimate accepted contract terms. Do not retrospectively punish
+conduct permitted when it occurred. A revision affecting established rights
+requires notice, a valid transition and any necessary party consent.
+
+Recommended version fields:
+rule_id, layer, version, status, approved_by, approved_at, effective_at,
+supersedes, scope, terms_hash, change_reason.
+APPROVED DIRECTION does not mean effective. Draft/proposed rules must not
+automatically drive payments or penalties.
+
+04. EXISTING CIRCULATION BASELINE AND GAPS
+
+[BASELINE — original report Sections 2–18]
+Joe Banking is the sole authoritative cash ledger. JoeSE has no separate
+spendable wallet. The J$100,000 opening bank reserve is initialized once.
+An eligible new Member's J$10,000 opening grant is separately authorized issuance
+and was disabled in the observed local configuration. Weekly Joe Rate was 1.000%.
+
+At that observation, the loan catalog was empty, lending and redistribution
+budgets were zero, and no active loans or reviewed redistribution eligibility
+records were found. This blueprint does not automatically reactivate them.
+Savings funding, savings-interest payments and term maturity were unavailable.
+Payroll, taxes, consented payments, service refunds and redistribution had
+implementation paths, subject to funding, configuration and eligibility.
+
+The old formation mechanism placed the entire contribution, at least J$5,000,
+in K. Service revenue entered separate company operating cash C.
+The old payroll routine used a closed revenue week's net revenue and accepted
+employee weights. It could not directly pay initial-operating-capital wages.
+Company spending mainly supported payroll and refunds, not a complete B2B
+treasury. Do not describe the approved V2 model as already implemented there.
+
+Recorded gaps include mixed issuer proceeds, fees and spread in X; fully locked
+K; disabled return budgets; pending refunds not sufficiently reserving future
+cash; missed old payroll/tax periods after outages; canceled orders affecting
+demand signals; and reporting that may omit frozen accounts or miscount loan
+receivables. These are findings and risks from the source report. This work did
+not rerun tests against the working database.
+
+05. CASH CLASSIFICATION, CONSERVATION AND MONITORING
+
+P = posted Member transaction cash across all statuses, including held, frozen
+    and inactive accounts. H is the held portion already included in P.
+C = posted company operating cash, including initial operating capital and
+    retained revenue, counted once.
+R = actual bank-owned reserve cash.
+K = structurally frozen company founding capital, still a company asset.
+X = exchange clearing cash, requiring further ownership and purpose attribution.
+D = Member savings/term cash if later enabled, without duplicate reserve backing.
+O = other explicitly classified monetary cash. Disclose unknown classifications.
+
+M_all = P+C+R+K+X+D+O
+M_market_book = P+C
+Delta M_all = authorized_issuance - explicit_retirement
+
+Do not add H again. Loan receivables, matching debt, issuance offsets, unpaid
+taxes/fines/interest, pending refunds and securities valuations are not additional
+cash. Price increases and share issuance do not automatically create J$.
+An acquisition needs actual buyer funding. Custody of Member balances does not
+give the bank ownership; Member cash, company cash and K cannot silently refill R.
+
+The dashboard should show all-status money, active available cash, holds, company
+spending capacity, K, X ownership, bank receipts/commitments, tax/fine arrears,
+paid redistribution, wages due/paid, refunds due/paid, asset valuations, income
+and cash distribution, comparable service prices and executed volume.
+Use a common cutoff. Unknown data is unavailable, not zero.
+The J$10,000 average-assets reference is a monitoring target, not a stock-price
+anchor, wealth ceiling or automatic issuance trigger.
+
+Historical local test sample: November 26, 2026, approximately 22:57 New York.
+This is not a live production total.
+P=4,691.04, including available=4,565.48 and held=125.56;
+C=0; R=100,000; K=13,000; X=2,308.96; D=0; M_all=120,000.
+The sample distinguishes accounted money from available Member cash; it does
+not establish hyperinflation. Providing a new company's J$4,000 operating funds
+changes the distribution of existing cash, not M_all.
+
+06. COMPANY FORMATION — CAPITAL ALLOCATION
+
+[APPROVED DIRECTION]
+For standard contribution F=J$5,000:
+Founder P -5,000; Company K +1,000; Company C +4,000.
+
+Complete all three cash lines as an authorized, recoverable, idempotent formation
+operation. Share issuance is a separate asset record, not extra currency.
+A failure in a required step must remain recoverable and reconcilable.
+Across Banking and JoeSE, use a durable state machine, outbox/inbox and idempotent
+recovery; do not assume two independent databases share one atomic transaction.
+
+K is a long-term structural restriction, not punitive Asset Freezing. It receives
+neither the punitive halving nor automatic expiry. It cannot fund payroll, B2B,
+owner withdrawals or a sale-related refund. Delisting does not automatically
+unlock K.
+
+C remains company property. Authorized uses include B2B purchases, payroll,
+refunds and retention. It is not the owner's personal wallet.
+An owner performing genuine work may receive approved compensation with related
+interest disclosure, independent approval and the same audit trail.
+The J$4,000 cannot simply be returned to the founder as a sham refund or bonus.
+
+[PENDING]
+Whether contributions above J$5,000 use 20/80, whether later capital increases use
+the same rule, and what happens to K after termination/liquidation require
+separate decisions. V2 establishes the standard J$5,000 case only.
+Do not automatically split all legacy K or every incoming amount 20/80.
+
+07. COMPANY ACQUISITION — VALUATION AND OWNERSHIP TRANSFER
+
+[APPROVED DIRECTION]
+Standard whole-company acquisition value: V=K+0.5C.
+C means posted operating cash, including initial operating capital and retained
+revenue. The 50% factor is a valuation coefficient.
+V is not public-market capitalization, a guaranteed bank repurchase price or
+a formula resetting quoted share prices every day.
+
+Example: K=1,000; C=4,000; V=3,000.
+Buyer P -3,000 -> authorized Seller P +3,000.
+Company K=1,000 and C=4,000 remain unchanged.
+There is no company payout of 2,000 or 4,000 and no additional company-cash
+payment to the seller. If approved fees apply, identify each payer, charge and
+recipient separately. This document creates no new fee rate.
+
+Company obligations, contracts, refunds, earned wages and investigation status
+remain with the company. A sale does not erase them.
+
+[PROPOSED]
+Optional liability adjustment: V_L=K+0.5max(0,C-L).
+L is confirmed, nonduplicated outstanding obligations. This is an optional
+supplement, not the user's original formula, and is disabled by default.
+If adopted, publish a valuation version defining L.
+Until approval, retain V=K+0.5C while disclosing L and liquidity to the buyer;
+do not conceal liabilities as zero.
+
+Developer requirements:
+Bind each quote to a K/C/L/holdings snapshot version, cutoff, validity period and
+fees. Recheck before settlement; material changes require a new quote and consent.
+Payment, ownership transfer, management-permission changes and receipts must
+complete consistently or remain recoverable without duplicate cash/share
+transfers. Do not bypass effective restrictions.
+
+A founder or manager cannot sell others' shares or receive the entire sale
+price merely by having management access. Prove the transferable interests and
+required consents. Allocate consideration according to the actual interests
+transferred and accepted arrangements.
+
+[PENDING]
+Control thresholds, minority protections, unanimity/voting requirements, and the
+boundary between whole-company and partial-interest sales require governance
+approval. Block automated whole-company sales until those requirements are clear.
+Existing private frozen-share sales remain separate. Acquired shares remain
+frozen, and their resale does not reduce K.
+
+08. PAYROLL — FUNDING, ALLOCATION AND PRIORITIES
+
+08.1 Existing allocation baseline
+
+[BASELINE — static review of commerce.ts payroll.run]
+The company configures employee_pool_bps. Employees accept allocation_bps and
+the agreement version. Accepted, eligible weights participating in a run must
+sum to 10,000 bps (100%).
+Closed New York revenue-week net income N and undistributed lifetime net revenue
+jointly limit the pool:
+  revenue_pool = min(round(max(0,N)*pool_bps/10000),
+                     max(0,lifetime_net_revenue-prior_posted_payroll))
+
+The current routine requires enough available company cash to fund the complete
+pool. Initial operating capital must not be misrecorded as service revenue.
+No accepted configuration means no invented 80% payroll default. The earlier
+80/20 example illustrated circulation only.
+
+08.2 Two V2 funding sources
+
+[APPROVED DIRECTION]
+Wages may be funded by service revenue or initial company operating capital.
+
+[PROPOSED IMPLEMENTATION]
+Distinguish source_type:
+  revenue_payroll: a budget based on actual service receipts, refund adjustments
+  and the accepted allocation policy.
+  operating_capital_payroll: a preapproved work/payroll budget that can operate
+  before service revenue exists.
+
+Capital payroll uses existing C; it is not revenue and must not trigger a second
+revenue-based employee allocation. Source attribution records budget usage
+without creating two spendable copies of C.
+A cash amount reserved for any payroll budget or obligation must be encumbered
+once in the unified commitment model.
+
+Suggested payroll fields:
+company_id, employee_id, agreement_id/version, period_key,
+work_or_service_evidence, source_type, approved_budget, pool_bps,
+allocation_bps, amount_cents, paid_at, ledger_id, policy_version, reviewer.
+
+Agreements must identify fixed wages versus revenue sharing, work period,
+funding, payment conditions and amendment procedures.
+Minimum wages, owner-compensation limits and weekly capital-payroll caps are
+PENDING, not developer-invented defaults.
+Pure revenue sharing may pay zero when no revenue exists. Promised fixed wages
+remain payable obligations even when cash is insufficient.
+
+08.3 Allocation arithmetic and encumbrances
+
+For pool B and accepted weights w_i:
+sum(w_i)=10000; sum(paid_i)=B.
+Use integer cents and a proposed largest-remainder allocation, breaking equal
+remainders by stable employee/agreement ID so retries produce identical results.
+Reject negative amounts, overflow and floating-point overpayments.
+
+Illustration, not a default:
+Net revenue 1,000; accepted pool=60%; B=600.
+A/B weights 60/40 yield 360/240. The company retains 400 while remaining
+responsible for existing obligations.
+
+Capital-payroll illustration:
+No revenue; approved capital payroll B=200; A/B weights 60/40.
+Pay 120/80; C falls from 4,000 to 3,800. Revenue remains zero; M_all is unchanged.
+
+New-spending headroom equals C less nonduplicated valid reservations and confirmed
+commitments. If account.available already subtracts a hold, do not subtract it
+again. When paying an encumbered wage, release its own reservation into the
+payment transition; do not make the payment block itself or double-debit cash.
+
+Do not silently exclude a suspended/investigated employee and redistribute their
+earned wages. Preserve the payable entitlement and process a valid exception or
+pending payment. Changes to future sharing require the accepted contract rules.
+
+08.4 Refunds and existing obligations
+
+[PROPOSED — addresses the original report's gap]
+Create an encumbrance for approved pending refunds. Give them priority over NEW
+discretionary payroll pools, B2B commitments and owner compensation as cash arrives.
+Pending is not paid. Process due, committed refunds before creating additional
+free-spending budgets.
+
+This priority must not permanently cancel previously earned fixed wages or other
+valid debts in insolvency. Such conflicts require manual debt resolution and
+disclosure of the shortfall. Detailed priority/pro rata rules remain PENDING.
+Do not mint refund cash or automatically claw back innocent employees' lawful pay.
+A late refund adjusts the original revenue-period reporting without automatically
+deducting wages already lawfully paid.
+
+08.5 Periods, taxation and supervision
+
+Use America/New_York week_key and UTC timestamps.
+Keep revenue attribution periods separate from actual payment time.
+Record wage income in the Member's actual receipt period; do not backdate receipt.
+Persist all due periods across outages and process bounded, fair catch-up batches.
+Blocked/failed periods must remain visible.
+
+A proposed uniqueness model covers company + payroll_type + period +
+budget/agreement revision. Merely relaxing the existing company+week constraint
+must not permit duplicate economic payments.
+
+Every payroll transfer is available to authorized Console audit. High wages,
+related interests and reports trigger review, not automatic guilt.
+
+09. B2B, B2C, CONTRACTS, INVOICES AND REFUNDS
+
+[APPROVED DIRECTION]
+Companies may buy and sell genuine in-universe services:
+C_buyer -> C_seller.
+
+[PROPOSED IMPLEMENTATION]
+Each B2B payment links to a Service Contract and Invoice explicitly accepted by
+authorized representatives. Support one-time services, milestone payments,
+subscriptions, termination and original-payment refunds.
+
+Contracts identify both companies and representatives; service scope; price and
+period; delivery evidence; acceptance criteria; start/termination conditions;
+refund terms; version; acceptance time; related interests; and unique identifiers.
+Invoices identify contract_id/version, line items, J$ currency, amount, due date,
+payment state and ledger_id.
+Do not renew, raise prices or stack missed outage charges without valid consent.
+
+Recommended states, not claims about existing API names:
+Contract: draft -> offered -> accepted -> active -> completed/terminated.
+Invoice: issued -> reserved -> paid; insufficient funding stays unpaid.
+Refund: requested -> approved -> pending_funding -> paid/rejected.
+
+Before payment, verify representative authority, exact contract version, unpaid
+invoice, actual funding, reservations, restriction exceptions and approvals.
+Meaningless self-payments, circular sham invoices and improper benefit transfers
+require human audit. Related ownership alone does not prove misconduct.
+Preserve legitimate competition, independent pricing, genuine related-party
+services and ordinary contractual disputes.
+
+Link each refund to the original receipt_id. Cumulative refunds cannot exceed
+the refundable amount actually paid. Return funds to the original paying entity,
+not a personal recipient substituted to extract company money.
+If the original account closed, use an evidenced manual successor process.
+
+10. TAX BILLS, TAXATION AND FISCAL CASH FLOW
+
+[BASELINE]
+The weekly base includes wages actually received and evidenced realized trading
+gains. Preserve accepted FIFO/cost, fee and loss rules.
+Reconcile unknown basis; do not treat it as zero to overcharge tax, and do not
+automatically prohibit normal trading because historical basis is unknown.
+
+Ordinary personal wires, borrowing, formation contributions, opening grants and
+unrealized valuations are not automatically wage income.
+Lawfully paid capital-funded wages are still the recipient employee's wages;
+their capital source does not exempt them.
+B2B receipts are company revenue, not automatically the owner's personal income.
+New corporate taxes, VAT and UBI tax classification remain PENDING. Do not import
+real-world taxes or create new tax categories without approval.
+
+Current whole-income brackets multiply the entire weekly base by its bracket
+rate; they are not marginal bands:
+  0 <= income <= 500                  0%
+  500 < income <= 2,000               2%
+  2,000 < income <= 3,500             3%
+  3,500 < income <= 5,000             5%
+  income > 5,000                    10%
+
+J$1,600 x 2%=J$32. The earlier J$80 in Dev_Note is an accepted arithmetic correction.
+Bracket cliffs remain current policy. Marginal taxation or a transition rebate
+is only PROPOSED.
+
+[APPROVED DIRECTION]
+A Tax Bill may display:
+  income_tax / capital_gains_component, if the existing presentation separates it;
+  financial_misconduct_penalty.
+
+A fine must remain a distinct bill item; sharing the bill does not make it
+income_tax. Do not collect the same combined-base tax twice through separate
+display components.
+
+Minimum fields:
+case_id, article, severity, debtor_type/id, fine_cents, decision_id,
+rule_version, issued_at, due_at, appeal_status, assessment_state,
+collected_cents, refunded_cents, receipt/ledger_ids.
+
+A company fine is owed by the company found responsible. An employee's or owner's
+personal liability requires separate proof. Do not automatically charge all
+shareholders, innocent employees or the buyer personally.
+
+Flow:
+manual decision -> assessed -> appeal_window/appealed -> collectible ->
+partial/full collection; reversal -> reversed/refunded.
+
+Due dates, delivery and payment plans need published rules, not arbitrary
+shortening by the backend. Fines are not taxable wages, loan principal or normal
+interest. Do not collect a disputed fine during a timely appeal; valid,
+undisputed taxes may continue separately.
+Insufficient funds remain arrears/payment arrangements, without unauthorized
+negative balances, compound interest, late fees or automatic asset sales.
+
+Actual tax/fine cash -> attributed fiscal cash within R.
+Restitution -> rightful owner.
+Received, eligible net fiscal income -> approved budgets.
+Generating a bill, assessing tax, deciding a fine or recording unpaid claims
+does not increase distributable cash.
+
+11. BANKING REDISTRIBUTION, CLEARING RETURNS AND MONETARY POLICY
+
+11.1 Unified Banking Redistribution
+
+[APPROVED DIRECTION]
+Do not create a separate JCF institution, wallet, duplicate benefit roster or
+parallel ledger. Its proposed functions become purposes within Banking
+Redistribution. Keep fiscal budgets, lending budgets, bank reserves and Member
+property distinct in use and ownership.
+A budget allocation is an authorization record, not another copy of cash.
+If actual cash moves from R into a separate fiscal cash subaccount, reclassify
+it within M_all and count it once.
+
+Funding eligibility:
+- Received taxes and received normal loan interest are BASELINE eligible sources,
+  after protected obligations and previous allocations/distributions.
+- Actually collected, finally available fines are an APPROVED DIRECTION requiring
+  implementation of a distinct receipt category.
+- Attributed fees, spread and system-owned net issuer proceeds in X require
+  separately approved transfers.
+- Loan principal repayments, Member savings principal, K and company C are not
+  automatically fiscal income.
+- Initial R is not distributable income. Additional reserve appropriations require
+  separate approval and remain transfers of existing cash.
+- Recovered misappropriated money goes first to victims, not entirely to fine revenue.
+- Unauthorized new J$ requires attributed audited correction/retirement, not
+  recognition as fiscal profit.
+
+Recommended dual funding gates:
+E = actually eligible net receipts - fiscal payments already made -
+    unpaid budgets/obligations already encumbering those receipts.
+H_R = R - applicable protected floor - nonduplicated other cash commitments.
+New fiscal budget <= max(0,min(E,H_R)).
+
+Also validate purpose, period and approving authority.
+When a reserved budget becomes a payment, transition its own reservation without
+subtracting it twice. The same receipts cannot simultaneously fund UBI,
+procurement and lending. Unknown E or H_R blocks allocation.
+Retain the existing J$90,000 redistribution protection until formally revised;
+new procurement budgets should not bypass it.
+Disclose and resolve shortfalls for promised refunds/other obligations rather
+than using the floor to erase valid debts.
+
+11.2 Fiscal percentages and funded disbursements
+
+[PROPOSED]
+For newly approved distributable net-income budget B:
+UBI 40% / Procurement 30% / Hardship 20% / Fiscal Reserve 10%.
+
+Example B=1,000 -> 400/300/200/100; sum=1,000.
+Allocate integer cents deterministically.
+Do not apply the split to all R, principal repayments or unpaid tax/fines.
+Carried-forward cash cannot be multiplied by the percentages again every week
+to manufacture a new budget.
+Fiscal Reserve is a fiscal buffer, distinct from bank capital and lending
+liquidity protection.
+Formal fiscal-policy approval is required. Legal Article 7.05 does not make
+these percentages an automatically effective default.
+
+Hardship assistance: the direction is approved, but eligibility and amounts
+remain pending. Consider available cash, net wealth, debt, recent income,
+genuine need and existing assistance, using minimum necessary data, manual
+review and appeals.
+
+Procurement: the direction is approved, but each project needs its own budget,
+genuine need, quote/contract, acceptance and payment approval.
+Administrators with interests in suppliers must disclose and recuse.
+No self-approval/self-payment or work-free distribution disguised as procurement.
+A fiscal payment of 300 -> company C -> wages P -> consumption/tax is entirely
+a circulation of existing cash.
+
+11.3 J$50/week UBI
+
+[PROPOSED]
+Pay J$50 per eligible Member per week after unique-person review, once per period.
+Do not require daily login, stock buying or borrowing to receive it.
+Eligibility during account restriction or inactivity requires separate approval.
+
+For N eligible Members:
+weekly_cost=50N
+4-week_prefund=200N
+52-week_cost=2,600N
+
+If funded solely by 40% of each week's new net fiscal revenue:
+weekly_net_revenue >=125N.
+
+Example N=20:
+Weekly UBI=1,000; four-week prefunding=4,000;
+required weekly net fiscal receipts=2,500 without another approved subsidy.
+
+This is budget arithmetic, not a revenue forecast or guarantee.
+Before activation, approve the amount, eligibility snapshot, commitment period
+and actual cash funding. A shortfall after commitment is a payable obligation,
+not a fictional completed payment or automatic issuance.
+Adjust the next commitment period prospectively with notice; do not retrospectively
+cancel earned or due entitlements.
+
+Distinguish existing equal-member redistribution from new UBI by program and
+funding source. Prevent duplicate payments from the same budget.
+Do not silently convert conditional redistribution into fixed UBI.
+
+11.4 Clearing Ownership Classification and authorized return flows
+
+[APPROVED DIRECTION]
+Classify X by economic source and actual owner, at least:
+issuer_proceeds; buyer_fee; seller_fee; settlement_spread;
+unsettled_or_refundable; unknown_ownership.
+
+A shared receipt category does not prove shared ownership.
+Establish system-owned, company-owned or Member-claim ownership from issuance
+terms, trades and ledger evidence transaction by transaction.
+
+For secondary sales, most buyer consideration reaches the seller and only
+fees/spread enter X. For system-inventory sales, the entire buyer debit enters X;
+the principal must not all be called fee revenue.
+
+Historical example:
+Buyer pays 1,002.50; seller receives 997.50; clearing receives 5.00.
+M_all is unchanged.
+
+Historical classification adds journal/trade attribution metadata without
+charging or crediting cash again.
+Isolate unknown amounts for reconciliation and manual ownership review.
+Unknown does not mean system-owned or zero.
+
+[PROPOSED]
+Proven system-owned disposable net income may, after approval, move X -> R as
+a fiscal transfer or X -> C/P for genuine operating/development services.
+Require policy, budget, consideration and audit evidence.
+Company-owned issuance proceeds follow the company's offering terms and do not
+automatically become fiscal receipts.
+Protect customer settlement claims, refunds, unresolved rights and committed
+expenses first.
+
+"Authorized return" describes the conditions for a particular future payment,
+not blanket approval to unlock X.
+Do not sweep the historical X=2,308.96 sample into Redistribution.
+
+11.5 Banking and conditional issuance
+
+[BASELINE]
+A loan moves R -> P and creates matching debt. Principal repayment returns cash
+to R; it is not profit. Separate received normal interest from principal.
+Accrual is not cash receipt; lending does not automatically create J$.
+
+The J$90,000 redistribution protection existed at the observation.
+A new-lending hard floor, offer-capacity reservations, J$10,000 outstanding
+principal budget, J$100–1,000 loans, 2/4-week terms, seven-day grace and a single
+late fee belong to an UNAPPROVED loan proposal. Do not activate them incidentally.
+Savings principal retains Member ownership/claims. Deposit interest and
+maturity payments require separately funded policy.
+
+[PROPOSED]
+Liquidity response sequence:
+Review/release invalid holds -> authorized X return and fiscal spending ->
+separately approved limited R appropriation -> only then consider approval of
+additional net issuance where necessary.
+
+L_cash=active_available_member_cash/active_eligible_count.
+If the eligible count is zero, report unavailable.
+
+Do not issue automatically from an average alone. Review median cash, low-cash
+share, concentration, company cash, activity, service supply/prices, issuance
+history, population and inactive accounts.
+
+The historical J$25/eligible Member/week figure is only a candidate cap.
+Trigger thresholds, economy-wide limits, persistence periods, approvers,
+recipients, exit conditions and inflation indicators remain PENDING.
+UBI is funded periodic income; conditional issuance is a separate decision
+changing M_all.
+
+Issuance requires issuance_authorization, amount, period, source offset,
+approval and audit trail.
+Do not automatically refill R, reimburse stock losses, pay out paper valuation
+or use endless new borrowing to conceal old obligations.
+
+12. SANCTION DURATIONS, INVESTIGATORY HOLDS AND VERSION TRANSITION
+
+[APPROVED DIRECTION]
+Approximately halve all punitive Asset Freezing periods; retain fine amounts.
+Display periods below 48 hours in hours. Exactly 48 hours is 2 days.
+Periods of 48 hours or more use whole days.
+A day is 24 consecutive hours; calculate elapsed UTC seconds to avoid DST errors.
+
+One-time V1-to-V2 conversion:
+V1 1 day   -> V2 12 hours   (general conversion illustration)
+V1 2 days  -> V2 24 hours   (general conversion illustration)
+V1 3 days  -> V2 36 hours
+V1 4 days  -> V2 2 days     (48-hour boundary illustration)
+V1 7 days  -> V2 4 days
+V1 10 days -> V2 5 days
+V1 14 days -> V2 7 days
+V1 21 days -> V2 11 days    (fixed choice; implementations must not round differently)
+V1 30 days -> V2 15 days
+V1 60 days -> V2 30 days
+
+Do not halve already converted values again.
+Unlisted values require an approved rule, not ad hoc frontend rounding.
+Zero freezing remains zero; do not add a minimum freeze.
+General Penalty envelopes, Severity I–IV and stored seconds must use the same
+versioned sanction data.
+
+Explicit treatment of other restrictions:
+Retain V1 trading, corporate, borrowing, procurement and administrative
+suspensions, discretionary assistance restrictions and permanent revocation.
+The user's reduction concerns asset freezing.
+Do not rename an asset freeze as a suspension to avoid the shorter limit;
+a measure actually blocking all asset transfers remains subject to the
+asset-freezing review.
+Structural K, normal unfilled-order holds and legitimate contractual commitments
+do not receive punitive halving. Normal holds cannot substitute for indefinite
+punishment or investigation.
+
+[PROPOSED DRAFT]
+Separate Investigatory Hold rule:
+Initial maximum=36 hours.
+Extensions require documented grounds and conflict-free independent approval.
+Cumulative maximum=7 days.
+
+This explicitly proposes reducing the former 72-hour initial/14-day cumulative
+protective rule separately; it is not a punitive schedule.
+Limit scope to necessary assets/amounts and record risk, scope, start/end,
+review, notice and legitimate-payment exceptions.
+Do not reset the cap through successive case IDs.
+Expire automatically; continuing investigation does not extend the hold.
+Credit time already restricted for the same assets/conduct against overlapping
+subsequent punitive freezing.
+Appeals, review queues and pending administrator action do not extend expiry.
+
+The law takes effect only after approval and publication with version,
+effective_at and a public rules location.
+
+[PROPOSED TRANSITION]
+Review ongoing V1 punitive freezes favorably when V2 takes effect.
+Recalculate expiry from the original start using the new table.
+Release immediately if the revised duration has already elapsed.
+Do not restart or lengthen the clock.
+Completed old penalties do not create new fines or automatic compensation;
+erroneous penalties remain subject to correction/refund.
+Decide the treatment of ongoing investigatory holds in the same transition;
+this draft recommends favorable review under the shorter cap.
+Other suspensions do not automatically shorten with the freezing conversion;
+changes require express approval and notice.
+
+13. CONSOLE ENFORCEMENT, REPORTS, APPEALS AND PRIVACY
+
+[APPROVED DIRECTION]
+All payroll transfers are subject to authorized Console supervision.
+An anomaly or report can open a manual investigation.
+
+Recommended process:
+alert/report -> triage -> case_open -> notice/evidence_response ->
+manual_review -> reasoned_decision -> appeal_window -> final/overturned ->
+collection/restitution -> closure.
+
+Urgent protective holds are a separate branch, without a prior finding of guilt.
+Record the alleged conduct, responsible party, Article/version, inculpatory and
+exculpatory evidence, amount, intent, harm and unlawful gain.
+Provide effective notice, an evidence summary and a practical opportunity to
+answer the case.
+Shared IP addresses, high wages, legitimate related-party activity, failure to
+profit, inability to repay and an unsubstantiated good-faith report do not alone
+establish wrongdoing. Correct good-faith errors where offense elements are
+absent. Each of the 26 offenses requires its own elements.
+
+Proposed procedural supplements:
+Ordinarily allow at least 3 days to respond, with reasonable extensions for
+the evidence and the party's circumstances.
+Address urgency through limited protective holds rather than substituting
+a shorter response period for proof.
+The proposed internal standard requires reliable evidence showing a violation
+is more likely than not.
+Permanent revocation requires independent second review and specific reasons.
+These parameters are DRAFT and require approval before formal publication.
+Missing parameters do not justify skipping the right to respond.
+
+Investigators, decision-makers and appeal reviewers disclose shareholding,
+compensation, family/personal and commercial interests and recuse where relevant.
+Do not decide one's own company, pay, procurement or complaint.
+If no independent reviewer exists, defer the relevant final punitive decision;
+do not extend protective holds indefinitely.
+Regulators are subject to the same JUTL.
+
+Appeal within 7 days after effective notice of the final decision, with reasonable
+extensions for justified circumstances.
+Stay collection of timely disputed fines.
+This draft also proposes deferring nonurgent punitive asset freezing until
+review is complete. Immediate risk remains governed by Article 7.03.
+Refund erroneous fines to the original responsible party through attributed
+reversals without deleting history.
+Spending disputed proceeds does not justify refusing a correction refund.
+
+A fine punishes; restitution returns property or compensates verified loss.
+Recover the same loss/gain once. Use the primary offense for the same misconduct;
+additional penalties require independently established violations.
+Do not escalate twice from the same facts through both overlapping charges and
+repeat-offense treatment. Stay within each Article's Severity IV cap.
+Unrelated shareholders/employees do not share liability merely by association.
+Legitimate wages, necessary refunds and debt repayments may use authorized
+exceptions with full evidence. Do not force an unapproved loan onto a debtor.
+
+Restrict detailed payroll, identities, reports and evidence to authorized
+least-privilege access. Publish anonymized aggregate reports.
+Provide enough evidence for an effective defense; redact unnecessary third-party
+data and allow independent review of material withholding.
+Keep tamper-evident operating records.
+Evidence retention, deletion requests and access-audit periods remain PENDING
+and must be defined before deployment. Audit does not mean permanent public
+disclosure of everyone's finances.
+Do not set fine-revenue targets or aggravate sanctions to cover a fiscal deficit.
+
+14. DEVELOPER HANDOFF — RESPONSIBILITIES, DATA AND SERVICES
+
+Recommended service boundaries:
+Banking: all cash, holds, tax/fine bills, payroll, fiscal budgets and issuance audit.
+JoeSE: holdings, trades, valuation and clearing-source evidence.
+Console: approvals, cases, notices and review.
+Enforce permissions on the server, not merely by hiding buttons or trusting
+frontend roles.
+
+Conceptual new/extended objects, to be adapted to existing structures without
+duplicating accounts:
+  economic_policy_versions / rule_versions / approval_records
+  company_capital_allocations / capital_migration_batches
+  company_cash_commitments (unique economic obligation and source links)
+  payroll_budgets / payroll_runs / payroll_lines / employee_agreement_versions
+  b2b_contracts / invoices / payment_receipts / refund_obligations
+  acquisition_quotes / acquisition_consents / acquisition_settlements
+  clearing_attributions (source, actual owner, restrictions, historical evidence)
+  fiscal_receipts / fiscal_budgets / commitments / disbursements
+  investigation_cases / evidence_refs / reports / decisions / appeals
+  restrictions (type, scope, amount, starts_at, expires_at, version, case_id)
+  tax_bill_items (distinct tax/fine types and original assessments)
+  fine_collections / corrections
+  due_period_jobs / durable_outbox / event_inbox / reconciliation_snapshots
+
+Use integer cents, integer bps and integer duration seconds.
+Store UTC instants; display New York dates/revenue weeks.
+Measure continuous durations in elapsed seconds. Check safe-integer arithmetic.
+Link ledger entries to source_type/id, policy_version, idempotency_key and actor.
+Do not overwrite historical journals; use attributed reversing/adjusting entries.
+
+Suggested commands, not claims about existing names:
+company.formV2; acquisition.quote/accept/settle; b2b.contract.accept;
+invoice.pay; refund.approve/pay; payroll.budget/run;
+clearing.classify/approveTransfer; fiscal.allocate/disburse; case.decide;
+appeal.submit/review; restriction.impose/release; fine.assess/collect/refund.
+
+Validate exact terms, authority, versions, commitments, periods, identity and
+funding. Return business states suitable for recovery.
+Persist audit events with transfers. Duplicate cross-service messages must not
+repeat settlement.
+Every authorization check must recognize expired restrictions; a cleanup
+scheduler must not be the sole mechanism deciding when assets become available.
+
+Implementation areas requiring later review:
+Banking src/economy/core.ts / treasury.ts / commerce.ts / circulation.ts / routes.ts;
+Banking src/exchange.ts; Banking database/migrations; Universe/shared/economy;
+JoeSE workers/exchange-api/src/routes/connected.ts;
+JoeSE workers/market-engine/src/demand-pressure.ts / price-engine.ts /
+scheduled-tick.ts;
+JoeSE packages/market-rules; relevant Console and Member interfaces.
+
+Do not globally disable the existing capital-debit guard.
+Provide narrow authorization for approved formation/migration operations.
+
+15. MIGRATION, ACTIVATION ORDER AND ROLLBACK
+
+None of the following operations was executed in this documentation task.
+The development session must first prepare a reviewable migration plan.
+
+Phase A — Evidence and version baseline
+Back up and check recoverability. Capture accounts, holdings, contracts, grant
+history, R/K/X/C/P, holds, tax/fine/wage/refund obligations and incomplete events
+at a common cutoff.
+Preserve existing JoeAuth identities, balances, orders, cost basis and audit trails.
+
+Phase B — Controls before outflows
+Add rule versions, cash classifications and read-only reconciliation first.
+Keep unapproved policy switches disabled.
+Give refund and committed-wage encumbrances unique economic attribution before
+opening new spending. Resolve double-spending risks first.
+
+Phase C — New formations and legacy capital
+Apply effective V2 terms to new formations.
+For each legacy company, establish actual K paid, rightsholders and accepted
+terms, and obtain required approvals/consents.
+Legacy migration amounts, retained capital and ratios remain PENDING.
+Keep existing capital unchanged until determined.
+Do not automatically release 10,400 from the historical K=13,000 or pay it to
+the founder. An approved migration moves K -> the SAME company's C;
+Delta M_all=0.
+grant.reconcile only reconciles; it does not issue another J$10,000.
+Login, migration and recovery must not create a fresh grant.
+
+Phase D — Clearing attribution
+Reclassify historical X without crediting money again.
+Keep unproven ownership unknown.
+Allow return only after ownership, protected obligations and specific approval
+are established.
+
+Phase E — Acceptance and staged activation
+Test B2B, both payroll types, acquisitions, Console, tax/fine collection and appeal.
+Activate new sanctions only after law approval/publication.
+Fiscal percentages, UBI and conditional issuance have separate switches and remain
+disabled without their own approval. Deploying the package does not approve
+every recommendation.
+
+Rollback:
+Stop new operations and retry entry points while preserving completed legitimate
+payments and all audit history.
+Use compensating transactions for incomplete/incorrect settlements.
+Do not restore an old database snapshot in a way that erases real completed
+payments or automatically takes money from employees/customers.
+Reconcile again and disclose remaining obligations.
+
+16. IMPLEMENTATION PRIORITIES AND ACCEPTANCE TESTS
+
+These are requirements for future implementation; application tests were not run
+as part of this documentation task.
+
+P0:
+Policy versions and permissions; classifications/common cutoff; refund and other
+obligation encumbrances; formation/migration; both payroll types; idempotency and
+cross-service recovery; legal procedure and automatic expiry.
+
+P1:
+B2B, acquisitions, Tax Bill fines, fiscal receipt/budget controls, X attribution
+and approved return.
+
+P2:
+Separately approved UBI/fiscal percentages/issuance; long-run replay, price model
+review and fairness monitoring.
+
+Use an isolated test ledger. Do not send real Members money as an experiment.
+
+T01 Standard formation:
+Member -5,000; K +1,000; C +4,000; issue shares once.
+M_all unchanged; P+C falls by 1,000.
+Concurrency, retries and interruptions cannot duplicate cash or ownership.
+
+T02 Formation boundaries:
+Reject unsupported nonstandard amounts, missing effective versions or missing
+consent. Deployment alone does not change legacy K.
+
+T03 Capital payroll without revenue:
+Approved pool 200, weights 60/40 -> employee credits 120/80, C -200.
+Revenue remains zero. Replay adds no payment. K is unchanged.
+
+T04 Revenue payroll:
+N=1,000, pool=60% -> total 600, allocations 360/240.
+The same cash cannot fund capital payroll again.
+Weights not totaling 100% must not be silently normalized.
+
+T05 Unified payroll/refund commitments:
+C=300, pending refund=200 -> reject a new payroll budget of 150.
+Later cash prioritizes the approved refund. Pay it once.
+Do not automatically claw back lawfully paid wages.
+
+T06 Periods and employee rights:
+Employee restriction/investigation, outages across weeks, old unpaid wages and
+late refunds preserve entitlements and discoverable due jobs.
+Do not redistribute innocent employees' shares, falsify paid_at or double-pay.
+
+T07 B2B:
+Buyer C -300; seller C +300; contract/invoice/payment links complete.
+No valid consent, stale version, duplicate invoice, conflicting concurrent
+spending or insufficient funding prevents payment.
+
+T08 Original-payment refunds:
+Cumulative refunds <= original refundable amount actually paid.
+A repeated request adds no payment. A company payment refunds the company.
+Pending is not reported as paid and cannot become a personal withdrawal.
+
+T09 Acquisition:
+K=1,000, C=4,000 -> buyer -3,000, seller +3,000; company K/C unchanged.
+No additional 2,000/4,000 payout. No invented fee.
+Block multiple-shareholder sales lacking required consent.
+
+T10 Optional liabilities:
+For L=1,000, baseline V stays 3,000 while the optional mode is disabled.
+Only an approved liability-adjusted version yields V_L=2,500.
+Changes in C/L/ownership after quoting require a new quote and consent.
+
+T11 Fiscal receipt classification:
+Tax received=120; normal interest received=30; final available fine received=50;
+principal repayment=1,000.
+New eligible income is at most 200 before protected commitments/previous budgets,
+not 1,200.
+
+T12 Fiscal allocation:
+An approved B=1,000 at 40/30/20/10 yields 400/300/200/100.
+Without approval, no allocation occurs.
+Without new receipts, the same 1,000 cannot be allocated again next week.
+Concurrent procurement/UBI/lending cannot overcommit funds.
+
+T13 UBI:
+N=20 at J$50 -> weekly 1,000; four-week prefunding=4,000.
+Deduplicate eligibility. Missing prefunding blocks new commitments.
+No cash shortfall triggers automatic issuance.
+An unapproved UBI switch remains disabled.
+
+T14 Clearing:
+Reclassification does not change X or M_all.
+Unknown ownership is not distributable; issuer principal is not disguised as fees.
+Only approved, ownership-proven amounts satisfying obligations move to R/C/P once.
+
+T15 Tax:
+Weekly base 1,600 -> tax 32; 2,000 -> 40; 2,000.01 -> approximately 60.
+Preserve whole-income brackets.
+Capital-funded wages remain wages; unrealized appreciation is not wage income.
+
+T16 Due process:
+Reports/algorithmic alerts do not automatically convict.
+No fine without manual decision, effective notice and opportunity to respond.
+Interested administrator/shareholders cannot decide their own cases.
+Do not collect a timely disputed fine.
+
+T17 Tax Bill and recovery:
+Display taxes and fines separately with complete case/Article/version/debtor data.
+Reject duplicate collection. Trace correction refunds.
+Return restitution to victims once; do not classify it as distributable fine revenue.
+
+T18 Freezing:
+Verify 3d->36h; 7d->4d; 14d->7d; 21d->11d; 30d->15d; 60d->30d.
+48 hours displays as 2 days.
+General Penalty envelopes and all Severity I–IV rows agree.
+
+T19 Distinct restrictions:
+Other suspensions retain old durations.
+K does not acquire an expiry countdown.
+Investigatory holds are <=36h initially and <=7d cumulatively.
+No extension without independent approval; no reset by changing case ID.
+The server releases at expiry.
+
+T20 Overlap, exceptions and clocks:
+Credit same-conduct/same-asset protective time against overlapping punishment.
+No duplicate penalties.
+Process legitimate wages/refunds/repayments through authorized exceptions.
+DST does not add/remove an hour of elapsed restriction.
+Favorably recompute ongoing old freezes without restarting them.
+
+T21 Privacy:
+Ordinary Members cannot access others' payroll or private case evidence.
+The investigated party can answer the case effectively.
+Audit sensitive evidence access, administrator changes and anonymized publications.
+
+T22 Monetary reconciliation:
+Prices, news, delisting and freezing/reactivation do not change M_all.
+Do not count H twice or loan receivables as cash.
+Issuance/grant retries cannot duplicate money.
+Reconcile every monetary bucket exactly.
+
+T23 Market and numeric integrity:
+Repeated canceled submissions cannot fabricate the approved demand signal.
+Do not count both matched trade sides as simple net demand.
+Block unsupported unknown basis, unsafe integers, negative amounts and overflow
+at the affected calculation, without broad unrelated trading restrictions.
+
+T24 Long-run replay:
+For a fixed population, combine formation, issuer inventory, payroll, tax, refunds,
+fiscal flows and outages.
+Explain all liquidity changes. Do not pass by hidden issuance, forced price rises
+or reserve resets.
+
+Release criteria:
+P0 reconciliation exact to the cent; no duplicate cash/shares; traceable legacy
+rights; pending policies disabled; all 26 offenses and Chapter VII procedures
+present; consistent freezing conversion; demonstrable independent review and expiry.
+Passing tests does not approve pending policy. Policy approval does not prove
+runtime acceptance.
+
+17. PENDING APPROVAL REGISTER — NO INVENTED DEVELOPER DEFAULTS
+
+17.1 Nonstandard formation/additional capital; legacy K release ratios;
+company liquidation; necessary consent procedures.
+
+17.2 Whole-company acquisition governance; control; minority rights; fees;
+whether the liability adjustment is enabled.
+
+17.3 Payroll-pool percentages; capital-payroll caps; fixed-wage commitments;
+independent owner-pay approval; priority among existing obligations.
+
+17.4 B2B templates/refund terms; related-party approval; termination and
+established contractual rights.
+
+17.5 40/30/20/10; hardship eligibility/amounts; procurement budgets;
+fiscal carryover and scope of reserve protection.
+
+17.6 J$50 UBI; four-week prefunding; eligibility/inactivity; tax classification;
+commitment periods and notice.
+
+17.7 Actual X ownership; transfer percentages/caps for each disposable-income
+category; resolution of unknown ownership.
+
+17.8 Conditional issuance indicators/thresholds; candidate J$25 cap;
+aggregate cap; exit conditions; approving authority.
+
+17.9 The loan proposal and savings/interest products remain unapproved.
+
+17.10 Formal legal effective date; proposed investigatory 36h/7d rule;
+unchanged other suspensions; three-day response period; proof standard;
+independent reviewers; evidence retention; favorable legacy-penalty transition.
+
+17.11 Malicious Reporting previously had three levels.
+To provide four levels, IV retains the old J$1,500 cap and III remains J$1,500.
+Distinguish the conduct at IV without increasing the fine.
+
+======================================================================
+PART II — SOURCE VERIFICATION AND WEBSITE REFERENCE MAPPING
+======================================================================
+
+References precede the legal appendix so the complete legal text remains at
+the end of the file.
+
+18. INTERNAL SOURCES AND SCOPE
+
+S01 — Current user requirements
+The requested filename, English-only revision, order, exact mechanisms,
+proposal labels, freezing conversion, delivery destination and prohibition
+on application/database changes.
+
+S02 — Historical ChatGPT conversation
+ID: 6b0901e8-d96c-83e9-8cd9-8faed4c0115d
+Title, translated: "Chinese Explanation of the Design."
+All five returned turns were read; page.hasMore=false.
+Historical assistant statements are proposals/evidence of discussion, not proof
+that claimed Work setup or handoff actions actually occurred.
+The user's capital/payroll/fine/JCF integration decision appears in the
+November 28, 2026 turn:
+df1a4869-2b74-4c82-8346-b57fadd6b8c0.
+This blueprint follows the latest substantive decisions.
+
+S03 — Exact original upload
+integrated_money_circulation.txt, 842 lines; November 26, 2026 report.
+Identical project copy:
+/Users/lizexi/Documents/joelib/JoeTrade/Universe/integrated_money_circulation.txt
+Sections 2–7: baseline, cash classification, issuance and banking.
+Sections 8–10: payroll, refunds, capital and trades.
+Sections 13–14: loans and dated accounting sample.
+Section 15: gaps.
+Sections 16–18: proposed return flows and validation.
+Section 19: the report's source-file map.
+SHA-256 is recorded in Section 01.
+
+S04 — Complete prior English law draft
+/Users/lizexi/Documents/joelib/JoeTrade/JUTL.txt
+543 lines.
+SHA-256:
+656b50cee45edd56f00982a77251fbd2f8db210cf17e5bca2146ccf6e7d090f5
+
+The historical law-message preview was truncated at 20,000 characters.
+The first 15,000 characters of the local complete law match the legal text in
+that message exactly. The complete local file supplied the remaining procedural
+text. Retain all 26 offense identifiers/topics and existing fine amounts.
+
+S05 — Original mechanism notes
+/Users/lizexi/Documents/joelib/JoeTrade/Dev_Note.txt
+Use the accepted S03 corrections: employees receive wages; 1,600x2%=32;
+retained revenue is not an automatic stock-price credit.
+
+S06 — Additional static review in the original blueprint preparation
+Universe/joe-banking/docs/circulation-and-company-billing.md;
+src/economy/commerce.ts payroll.run;
+src/economy/circulation.ts tax/fiscal paths;
+tests/economy-foundation.test.ts tax-bracket boundaries;
+docs/interest-policy-and-news.md.
+Paths are relative to /Users/lizexi/Documents/joelib/JoeTrade/.
+Older statements that the initial rate was unconfigured are superseded by
+the dated S03 observation; do not revert to obsolete descriptions.
+This English revision does not claim a fresh runtime review.
+
+S07 — Indirect sources cited by the original report
+These are developer follow-up references; their entire contents were not
+independently reviewed in this documentation work:
+HANDOFF_NEXT_SESSION.txt; Universe/staged_dev_note.txt; STAGE_* reports;
+REVIEW_FIXES_REPORT.txt; README.md; DEVELOPMENT_PLAN.md;
+Banking docs/accounts-ledger-and-joese.md, deposits-and-loans.md,
+loan-system-proposal.md (UNAPPROVED), data-model-and-api.md;
+JoeSE docs/connected-economy.md, market-rules.md, joe-wire-events.md,
+stage-1/DECISIONS.md, SERVICE_CONTRACTS.md,
+stage-2/ACCOUNTING.md and API.md;
+the core/treasury/exchange/market-engine paths in S03 Section 19.
+
+S08 — Supplements introduced by this blueprint
+Unified commitments across both payroll types, independent-review details,
+36h/7d investigatory holds, four-level malicious reporting, migration and
+acceptance requirements. Apply their status labels rather than attributing
+unapproved supplements to a prior user decision.
+
+19. VERIFIED REAL-WORLD REFERENCES
+
+The following official sources were independently checked on November 28, 2026
+during preparation of the original blueprint. This English revision preserves
+those verified links and their scope; it does not claim a new legal review.
+
+No historical assistant search token or unverified citation is reused.
+The text summarizes design concepts rather than reproducing long passages.
+U.S. legislation, FINRA self-regulatory guidance, the IRS internal manual and
+Joe Universe rules have different legal status.
+
+J$ fines, restriction durations, capital ratios, valuation, tax brackets and
+fiscal percentages are project design choices, not U.S. statutory standards.
+Nothing implies SEC/FINRA/DOJ/IRS approval or oversight of JoeTrade.
+
+R01 — SEC, Statutes and Regulations / Exchange Act overview
+https://www.sec.gov/rules-regulations/statutes-regulations
+
+Conceptual reference for securities fraud, inside information and categories
+of regulatory authority. Mapping: Articles 2.01–2.05 and 3.05.
+The SEC page warns that linked compilations may not reflect every recent
+amendment. Do not describe it as a guarantee of complete current law.
+
+R02 — U.S. Government Publishing Office, Securities Exchange Act of 1934
+https://www.govinfo.gov/content/pkg/COMPS-1885/pdf/COMPS-1885.pdf
+
+The retrieved text includes Section 9 on price manipulation/misleading trading
+appearances and Section 10(b) on manipulative or deceptive devices.
+Mapping: Articles 2.01–2.05, with the insider-trading explanation also using R01.
+The compilation states amendments through P.L.119-60, enacted December 18, 2025,
+and an August 31, 2026 compilation date. This identifies the version read; it
+does not guarantee that no later amendment exists.
+
+R03 — SEC, Enforcement and Litigation
+https://www.sec.gov/enforcement-litigation
+
+Reference for distinguishing investigation from formal enforcement, investor
+protection and recovery/distribution of ill-gotten gains.
+Mapping: Chapter VII and the fine/restitution distinction.
+SEC procedures are not automatically Joe Universe procedures.
+
+R04 — FINRA, Sanction Guidelines
+https://www.finra.org/rules-guidance/oversight-enforcement/sanction-guidelines
+https://www.finra.org/sites/default/files/Sanctions_Guidelines.pdf
+
+The entry page linked the March 2024 PDF when checked.
+Reference for General Principles, Principal Considerations, proportionality,
+circumstances and remediation.
+Mapping: Article 1.02, Severity I–IV, Articles 3.01, 6.04 and 7.06–7.08.
+The fixed four-level schedules, caps and duplicate-punishment safeguards in
+this blueprint are its own drafting choices, not a verbatim FINRA reproduction.
+
+R05 — U.S. DOJ Antitrust Division, The Antitrust Laws
+https://www.justice.gov/atr/antitrust-laws-and-you
+
+Reference for competitor price/wage fixing, bid rigging and market allocation.
+Mapping: Articles 3.07 and 6.02.
+Independent pricing and normal competition do not become collusion merely
+because outcomes resemble one another.
+
+R06 — U.S. DOJ / SEC, FCPA Resource Guide, Second Edition
+https://www.justice.gov/criminal/criminal-fraud/fcpa-resource-guide
+
+Reference for anti-bribery, books/records, internal controls, disclosure,
+cooperation and remediation.
+Mapping: Articles 3.01–3.03, 3.05, 6.01–6.04, 7.02 and 7.11.
+The FCPA has specific foreign-official, covered-person and jurisdictional
+requirements. Applying internal corruption rules to Joe Universe management
+and improper commercial benefits is a project extension, not a claim that
+all such conduct violates the real FCPA.
+
+R07 — IRS, Internal Revenue Manual 25.1.1, Overview/Definitions
+https://www.irs.gov/irm/part25/irm_25-001-001
+
+Reference for fraudulent intent, concealment/deception and proof.
+Exhibit 25.1.1-1 discusses willfulness, attempted evasion and tax deficiency
+under 26 U.S.C. 7201.
+Mapping: Articles 5.01, 5.03 and 6.04.
+The IRM is an internal IRS manual, not a congressional statute.
+Joe Universe sets its own tax rates and arrears procedures.
+Genuine inability to pay tax or a loan alone does not establish fraud.
+
+Article-by-article coverage:
+A conceptual mapping is not a claim of equivalence to a real statutory offense.
+
+2.01: R01/R02/R04.
+2.02: R02/R04.
+2.03: R02/R04.
+2.04: R01/R02.
+2.05: R01/R02.
+3.01: R04/R06 + S01/S02.
+3.02: R06 + S01/S02.
+3.03: R06 + S02.
+3.04: S01/S02/S03 (project capital restrictions).
+3.05: R01/R06 + S01/S02.
+3.06: S02/S04 (project contract obligations and general anti-fraud reasoning;
+no unified real-world contract-law authority was independently verified).
+3.07: R05.
+4.01: S03/S04 (project issuance authorization).
+4.02: S03/S04 (project financial-system integrity).
+4.03: S03/S04 (project eligibility and deduplication).
+4.04: S03/S04 (project loan-fraud rules).
+4.05: S03/S04 (project consent and recovery).
+4.06: S03/S04 (project external-exchange prohibition).
+5.01: R07.
+5.02: S02/S04 (project benefit eligibility).
+5.03: R07 + S04.
+6.01: R06.
+6.02: R05/R06.
+6.03: R06 + S04.
+6.04: R04/R06/R07.
+6.05: S04 (project good-faith reporting protection and malicious reporting).
+Chapter VII: R03/R04/R06 provide concepts; this draft defines the actual
+deadlines, appeals, permissions and exceptions.
+
+Verification limits:
+An earlier SEC PDF path and specific U.S. Code query URLs could not be retrieved,
+so they are not listed as verified authorities. The readable official pages
+and govinfo compilation above are used instead.
+If links move later, preserve source names, verification dates and mappings.
+Updating a URL does not silently amend the internal rules.
+
+20. LEGAL APPENDIX EDITORIAL DECISIONS
+
+Retain all 26 offenses, numbered 2.01–6.05.
+Chapters I and VII clarify procedure and versioning.
+All existing fine amounts remain unchanged.
+
+Article 6.05 previously had three levels.
+Add Severity IV at the existing J$1,500 maximum and keep III at J$1,500.
+Distinguish systematic/coercive conduct at IV without increasing the fine.
+
+Apply the Section 12 conversion once to all punitive asset freezing.
+Other suspensions retain the former number of days.
+Investigatory holds separately use the proposed 36-hour initial/7-day cumulative
+limits, requiring approval with the law; the old limits were 72h/14d.
+
+"Fine collected" means collectible after the required process, not an immediate
+deduction when a case opens.
+
+The following complete English draft can be extracted for a standalone website.
+It includes draft status, source URLs and the boundary between internal rules
+and real-world references.
+
+======================================================================
+PART III — FULL ENGLISH LEGAL TEXT FOR A STANDALONE WEBSITE
+======================================================================
+
+JOE UNIVERSE TRADING LAWS
+JUTL — Version 2.0 (Draft for Approval)
+Prepared: November 28, 2026
+Status: NOT EFFECTIVE until formally approved and published.
+Effective Date: To be assigned by the governing authority.
+Currency: Joellars (J$), an internal fictional currency with no official external
+monetary or redemption value.
+Regulatory Authority: JoeTrade Console
+Financial Authority: Joe Banking
+Market Authority: Joe Stock Exchange (JoeSE)
+
+These are internal participation rules for the fictional Joe Universe economy.
+U.S. statutes and regulatory materials are design references only. This text
+does not claim U.S. law automatically applies, that any agency endorses JoeTrade,
+or that internal rules displace any applicable real-world law.
+
+This draft retains the 26 offenses from JUTL Version 1.0. Existing fine amounts
+are retained. Punitive asset-freezing periods are shortened under Article 1.05.
+Other suspensions keep their previous durations. The separate investigatory
+hold rule in Article 7.03, the response-period rule, and the new fourth reporting
+severity are proposed drafting choices requiring formal approval.
+The 40/30/20/10 fiscal split, J$50 weekly UBI, four-week prefunding, conditional
+issuance and liability-adjusted acquisition value are proposals, not effective
+entitlements or automatic enforcement rules.
+
+CHAPTER I — GENERAL PROVISIONS
+
+Article 1.01 — Scope and Rule Hierarchy
+
+These Laws apply to registered Members, companies, shareholders, employees,
+financial institutions and administrators participating in the Joe Universe
+economy. Responsibility must be established for the particular person or entity.
+
+The rule hierarchy is:
+Tier 1: JUTL — offenses, sanctions, enforcement powers and safeguards.
+Tier 2: JUEP — approved economic policies, capital, taxation, budgets and issuance.
+Tier 3: Operational Regulations — procedures implementing the higher tiers.
+
+A lower tier may not create an offense, increase a fine or restriction, bypass
+an appeal, issue currency, or override a safeguard in these Laws. A policy must
+identify its version, approver, effective time, scope and superseded provisions.
+Drafts and recommendations are not effective rules. An unresolved conflict must
+be referred for clarification without presuming misconduct.
+
+Article 1.02 — Severity Classification
+
+Severity I: Minor violation.
+Severity II: Moderate violation.
+Severity III: Serious violation.
+Severity IV: Critical violation.
+
+The decision must explain intent, actual or likely harm, unlawful gain, duration,
+frequency, concealment, cooperation, remediation and impact on others. A high
+payment, common network address, related-party relationship, financial loss or
+automated alert alone does not establish wrongdoing.
+
+Severity I generally concerns limited proven misconduct and limited harm.
+Severity II generally involves deliberate conduct or repeated material effects.
+Severity III generally involves substantial harm, concealment or abuse of trust.
+Severity IV generally involves systematic, coordinated or particularly harmful
+misconduct, or serious repetition after a final decision.
+These descriptions guide selection; they do not replace each offense's elements.
+
+Each offense provides four fixed severity outcomes. Its General Penalty states
+the overall envelope, not permission to invent intermediate sanctions. No asset
+freezing applies at a level that lists only a fine. No offense is established
+without proof of its required conduct and mental element. Good-faith mistakes
+may be corrected without a punitive finding when those elements are absent.
+
+Article 1.03 — Sanctions and Protective Measures
+
+Financial Warning: An official misconduct record or corrective notice.
+Financial Fine: A punitive amount recorded as a separate penalty line on the
+responsible party's Joe Banking Tax Bill.
+Asset Freezing: A time-limited punitive restriction on transferring or trading
+specified assets or cash, imposed only when the relevant severity permits it.
+Trading Suspension: Restriction of specified market trading privileges.
+Corporate Suspension: Restriction of specified company operations.
+Borrowing Suspension: Restriction of eligibility for new borrowing.
+Procurement Suspension: Restriction of eligibility for new public procurement.
+Administrative Suspension: Restriction of administrative privileges.
+Assistance Restriction: Restriction of discretionary assistance as specified.
+Authority Revocation: Removal of management or administrative authority after
+the required decision; permanent revocation applies only where expressly listed.
+
+Restitution and recovery restore verified property or compensate verified loss;
+they are distinct from punitive fines. Investigatory holds are temporary
+protective measures under Article 7.03 and are not findings of guilt.
+Company frozen founding capital is a structural capital restriction, not a
+punitive asset freeze. A normal order hold or contractual reservation is also
+distinct and may not be used to conceal punishment.
+
+Freezing does not destroy, confiscate or transfer ownership of assets. A
+suspension must be limited to its stated privileges and must not be relabeled
+to evade an asset-freezing limit. Legitimate obligations remain recorded and
+may be processed through reviewed exceptions under Article 7.03.
+
+Article 1.04 — Meaning of Penalty Wording
+
+"Fine collected" in a severity schedule means the fine may be assessed after
+a documented manual decision and collected only when legally collectible under
+Articles 7.04 and 7.09. It does not authorize immediate deductions on accusation.
+A fine and restriction joined by "and" form the scheduled outcome, subject to
+the procedural protections in Chapter VII. Additional recovery requires proof
+and must not duplicate a recovered loss or gain.
+
+A review of authority is not automatic revocation. Any resulting removal must
+have separate reasons, appropriate notice and appeal rights. No listed fine
+automatically authorizes interest, a late fee, forced borrowing, asset sale or
+an unauthorized negative balance.
+
+Article 1.05 — Time Units and V2 Asset-Freezing Conversion
+
+All durations are elapsed time. One day equals 24 consecutive hours. Store start
+and expiry as UTC instants. Display periods below 48 hours in whole hours;
+display periods of 48 hours or more in whole days. Exactly 48 hours is 2 days.
+Daylight-saving changes do not change the elapsed duration.
+
+The following is the one-time V1-to-V2 conversion for punitive asset freezing:
+V1 3 days -> V2 36 hours
+V1 7 days -> V2 4 days
+V1 10 days -> V2 5 days
+V1 14 days -> V2 7 days
+V1 21 days -> V2 11 days
+V1 30 days -> V2 15 days
+V1 60 days -> V2 30 days
+Zero asset freezing remains zero. These conversions have already been applied
+to the schedules below and must not be applied a second time.
+
+Trading, corporate, borrowing, procurement and administrative suspensions,
+assistance restrictions, and permanent revocation retain their V1 durations.
+Structural capital restrictions and genuine contractual/order holds do not
+receive this punitive conversion. Investigatory holds follow Article 7.03.
+
+Article 1.06 — Company Capital, Ownership and Policy Boundaries
+
+Under the approved V2 direction, a standard J$5,000 formation places J$1,000
+in company frozen founding capital and J$4,000 in company operating funds.
+The operating funds may support authorized B2B purchases and genuine payroll.
+They remain company property. This direction requires an effective capital
+policy and implementation; it does not automatically rewrite old contracts.
+
+The standard whole-company acquisition value is K + 0.5C, where K is recorded
+frozen capital and C is posted company operating cash. Acquisition transfers
+the authorized ownership interests. Buyer consideration goes to the entitled
+sellers; the company's K and C remain with the company. The 0.5 coefficient is
+a valuation input, not permission to withdraw half the company's cash.
+No unfunded bank buyback or automatic stock-price reset is created.
+
+Company liabilities and legitimate contracts survive ownership transfer.
+Material obligations must be disclosed. The optional formula
+K + 0.5max(0,C-L) is not effective without a separately approved policy.
+A manager cannot transfer other shareholders' interests merely by holding
+management authority. Required ownership approvals and rights must be established.
+
+CHAPTER II — SECURITIES AND MARKET OPERATIONS
+
+Article 2.01 — Market Manipulation Operation:
+
+Intentionally manipulating the price, demand, trading volume, or valuation of a financial asset through deceptive or artificial activities is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,000 fine collected and 4 days of asset freezing.
+Severity III: J$2,500 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Article 2.02 — Wash Trading Operation:
+
+Conducting artificial transactions between accounts under common control or cooperating parties for the purpose of creating misleading trading activity is prohibited.
+
+General Penalty: J$250 to J$3,000 fine collected; 3 to 14 days of trading suspension.
+
+Severity I: J$250 fine collected and 3 days of trading suspension.
+Severity II: J$750 fine collected and 7 days of trading suspension.
+Severity III: J$1,500 fine collected and 10 days of trading suspension.
+Severity IV: J$3,000 fine collected and 14 days of trading suspension.
+
+Article 2.03 — False Order Operation:
+
+Submitting trading orders without genuine trading intentions for the purpose of misleading the market or manipulating asset prices is prohibited.
+
+Legitimate order cancellation shall not independently constitute a violation.
+
+General Penalty: J$100 to J$2,000 fine collected; 0 to 14 days of trading suspension.
+
+Severity I: J$100 fine collected.
+Severity II: J$500 fine collected and 3 days of trading suspension.
+Severity III: J$1,000 fine collected and 7 days of trading suspension.
+Severity IV: J$2,000 fine collected and 14 days of trading suspension.
+
+Article 2.04 — Insider Trading Operation:
+
+Trading financial assets using material non-public information obtained through company management, employment, administrative access, or a confidential relationship is prohibited when such use breaches a duty of confidentiality or published trading restrictions.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,500 fine collected and 4 days of asset freezing.
+Severity III: J$3,000 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Unlawfully obtained profits shall additionally be subject to recovery.
+
+Article 2.05 — False Market Information Operation:
+
+Knowingly publishing materially false or misleading information through News, Company Posts, official announcements, or other communication channels for financial advantage is prohibited.
+
+Clearly identified opinions, predictions, satire, and good-faith errors shall not independently constitute violations.
+
+General Penalty: J$100 to J$3,000 fine collected; 0 to 14 days of trading suspension.
+
+Severity I: J$100 fine collected and mandatory correction.
+Severity II: J$500 fine collected and mandatory correction.
+Severity III: J$1,500 fine collected and 7 days of trading suspension.
+Severity IV: J$3,000 fine collected and 14 days of trading suspension.
+
+CHAPTER III — CORPORATE AND COMMERCIAL OPERATIONS
+
+Article 3.01 — Corporate Fund Misappropriation Operation:
+
+Using company operating funds for unauthorized personal purposes or transferring company funds without a legitimate business justification is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,500 fine collected and 4 days of asset freezing.
+Severity III: J$3,000 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected, 15 days of asset freezing, and review of company management authority.
+
+Misappropriated funds shall additionally be returned to the company.
+
+Article 3.02 — Payroll Fraud Operation:
+
+Authorizing or receiving fraudulent employee compensation, fictitious wages, unauthorized bonuses, or other improper payroll payments for personal financial advantage is prohibited.
+
+All company payroll transactions shall be recorded and subject to authorized Trade Console supervision.
+
+General Penalty: J$250 to J$4,000 fine collected; no asset freezing or up to 15 days of asset freezing.
+
+Severity I: J$250 fine collected.
+Severity II: J$750 fine collected and 36 hours of asset freezing.
+Severity III: J$2,000 fine collected and 7 days of asset freezing.
+Severity IV: J$4,000 fine collected, 15 days of asset freezing, and review of payroll authority.
+
+Fraudulently received wages shall be subject to recovery. Legitimately earned wages shall remain protected.
+
+Article 3.03 — B2B Transaction Fraud Operation:
+
+Conducting fraudulent business-to-business transactions, submitting false invoices, or transferring company funds through commercially unjustified agreements is prohibited.
+
+General Penalty: J$250 to J$4,000 fine collected; 0 to 30 days of corporate suspension.
+
+Severity I: J$250 fine collected and correction of transaction records.
+Severity II: J$1,000 fine collected and 3 days of corporate suspension.
+Severity III: J$2,500 fine collected and 14 days of corporate suspension.
+Severity IV: J$4,000 fine collected and 30 days of corporate suspension.
+
+Article 3.04 — Unauthorized Frozen Capital Operation:
+
+Withdrawing, transferring, redeeming, or otherwise accessing a company's frozen founding capital without authorization is prohibited.
+
+For a standard J$5,000 company formation governed by an effective V2 policy, J$1,000 constitutes frozen capital and J$4,000 constitutes operating capital. A documented, authorized capital migration is permitted; an unapproved retroactive release is not.
+
+General Penalty: J$500 to J$5,000 fine collected; 3 to 30 days of corporate suspension.
+
+Severity I: J$500 fine collected and 3 days of corporate suspension.
+Severity II: J$1,500 fine collected and 7 days of corporate suspension.
+Severity III: J$3,000 fine collected and 14 days of corporate suspension.
+Severity IV: J$5,000 fine collected and 30 days of corporate suspension.
+
+Unauthorized capital withdrawals shall be reversed.
+
+Article 3.05 — Company Acquisition Fraud Operation:
+
+Intentionally manipulating company financial records, concealing financial obligations, or misrepresenting company ownership or valuation during an acquisition is prohibited.
+
+The standard company acquisition value shall be calculated according to the published company valuation policy:
+
+Acquisition Value = Frozen Capital + 50% of Company Operating Cash
+
+The transfer of company ownership shall not independently authorize the withdrawal of company funds.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,500 fine collected and 4 days of asset freezing.
+Severity III: J$3,000 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Fraudulent acquisitions may be reversed following a reasoned decision, notice, appeal rights and protection of innocent third-party interests. A report alone does not reverse an acquisition.
+
+Article 3.06 — Commercial Contract Violation:
+
+Intentionally refusing to fulfill an accepted commercial contract, withholding contractual payments without justification, or knowingly charging for services that will not be provided is prohibited.
+
+Ordinary business failure, genuine inability to perform, or a good-faith contractual dispute shall be addressed through contractual remedies and shall not automatically constitute fraud.
+
+General Penalty: J$100 to J$2,000 fine collected; 0 to 14 days of corporate suspension.
+
+Severity I: J$100 fine collected.
+Severity II: J$500 fine collected.
+Severity III: J$1,000 fine collected and 7 days of corporate suspension.
+Severity IV: J$2,000 fine collected and 14 days of corporate suspension.
+
+Outstanding contractual obligations shall remain enforceable.
+
+Article 3.07 — Anti-Competitive Operation:
+
+Entering into anti-competitive agreements involving price fixing, coordinated wage fixing, market allocation, or deliberate exclusion through unlawful commercial cooperation is prohibited.
+
+Independent pricing decisions and ordinary commercial competition shall remain permitted.
+
+General Penalty: J$500 to J$5,000 fine collected; 3 to 30 days of corporate suspension.
+
+Severity I: J$500 fine collected and 3 days of corporate suspension.
+Severity II: J$1,500 fine collected and 7 days of corporate suspension.
+Severity III: J$3,000 fine collected and 14 days of corporate suspension.
+Severity IV: J$5,000 fine collected and 30 days of corporate suspension.
+
+CHAPTER IV — BANKING AND MONETARY OPERATIONS
+
+Article 4.01 — Unauthorized Currency Creation Operation:
+
+Creating, duplicating, or obtaining unauthorized Joellars through system manipulation, unauthorized administrative actions, or deliberate exploitation of accounting errors is prohibited.
+
+General Penalty: J$1,000 to J$10,000 fine collected; 4 days to 30 days of asset freezing.
+
+Severity I: J$1,000 fine collected and 4 days of asset freezing.
+Severity II: J$2,500 fine collected and 7 days of asset freezing.
+Severity III: J$5,000 fine collected and 15 days of asset freezing.
+Severity IV: J$10,000 fine collected and 30 days of asset freezing.
+
+Unauthorized currency shall be corrected through an audited and authorized ledger process that distinguishes duplicate issuance from transfers of existing cash. Do not erase legitimate transaction history or collect the same duplicated value again from innocent parties. The correction is not fiscal income.
+
+Article 4.02 — Financial System Exploitation Operation:
+
+Knowingly exploiting software defects, accounting inconsistencies, settlement errors, or unauthorized system functionality for financial advantage is prohibited.
+
+Good-faith reporting of system defects shall not constitute a violation.
+
+General Penalty: J$250 to J$5,000 fine collected; no asset freezing or up to 15 days of asset freezing.
+
+Severity I: J$250 fine collected.
+Severity II: J$1,000 fine collected and 4 days of asset freezing.
+Severity III: J$2,500 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Improper financial gains shall be recovered.
+
+Article 4.03 — Multiple Account Financial Abuse Operation:
+
+Using multiple accounts, false identities, or unauthorized third-party accounts to obtain duplicate grants, financial assistance, UBI payments, or other restricted benefits is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,000 fine collected and 4 days of asset freezing.
+Severity III: J$2,500 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Unauthorized duplicate benefits shall be recovered once. Confirmed duplicate identities may be restricted from duplicate benefits under a published identity policy with notice and appeal; this Article does not authorize an undefined additional punitive account suspension. Shared devices or networks alone do not establish abuse.
+
+Article 4.04 — Loan Fraud Operation:
+
+Knowingly submitting false information, misrepresenting financial eligibility, or obtaining a loan through deceptive financial activities is prohibited.
+
+Genuine financial hardship or inability to repay a loan shall not independently constitute loan fraud.
+
+General Penalty: J$250 to J$3,000 fine collected; 7 to 60 days of borrowing suspension.
+
+Severity I: J$250 fine collected and 7 days of borrowing suspension.
+Severity II: J$750 fine collected and 14 days of borrowing suspension.
+Severity III: J$1,500 fine collected and 30 days of borrowing suspension.
+Severity IV: J$3,000 fine collected and 60 days of borrowing suspension.
+
+Existing repayment obligations shall remain valid.
+
+Article 4.05 — Unauthorized Financial Transfer Operation:
+
+Accessing another Member's account, transferring funds without valid consent, or executing unauthorized transactions on behalf of another party is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 4 days to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 4 days of asset freezing.
+Severity II: J$1,500 fine collected and 7 days of asset freezing.
+Severity III: J$3,000 fine collected and 11 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Unauthorized transfers shall be reversed where possible through an attributed correction, with notice and protection of innocent recipients' established rights. The same funds must not be recovered twice.
+
+Article 4.06 — Unauthorized External Currency Exchange Operation:
+
+Exchanging Joellars, JoeSE securities, or other Joe Universe financial assets for real-world currency or externally redeemable financial assets is prohibited.
+
+Joellars shall have no official external monetary or redemption value.
+
+General Penalty: J$500 to J$5,000 fine collected; 7 to 30 days of trading suspension.
+
+Severity I: J$500 fine collected and 7 days of trading suspension.
+Severity II: J$1,500 fine collected and 14 days of trading suspension.
+Severity III: J$3,000 fine collected and 21 days of trading suspension.
+Severity IV: J$5,000 fine collected and 30 days of trading suspension.
+
+CHAPTER V — TAXATION AND REDISTRIBUTION
+
+Article 5.01 — Tax Evasion Operation:
+
+Intentionally concealing taxable income, falsifying financial classifications, or engaging in deceptive transactions for the purpose of avoiding applicable taxation is prohibited.
+
+Genuine inability to pay an outstanding tax bill shall not independently constitute tax evasion.
+
+General Penalty: J$100 to J$3,000 fine collected; no asset freezing or up to 7 days of asset freezing.
+
+Severity I: J$100 fine collected.
+Severity II: J$500 fine collected.
+Severity III: J$1,500 fine collected and 4 days of asset freezing.
+Severity IV: J$3,000 fine collected and 7 days of asset freezing.
+
+All unpaid taxes shall remain collectible in addition to the imposed fine.
+
+Article 5.02 — Financial Assistance Fraud Operation:
+
+Knowingly providing false information or misrepresenting financial circumstances for the purpose of obtaining unauthorized financial assistance or redistribution payments is prohibited.
+
+General Penalty: J$100 to J$2,000 fine collected; 0 to 30 days of discretionary assistance restrictions.
+
+Severity I: J$100 fine collected.
+Severity II: J$500 fine collected and 7 days of assistance restrictions.
+Severity III: J$1,000 fine collected and 14 days of assistance restrictions.
+Severity IV: J$2,000 fine collected and 30 days of assistance restrictions.
+
+Improperly received benefits shall be returned. Emergency assistance may remain available following an individual review.
+
+Article 5.03 — Unlawful Financial Concealment Operation:
+
+Knowingly transferring or concealing funds for the purpose of avoiding an authorized financial investigation, restitution obligation, asset restriction, or enforceable financial penalty is prohibited.
+
+General Penalty: J$250 to J$4,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$250 fine collected and 36 hours of asset freezing.
+Severity II: J$1,000 fine collected and 4 days of asset freezing.
+Severity III: J$2,500 fine collected and 7 days of asset freezing.
+Severity IV: J$4,000 fine collected and 15 days of asset freezing.
+
+CHAPTER VI — GOVERNMENT AND ADMINISTRATIVE OPERATIONS
+
+Article 6.01 — Bribery and Corruption Operation:
+
+Offering, requesting, accepting, or authorizing an improper financial benefit in exchange for preferential administrative, regulatory, or commercial treatment is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 4 days to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 4 days of asset freezing.
+Severity II: J$1,500 fine collected and 7 days of asset freezing.
+Severity III: J$3,000 fine collected and 11 days of asset freezing.
+Severity IV: J$5,000 fine collected, 15 days of asset freezing, and review of management or administrative authority.
+
+Article 6.02 — Government Procurement Fraud Operation:
+
+Manipulating government procurement decisions, coordinating fraudulent bids, concealing material conflicts of interest, or obtaining public funds through fraudulent contracts is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 7 to 60 days of procurement suspension.
+
+Severity I: J$500 fine collected and 7 days of procurement suspension.
+Severity II: J$1,500 fine collected and 14 days of procurement suspension.
+Severity III: J$3,000 fine collected and 30 days of procurement suspension.
+Severity IV: J$5,000 fine collected and 60 days of procurement suspension.
+
+Improperly obtained government payments shall be recovered.
+
+Article 6.03 — Administrative Authority Abuse Operation:
+
+Using administrative privileges to improperly modify financial balances, influence market prices, obtain confidential information, interfere with investigations, or grant unauthorized financial advantages is prohibited.
+
+General Penalty: J$1,000 to J$10,000 fine collected; 7 days of administrative suspension to permanent authority revocation.
+
+Severity I: J$1,000 fine collected and 7 days of administrative suspension.
+Severity II: J$2,500 fine collected and 14 days of administrative suspension.
+Severity III: J$5,000 fine collected and 30 days of administrative suspension.
+Severity IV: J$10,000 fine collected and permanent administrative authority revocation.
+
+Unauthorized administrative changes shall be corrected through an audited process.
+
+Article 6.04 — Financial Record Tampering Operation:
+
+Knowingly falsifying, destroying, or improperly modifying financial records, audit logs, investigation evidence, or official accounting documents is prohibited.
+
+Authorized and documented accounting corrections shall remain permitted.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,500 fine collected and 4 days of asset freezing.
+Severity III: J$3,000 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected, 15 days of asset freezing, and review of administrative or management authority.
+
+Article 6.05 — Malicious Reporting Operation:
+
+Knowingly fabricating accusations or evidence for the purpose of causing unjustified financial penalties, damaging another party's business, or interfering with an investigation is prohibited.
+
+Good-faith reports shall remain protected even when an investigation does not establish a violation.
+
+Severity guidance: I covers an isolated, limited knowingly false accusation; II covers a materially harmful fabrication; III covers serious fabricated evidence or deliberate retaliation; IV covers systematic fabrication, coordinated retaliation, or coercive abuse causing serious harm. IV retains the former maximum fine, and does not increase the III fine.
+
+General Penalty: J$100 to J$1,500 fine collected.
+
+Severity I: J$100 fine collected.
+Severity II: J$500 fine collected.
+Severity III: J$1,500 fine collected.
+Severity IV: J$1,500 fine collected.
+
+Retaliation against good-faith reporters is also prohibited under this Article. An unsuccessful report, honest suspicion, or refusal to withdraw a good-faith report is not malicious reporting.
+
+CHAPTER VII — FINANCIAL ENFORCEMENT PROCEDURES
+
+Article 7.01 — Investigation Authority
+
+The Trade Console may open a financial investigation based on automated alerts,
+Member reports, irregular payroll or B2B records, suspicious market activity,
+or banking and accounting discrepancies. Each case must have a documented scope,
+responsible investigator, evidence references and review status.
+
+An alert or report alone does not establish guilt. The authority must consider
+both incriminating and exculpatory evidence. Normal commercial risk, genuine
+hardship, lawful high wages, related ownership and ordinary order cancellation
+must not be presumed fraudulent.
+
+Article 7.02 — Manual Investigation and Decision
+
+A punitive decision requires a documented manual investigation and an authorized,
+reasoned decision. The party must receive effective notice of the alleged conduct,
+relevant Article and version, potential severity, evidence summary and a practical
+opportunity to respond before a final punitive decision.
+
+The proposed ordinary response period is at least 3 days after effective notice,
+with reasonable extensions for access, complexity or other justified circumstances.
+An urgent risk may justify a limited hold under Article 7.03, not a presumed
+finding or an automatic denial of the opportunity to respond.
+
+The authority bears the burden of establishing each offense element. The proposed
+internal standard is reliable evidence showing that a violation is more likely
+than not. An automated score is not a substitute for supporting evidence.
+Permanent authority revocation additionally requires an independent second review
+and specific reasons addressing necessity and proportionality.
+
+Investigators and decision-makers must disclose material financial, employment,
+ownership, personal and commercial conflicts. A conflicted person must recuse
+from the relevant investigation or decision. No administrator may approve their
+own compensation, procurement benefit or case outcome. If a conflict-free reviewer
+is unavailable, defer the punitive decision; do not extend a hold beyond its cap.
+
+The decision must identify the responsible person or entity, established facts,
+evidence, offense, severity, fine, restriction scope and start/expiry, recovery
+calculation, applicable versions, reasons and appeal instructions.
+Association with a company or accused party alone is not liability.
+
+Article 7.03 — Temporary Investigatory Holds and Necessary Payments
+
+An investigatory hold is a protective measure, separate from punitive freezing.
+This draft proposes a maximum initial hold of 36 hours and a maximum cumulative
+hold of 7 days for the same underlying conduct and assets. The previous draft
+allowed 72 hours initially and 14 days cumulatively; this separate reduction
+requires approval with this version.
+
+A hold requires a documented, specific risk of dissipation, interference or
+continuing harm and must cover only necessary assets or amounts. Record the
+case, reasons, scope, start, expiry, responsible authorizer and review time.
+Give prompt notice and a way to request review; any exceptional delay in notice
+must have specific independent approval and must not prevent timely challenge.
+
+An extension requires fresh written necessity findings and approval by a
+conflict-free independent administrator before expiry. All extensions combined
+remain within the 7-day cap. Opening another case or relabeling the measure must
+not restart the cap for the same underlying restriction. A continued investigation
+does not by itself authorize continued restriction. Release the measure when
+unnecessary or expired, even if the review queue is incomplete.
+
+Legitimately earned wages, necessary refunds, debt repayments and other legitimate
+obligations remain recorded. Authorized, documented exceptions may process them
+without permitting dissipation of disputed funds. Essential assistance must remain
+available for individual hardship review. No automatic clawback of innocent
+employees' lawful wages is authorized.
+
+For the same conduct and assets, time actually restricted under an investigatory
+hold must be credited against an overlapping punitive asset-freezing period.
+Normal, independently valid contractual reservations are not punitive time,
+but cannot be manufactured to avoid these limits.
+
+Article 7.04 — Financial Fine Assessment and Collection
+
+All confirmed fines must be separate penalty items on the responsible party's
+Joe Banking Tax Bill. Keep fines distinct from income tax, capital-gains tax,
+principal, interest, restitution and ordinary operating expenses.
+
+Each item must identify:
+Case ID; Article and rule version; severity; decision ID; responsible person or
+entity and account; assessed amount; issue and effective notice time; due date;
+appeal deadline and status; collectible status; amounts collected and refunded;
+and linked receipts, ledger transactions and corrections.
+
+A company fine is not automatically a shareholder's or employee's personal fine.
+Personal liability requires proof and a separate identified decision.
+Generate a bill without moving cash. Collection may occur only after the appeal
+window expires without a timely appeal, or after a timely appeal is resolved
+and the fine is upheld. A reasoned payment schedule may defer collection further.
+Only the collectible unpaid balance may be collected, once, from authorized
+available funds. An undisputed tax component may be processed separately.
+
+No fine may create an unauthorized negative balance or consume a prior valid
+hold without authority. A shortfall remains a disclosed obligation. Verified
+hardship may justify an authorized payment plan. No additional late fee, interest,
+forced loan or automatic asset liquidation is created by this Article.
+A corrected or overturned item must be reversed and any excess collection
+refunded through an attributed ledger correction.
+
+Article 7.05 — Collected Fine Proceeds and Banking Redistribution
+
+Actually collected, finally available fine proceeds may be eligible for Joe
+Banking Redistribution after applicable refunds, restitution and other protected
+obligations are addressed. The applicable fiscal policy must authorize the
+receipt category, available funding, purpose, period, reserve protection and
+budget before any distribution is made.
+
+There is no separate JCF institution or duplicate distribution wallet. Use the
+Banking Redistribution system with distinct budget purposes and accounting.
+Unpaid assessments and disputed fines are not distributable cash. Member savings,
+loan principal repayments, company funds and frozen capital do not become fiscal
+income merely because the bank administers their accounts.
+
+The proposed allocation is 40% UBI, 30% procurement, 20% hardship assistance and
+10% fiscal reserve. These percentages are not an effective default. J$50 per
+eligible Member per week and four-week UBI prefunding are also proposals.
+They require separate fiscal approval and actual funding. This Article creates
+no automatic currency issuance or guaranteed unfunded benefit.
+
+Exchange proceeds require source classification, established ownership,
+protection of settlement/refund claims and a separately authorized transfer.
+Gross issuer-sale proceeds must not automatically be called fee revenue.
+Already allocated or spent receipts cannot fund another budget.
+
+Enforcement personnel must not be rewarded for fine revenue or impose penalties
+to fill a fiscal shortfall. Necessary correction refunds remain obligations even
+if previously collected proceeds have been spent.
+
+Article 7.06 — Restitution, Recovery and Accounting Corrections
+
+A reasoned decision may require return of unlawfully obtained property or
+compensation for verified loss. Specify the calculation, rightful recipient,
+responsible party and amounts already returned. Recovered money must first go
+to identifiable rightful owners. It is not automatically a punitive fine or
+general fiscal revenue.
+
+The same loss or unlawful gain must not be recovered twice through overlapping
+reversal, restitution, disgorgement, refund or recovery labels. Distinct verified
+loss beyond a returned gain requires its own evidence and calculation.
+A punitive fine may coexist with properly calculated restitution because their
+purposes differ, subject to the prohibition on duplicate punishment.
+
+Correct unauthorized currency creation through authorized, audited ledger
+operations, distinguishing duplicate issuance from transfers of existing money.
+A balanced ledger alone does not authorize issuance. Protect innocent parties'
+established rights and preserve transaction history. Recovery must not fabricate
+cash or give an administrator unrestricted access to other people's balances.
+
+Article 7.07 — Repeated Violations
+
+A final confirmed violation of the same Article may justify increasing a later
+violation by one severity level where the later conduct occurs after effective
+notice of the earlier final decision and within 90 days of that decision.
+Record both decisions and explain the increase.
+
+The increase remains subject to Severity IV and the Article's maximum. Do not
+treat multiple labels for the same incident, a pending allegation, or the same
+repetition factor twice as separate grounds for escalation. No automatic new
+offense or extension arises from an unpaid fine or genuine inability to pay.
+
+Article 7.08 — Multiple Violations and No Double Punishment
+
+Where Articles overlap for identical misconduct, use the most relevant Article
+for the primary penalty. Do not impose another fine or restriction merely because
+the same acts satisfy a broader label.
+
+Additional penalties require independently established conduct or separately
+protected interests with specific reasons explaining why they are not duplicate
+punishment. Review the combined result for proportionality and identify each
+Article's cap. Do not stack identical asset-freezing periods for the same conduct
+or reset a clock through parallel cases. Credit overlapping protective time as
+required by Article 7.03. Recovery remains subject to Article 7.06.
+
+Article 7.09 — Appeal Rights and Stays
+
+A penalized party may appeal within 7 days after effective delivery of the final
+decision. State how to appeal in the notice. A justified extension may be granted
+where notice, access, hardship or other reasonable circumstances impaired review.
+
+A conflict-free authorized reviewer who did not make the original decision must
+review the appeal. If unavailable, defer contested punitive enforcement until
+independent review is available; the absence of staff does not cancel appeal
+rights or extend protective holds.
+
+Do not collect a disputed fine while a timely appeal is pending. An unappealed
+fine is not collectible before the appeal window ends. Punitive asset freezing
+normally begins only after that window or resolution of a timely appeal.
+Immediate protective action must instead satisfy Article 7.03. Any already
+running punitive restriction may be stayed or narrowed by the reviewer and must
+never be extended merely because an appeal is pending.
+
+The reviewer may affirm, reduce, overturn or return the matter for necessary
+review with reasons. An increased sanction on appeal requires distinct new
+grounds, notice and a fresh opportunity to respond; an appeal itself is never
+an aggravating factor. Correct wrongly imposed restrictions promptly and refund
+wrongly collected amounts. Preserve the original decision and correction trail.
+
+Article 7.10 — Expiration and Legitimate Outstanding Obligations
+
+Temporary penalties and holds expire automatically at their recorded expiry.
+The server must enforce expiry even if a scheduled cleanup job or administrator
+review has not run. Time does not restart after login, deployment or recovery.
+Release restrictions that are no longer authorized.
+
+Expiration of a restriction does not extinguish legitimate tax, debt, wage,
+refund, restitution or contract obligations. Such obligations remain separately
+recorded until properly settled, corrected or canceled. They do not automatically
+authorize a renewed freeze.
+
+A corporate, procurement or administrative suspension should identify the
+restricted new activities and a supervised route for legitimate existing
+obligations. It must not silently cancel customer refunds or earned wages.
+
+Article 7.11 — Financial Privacy and Regulatory Transparency
+
+Only authorized personnel with a legitimate need may access detailed payroll,
+identity data, financial records, reports or investigation evidence. Apply
+least-privilege access and log access as well as financial administrative actions.
+
+Provide the affected party enough information to answer the case. Redact other
+parties' unnecessary personal information and provide an independent means to
+challenge material withholding. Protect good-faith reporters from retaliation;
+do not promise absolute anonymity when procedural fairness requires disclosure.
+
+Publish rules, versions, decision procedures and aggregated enforcement reports
+without exposing unnecessary Member or company details. Define an approved
+retention and access policy before deployment. Preserve required accounting
+and evidence integrity while avoiding unnecessary personal-data retention.
+No regulator may secretly alter a balance, market price, decision or audit trail.
+
+Article 7.12 — Proportionality, Approval, Versioning and Transition
+
+All penalties must be proportionate to established misconduct. No person may
+be penalized for conduct permitted under the effective rules when it occurred.
+Members, employees, shareholders and companies are not liable solely because
+of their association with an investigated party.
+
+These Laws take effect only after formal approval and publication with a version,
+effective time, responsible authority and change log. Operational Regulations
+cannot enlarge them. Existing accepted contracts retain their legitimate terms
+unless a valid, notified transition and any required consent provides otherwise.
+
+The proposed transition for unexpired V1 punitive asset freezes is favorable
+review at V2 commencement: calculate the new expiry from the original start
+under Article 1.05, credit time served and release immediately if complete.
+Never restart or lengthen the period. Completed penalties do not generate a
+new fine. An erroneous penalty remains subject to correction and refund.
+The same favorable review is proposed for ongoing investigative holds under
+the new Article 7.03 cap. Other suspensions keep their existing durations unless
+a separate published transition changes them.
+
+No automatic release of legacy founding capital, reinterpretation of its owners,
+clearing sweep, reissue of an opening grant or retrospective cancellation of
+legitimate obligations is authorized by this version. Such changes require
+their own approved policy, evidence and transition process.
+
+REFERENCE NOTES — DESIGN SOURCES, NOT INCORPORATION OF U.S. LAW
+
+The links below were independently checked on November 28, 2026. They explain
+design inspiration, not the legal applicability of U.S. rules to Joe Universe.
+No U.S. fine, freezing period, fiscal allocation or valuation formula is copied
+as a binding Joe Universe rule. FINRA guidance and the IRS manual differ in
+status from legislation. Future source changes do not silently amend JUTL.
+
+R01 SEC, Statutes and Regulations:
+https://www.sec.gov/rules-regulations/statutes-regulations
+Securities fraud and insider-information concepts: Articles 2.01–2.05 and 3.05.
+
+R02 U.S. Government Publishing Office, Securities Exchange Act of 1934:
+https://www.govinfo.gov/content/pkg/COMPS-1885/pdf/COMPS-1885.pdf
+Sections 9 and 10(b): manipulation and deceptive conduct, Articles 2.01–2.05.
+The retrieved compilation states amendments through P.L.119-60, December 18, 2025.
+
+R03 SEC, Enforcement and Litigation:
+https://www.sec.gov/enforcement-litigation
+Investigation, enforcement and recovery concepts: Chapter VII.
+
+R04 FINRA, Sanction Guidelines:
+https://www.finra.org/rules-guidance/oversight-enforcement/sanction-guidelines
+https://www.finra.org/sites/default/files/Sanctions_Guidelines.pdf
+The linked March 2024 version supplies general sanction and restitution concepts:
+Article 1.02, severity schedules, Articles 3.01, 6.04 and 7.06–7.08.
+Joe Universe's fixed four-tier outcomes and caps are internal design choices.
+
+R05 U.S. DOJ Antitrust Division, The Antitrust Laws:
+https://www.justice.gov/atr/antitrust-laws-and-you
+Price/wage fixing, bid rigging and market allocation: Articles 3.07 and 6.02.
+
+R06 U.S. DOJ / SEC, FCPA Resource Guide, Second Edition:
+https://www.justice.gov/criminal/criminal-fraud/fcpa-resource-guide
+Anti-bribery, accounting and internal-control concepts: Articles 3.01–3.03,
+3.05, 6.01–6.04, 7.02 and 7.11. FCPA has specific foreign-official and jurisdictional
+requirements; this draft's internal corruption rules are broader project rules.
+
+R07 IRS, Internal Revenue Manual 25.1.1:
+https://www.irs.gov/irm/part25/irm_25-001-001
+Fraud intent and the manual's discussion of 26 U.S.C. 7201:
+Articles 5.01, 5.03 and 6.04. Joe Universe sets its own tax policy.
+
+Internal source: JUTL Version 1.0, the "Chinese Explanation of the Design" conversation and its uploaded
+integrated_money_circulation.txt, and the current user's V2 directions.
+Articles 3.04, 3.06, 4.01–4.06, 5.02 and 6.05 rely primarily on these internal
+capital, contract, system, benefit, consent and reporting rules. They are not
+presented as individually verified equivalents of U.S. statutory offenses.
+The project-specific capital, acquisition, external-exchange and monetary rules
+remain internal choices. All 26 original offense identifiers have been retained.
+
+END OF JOE UNIVERSE TRADING LAWS
+JUTL Version 2.0 — Draft for Approval
+

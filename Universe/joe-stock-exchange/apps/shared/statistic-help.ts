@@ -1,5 +1,11 @@
 /** Member-facing definitions shared by account, company and operator statistics. */
 export const statisticHelp: Record<string, string> = {
+  "Total currency": "P+C+R+K+X+D+O, once each. Holds and commitments do not add cash; share values and loan receivables are excluded. Unclassified balances make this total unavailable.",
+  "All member cash": "All posted member transaction cash, including suspended or frozen members. A restriction changes availability, not how much currency exists.",
+  "Company operating cash": "Posted company treasury cash. Existing obligations, holds and restrictions reduce spending capacity; the cash still counts once in total currency.",
+  "Exchange clearing cash": "Posted exchange cash combining issuer proceeds, fees and settlement amounts. Source and actual ownership need separate classification before any specific return.",
+  "Deposit principal": "Existing posted deposit principal, counted once. This figure does not activate deposits or promise savings interest.",
+  "Other monetary cash": "Other identified monetary accounts, excluding issuance offsets and non-cash loan accounting. Unidentified nonzero accounts require review.",
   "Bank reserve": "The bank's own posted J$ cash. It starts at J$100,000 and funds accepted loans. Below J$90,000 is a warning. Member cash and locked company capital are separate.",
   "Weekly Joe Rate": "The bank's base rate per week, not per year. It affects variable loan interest from each change's effective time. Fixed accepted rates stay fixed; displaying a rate does not pay deposit interest.",
   "Banking policy": "The approved version of the bank's settings: base rate, lending catalog, budgets and grant rules. A draft changes no balances.",
@@ -11,7 +17,6 @@ export const statisticHelp: Record<string, string> = {
   "Member market assets": "The reference value of active members' ordinary stocks, crypto and frozen company shares. This is estimated asset value, not spendable cash.",
   "Average member assets": "Member market assets divided by the active member count. Cash is excluded. It is an observation, not a promise to maintain a price.",
   "Average total portfolio": "Average member posted cash plus market assets, minus bank loan principal and accrued interest. Held cash stays inside posted cash.",
-  "Company operating cash": "Spendable cash in company accounts, from funded service payments after refunds and employee payouts. Founding capital is kept separate.",
   "Locked company capital": "Founding contributions attributed to companies. This money is locked; neither the founder nor a shareholder can withdraw it through a share sale.",
   "Week tax received": "Tax actually collected into the bank this New York week. Unpaid assessments are not cash received.",
   "Week tax refunds": "Tax cash returned to members this New York week after an attributed correction.",

@@ -145,6 +145,10 @@ function start(name, cwd, bin, args) {
   children.push(child);
   child.stdout.pipe(log);
   child.stderr.pipe(log);
+  child.on("error", (error) => {
+    console.error(`${name}: ${error.message}`);
+    stop();
+  });
   child.on("exit", (code) => {
     if (!stopping) {
       console.error(
@@ -184,6 +188,16 @@ start("exchange-api", exchange, wrangler(exchange), [
   "--config",
   "workers/exchange-api/wrangler.local.jsonc",
 ]);
+// Both processes open the same local exchange SQLite store. Let the API finish
+// recovery before the engine opens it, avoiding simultaneous SQLITE_BUSY_RECOVERY.
+try {
+  await ready("http://127.0.0.1:8787/v1/health");
+} catch (error) {
+  console.error(error.message);
+  stop();
+  await new Promise((resolve) => setTimeout(resolve, 1600));
+  process.exit(1);
+}
 start("market-engine", exchange, wrangler(exchange), [
   "dev",
   "--local",
@@ -226,11 +240,6 @@ start("bank-web", bank, path.join(bank, "node_modules/.bin/vite"), [
   "--strictPort",
 ]);
 // Vite reads only the needed local testing flags; production configuration is untouched.
-for (const child of children)
-  child.on("error", (error) => {
-    console.error(error.message);
-    stop();
-  });
 writeFileSync(
   record,
   JSON.stringify(
@@ -306,6 +315,6 @@ if (!stopping) {
   console.log(
     "Alice/Bob demo accounts, separate operator, and local scheduled work are enabled.",
   );
-  timer = setInterval(jobs, 60000);
+  timer = setInterval(jobs, 10000);
   await jobs();
 }

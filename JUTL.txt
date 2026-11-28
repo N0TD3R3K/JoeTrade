@@ -1,0 +1,544 @@
+# JOE UNIVERSE TRADING LAWS
+**JUTL — Version 1.0 (Draft)**
+
+Jurisdiction: Joe Universe  
+Currency: Joellars (J$)  
+Regulatory Authority: JoeTrade Console  
+Financial Authority: Joe Banking  
+Market Authority: Joe Stock Exchange (JoeSE)
+
+---
+
+# Chapter I — General Provisions
+
+## Article 1.01 — Jurisdiction
+
+The Joe Universe Trading Laws shall apply to all registered Members, companies, shareholders, employees, financial institutions, and administrators operating within the Joe Universe economy.
+
+All financial activities shall comply with the applicable laws and published financial policies of Joe Universe.
+
+## Article 1.02 — Severity Classification
+
+Violations shall be classified into four severity levels:
+
+- Severity I: Minor Violation.
+- Severity II: Moderate Violation.
+- Severity III: Serious Violation.
+- Severity IV: Critical Violation.
+
+The severity of a violation shall be determined according to intent, financial damage, unlawful gains, frequency, cooperation, and impact on the economy.
+
+## Article 1.03 — Types of Penalties
+
+The following penalties may be imposed:
+
+- **Financial Warning:** An official record of misconduct.
+- **Financial Fine:** A monetary penalty added to the responsible party's Tax Bill.
+- **Asset Freezing:** Temporary restriction on the trading or transfer of designated financial assets.
+- **Trading Suspension:** Temporary suspension of stock and cryptocurrency trading privileges.
+- **Corporate Suspension:** Temporary suspension of designated company operations.
+- **Restitution:** The return of unlawfully obtained funds or compensation for verified financial losses.
+- **Authority Revocation:** Removal of company management or administrative privileges.
+
+Asset freezing shall not constitute the destruction or confiscation of assets.
+
+---
+
+# Chapter II — Securities and Market Operations
+
+## Article 2.01 — Market Manipulation Operation
+
+Intentionally manipulating the price, demand, trading volume, or valuation of a financial asset through deceptive or artificial activities is prohibited.
+
+**General Penalty:** Conducting market manipulation shall result in a fine of J$500 to J$5,000 and 3 to 30 days of asset freezing.
+
+- Severity I: J$500 fine and 3 days of asset freezing.
+- Severity II: J$1,000 fine and 7 days of asset freezing.
+- Severity III: J$2,500 fine and 14 days of asset freezing.
+- Severity IV: J$5,000 fine and 30 days of asset freezing.
+
+## Article 2.02 — Wash Trading Operation
+
+Conducting artificial transactions between accounts under common control or cooperating parties for the purpose of creating misleading trading activity is prohibited.
+
+**General Penalty:** Conducting wash trading shall result in a fine of J$250 to J$3,000 and 3 to 14 days of trading suspension.
+
+- Severity I: J$250 fine and 3 days of trading suspension.
+- Severity II: J$750 fine and 7 days of trading suspension.
+- Severity III: J$1,500 fine and 10 days of trading suspension.
+- Severity IV: J$3,000 fine and 14 days of trading suspension.
+
+## Article 2.03 — False Order Operation
+
+Submitting trading orders without genuine trading intentions for the purpose of misleading the market or manipulating asset prices is prohibited.
+
+Legitimate order cancellation shall not independently constitute a violation.
+
+**General Penalty:** Conducting false order operations shall result in a fine of J$100 to J$2,000 and 0 to 14 days of trading suspension.
+
+- Severity I: J$100 fine.
+- Severity II: J$500 fine and 3 days of trading suspension.
+- Severity III: J$1,000 fine and 7 days of trading suspension.
+- Severity IV: J$2,000 fine and 14 days of trading suspension.
+
+## Article 2.04 — Insider Trading Operation
+
+Trading financial assets using material non-public information obtained through company management, employment, administrative access, or a confidential relationship is prohibited when such use breaches a duty of confidentiality or published trading restrictions.
+
+**General Penalty:** Conducting insider trading shall result in a fine of J$500 to J$5,000 and 3 to 30 days of asset freezing.
+
+- Severity I: J$500 fine and 3 days of asset freezing.
+- Severity II: J$1,500 fine and 7 days of asset freezing.
+- Severity III: J$3,000 fine and 14 days of asset freezing.
+- Severity IV: J$5,000 fine and 30 days of asset freezing.
+
+Unlawfully obtained profits shall additionally be subject to recovery.
+
+## Article 2.05 — False Market Information Operation
+
+Knowingly publishing materially false or misleading information through News, Company Posts, official announcements, or other communication channels for financial advantage is prohibited.
+
+Clearly identified opinions, predictions, satire, and good-faith errors shall not independently constitute violations.
+
+**General Penalty:** Publishing false market information shall result in a fine of J$100 to J$3,000 and 0 to 14 days of trading suspension.
+
+- Severity I: J$100 fine and mandatory correction.
+- Severity II: J$500 fine and mandatory correction.
+- Severity III: J$1,500 fine and 7 days of trading suspension.
+- Severity IV: J$3,000 fine and 14 days of trading suspension.
+
+---
+
+# Chapter III — Corporate and Commercial Operations
+
+## Article 3.01 — Corporate Fund Misappropriation Operation
+
+Using company operating funds for unauthorized personal purposes or transferring company funds without a legitimate business justification is prohibited.
+
+**General Penalty:** Conducting corporate fund misappropriation shall result in a fine of J$500 to J$5,000 and 3 to 30 days of asset freezing.
+
+- Severity I: J$500 fine and 3 days of asset freezing.
+- Severity II: J$1,500 fine and 7 days of asset freezing.
+- Severity III: J$3,000 fine and 14 days of asset freezing.
+- Severity IV: J$5,000 fine, 30 days of asset freezing, and review of company management authority.
+
+Misappropriated funds shall additionally be returned to the company.
+
+## Article 3.02 — Payroll Fraud Operation
+
+Authorizing or receiving fraudulent employee compensation, fictitious wages, unauthorized bonuses, or other improper payroll payments for personal financial advantage is prohibited.
+
+All company payroll transactions shall be recorded and subject to authorized Trade Console supervision.
+
+**General Penalty:** Conducting payroll fraud shall result in a fine of J$250 to J$4,000 and 0 to 30 days of asset freezing.
+
+- Severity I: J$250 fine.
+- Severity II: J$750 fine and 3 days of asset freezing.
+- Severity III: J$2,000 fine and 14 days of asset freezing.
+- Severity IV: J$4,000 fine, 30 days of asset freezing, and review of payroll authority.
+
+Fraudulently received wages shall be subject to recovery. Legitimately earned wages shall remain protected.
+
+## Article 3.03 — B2B Transaction Fraud Operation
+
+Conducting fraudulent business-to-business transactions, submitting false invoices, or transferring company funds through commercially unjustified agreements is prohibited.
+
+**General Penalty:** Conducting B2B transaction fraud shall result in a fine of J$250 to J$4,000 and 0 to 30 days of corporate suspension.
+
+- Severity I: J$250 fine and correction of transaction records.
+- Severity II: J$1,000 fine and 3 days of corporate suspension.
+- Severity III: J$2,500 fine and 14 days of corporate suspension.
+- Severity IV: J$4,000 fine and 30 days of corporate suspension.
+
+## Article 3.04 — Unauthorized Frozen Capital Operation
+
+Withdrawing, transferring, redeeming, or otherwise accessing a company's frozen founding capital without authorization is prohibited.
+
+For a standard J$5,000 company formation, J$1,000 shall constitute frozen capital and J$4,000 shall constitute operating capital.
+
+**General Penalty:** Conducting unauthorized frozen capital operations shall result in a fine of J$500 to J$5,000 and 3 to 30 days of corporate suspension.
+
+- Severity I: J$500 fine and 3 days of corporate suspension.
+- Severity II: J$1,500 fine and 7 days of corporate suspension.
+- Severity III: J$3,000 fine and 14 days of corporate suspension.
+- Severity IV: J$5,000 fine and 30 days of corporate suspension.
+
+Unauthorized capital withdrawals shall be reversed.
+
+## Article 3.05 — Company Acquisition Fraud Operation
+
+Intentionally manipulating company financial records, concealing financial obligations, or misrepresenting company ownership or valuation during an acquisition is prohibited.
+
+The standard company acquisition value shall be calculated according to the published company valuation policy:
+
+**Acquisition Value = Frozen Capital + 50% of Company Operating Cash**
+
+The transfer of company ownership shall not independently authorize the withdrawal of company funds.
+
+**General Penalty:** Conducting company acquisition fraud shall result in a fine of J$500 to J$5,000 and 3 to 30 days of asset freezing.
+
+- Severity I: J$500 fine and 3 days of asset freezing.
+- Severity II: J$1,500 fine and 7 days of asset freezing.
+- Severity III: J$3,000 fine and 14 days of asset freezing.
+- Severity IV: J$5,000 fine and 30 days of asset freezing.
+
+Fraudulent acquisitions may be reversed following an authorized investigation.
+
+## Article 3.06 — Commercial Contract Violation
+
+Intentionally refusing to fulfill an accepted commercial contract, withholding contractual payments without justification, or knowingly charging for services that will not be provided is prohibited.
+
+Ordinary business failure or genuine inability to fulfill a contract shall be addressed through contractual remedies and shall not automatically constitute fraud.
+
+**General Penalty:** Conducting intentional commercial contract violations shall result in a fine of J$100 to J$2,000 and 0 to 14 days of corporate suspension.
+
+- Severity I: J$100 fine.
+- Severity II: J$500 fine.
+- Severity III: J$1,000 fine and 7 days of corporate suspension.
+- Severity IV: J$2,000 fine and 14 days of corporate suspension.
+
+Outstanding contractual obligations shall remain enforceable.
+
+## Article 3.07 — Anti-Competitive Operation
+
+Entering into anti-competitive agreements involving price fixing, coordinated wage fixing, market allocation, or deliberate exclusion through unlawful commercial cooperation is prohibited.
+
+Independent pricing decisions and ordinary commercial competition shall remain permitted.
+
+**General Penalty:** Conducting anti-competitive operations shall result in a fine of J$500 to J$5,000 and 3 to 30 days of corporate suspension.
+
+- Severity I: J$500 fine and 3 days of corporate suspension.
+- Severity II: J$1,500 fine and 7 days of corporate suspension.
+- Severity III: J$3,000 fine and 14 days of corporate suspension.
+- Severity IV: J$5,000 fine and 30 days of corporate suspension.
+
+---
+
+# Chapter IV — Banking and Monetary Operations
+
+## Article 4.01 — Unauthorized Currency Creation Operation
+
+Creating, duplicating, or obtaining unauthorized Joellars through system manipulation, unauthorized administrative actions, or deliberate exploitation of accounting errors is prohibited.
+
+**General Penalty:** Conducting unauthorized currency creation shall result in a fine of J$1,000 to J$10,000 and 7 to 60 days of asset freezing.
+
+- Severity I: J$1,000 fine and 7 days of asset freezing.
+- Severity II: J$2,500 fine and 14 days of asset freezing.
+- Severity III: J$5,000 fine and 30 days of asset freezing.
+- Severity IV: J$10,000 fine and 60 days of asset freezing.
+
+All unauthorized currency shall be removed through an audited accounting correction.
+
+## Article 4.02 — Financial System Exploitation Operation
+
+Knowingly exploiting software defects, accounting inconsistencies, settlement errors, or unauthorized system functionality for financial advantage is prohibited.
+
+Good-faith reporting of system defects shall not constitute a violation.
+
+**General Penalty:** Conducting financial system exploitation shall result in a fine of J$250 to J$5,000 and 0 to 30 days of asset freezing.
+
+- Severity I: J$250 fine.
+- Severity II: J$1,000 fine and 7 days of asset freezing.
+- Severity III: J$2,500 fine and 14 days of asset freezing.
+- Severity IV: J$5,000 fine and 30 days of asset freezing.
+
+Improper financial gains shall be recovered.
+
+## Article 4.03 — Multiple Account Financial Abuse Operation
+
+Using multiple accounts, false identities, or unauthorized third-party accounts to obtain duplicate grants, financial assistance, UBI payments, or other restricted benefits is prohibited.
+
+**General Penalty:** Conducting multiple account financial abuse shall result in a fine of J$500 to J$5,000 and 3 to 30 days of asset freezing.
+
+- Severity I: J$500 fine and 3 days of asset freezing.
+- Severity II: J$1,000 fine and 7 days of asset freezing.
+- Severity III: J$2,500 fine and 14 days of asset freezing.
+- Severity IV: J$5,000 fine and 30 days of asset freezing.
+
+Unauthorized duplicate benefits shall be recovered, and confirmed duplicate accounts may be suspended.
+
+## Article 4.04 — Loan Fraud Operation
+
+Knowingly submitting false information, misrepresenting financial eligibility, or obtaining a loan through deceptive financial activities is prohibited.
+
+Genuine financial hardship or inability to repay a loan shall not independently constitute loan fraud.
+
+**General Penalty:** Conducting loan fraud shall result in a fine of J$250 to J$3,000 and 7 to 60 days of borrowing suspension.
+
+- Severity I: J$250 fine and 7 days of borrowing suspension.
+- Severity II: J$750 fine and 14 days of borrowing suspension.
+- Severity III: J$1,500 fine and 30 days of borrowing suspension.
+- Severity IV: J$3,000 fine and 60 days of borrowing suspension.
+
+Existing repayment obligations shall remain valid.
+
+## Article 4.05 — Unauthorized Financial Transfer Operation
+
+Accessing another Member's account, transferring funds without valid consent, or executing unauthorized transactions on behalf of another party is prohibited.
+
+**General Penalty:** Conducting unauthorized financial transfers shall result in a fine of J$500 to J$5,000 and 7 to 30 days of asset freezing.
+
+- Severity I: J$500 fine and 7 days of asset freezing.
+- Severity II: J$1,500 fine and 14 days of asset freezing.
+- Severity III: J$3,000 fine and 21 days of asset freezing.
+- Severity IV: J$5,000 fine and 30 days of asset freezing.
+
+Unauthorized transfers shall be reversed where possible.
+
+## Article 4.06 — Unauthorized External Currency Exchange Operation
+
+Exchanging Joellars, JoeSE securities, or other Joe Universe financial assets for real-world currency or externally redeemable financial assets is prohibited.
+
+Joellars shall have no official external monetary or redemption value.
+
+**General Penalty:** Conducting unauthorized external currency exchange shall result in a fine of J$500 to J$5,000 and 7 to 30 days of trading suspension.
+
+- Severity I: J$500 fine and 7 days of trading suspension.
+- Severity II: J$1,500 fine and 14 days of trading suspension.
+- Severity III: J$3,000 fine and 21 days of trading suspension.
+- Severity IV: J$5,000 fine and 30 days of trading suspension.
+
+---
+
+# Chapter V — Taxation and Redistribution
+
+## Article 5.01 — Tax Evasion Operation
+
+Intentionally concealing taxable income, falsifying financial classifications, or engaging in deceptive transactions for the purpose of avoiding applicable taxation is prohibited.
+
+Genuine inability to pay an outstanding tax bill shall not independently constitute tax evasion.
+
+**General Penalty:** Conducting tax evasion shall result in a fine of J$100 to J$3,000 and 0 to 14 days of asset freezing.
+
+- Severity I: J$100 fine.
+- Severity II: J$500 fine.
+- Severity III: J$1,500 fine and 7 days of asset freezing.
+- Severity IV: J$3,000 fine and 14 days of asset freezing.
+
+All unpaid taxes shall remain collectible in addition to the imposed fine.
+
+## Article 5.02 — Financial Assistance Fraud Operation
+
+Knowingly providing false information or misrepresenting financial circumstances for the purpose of obtaining unauthorized financial assistance or redistribution payments is prohibited.
+
+**General Penalty:** Conducting financial assistance fraud shall result in a fine of J$100 to J$2,000 and 0 to 30 days of discretionary assistance restrictions.
+
+- Severity I: J$100 fine.
+- Severity II: J$500 fine and 7 days of assistance restrictions.
+- Severity III: J$1,000 fine and 14 days of assistance restrictions.
+- Severity IV: J$2,000 fine and 30 days of assistance restrictions.
+
+Improperly received benefits shall be returned. Emergency assistance may remain available following an individual review.
+
+## Article 5.03 — Unlawful Financial Concealment Operation
+
+Knowingly transferring or concealing funds for the purpose of avoiding an authorized financial investigation, restitution obligation, asset restriction, or enforceable financial penalty is prohibited.
+
+**General Penalty:** Conducting unlawful financial concealment shall result in a fine of J$250 to J$4,000 and 3 to 30 days of asset freezing.
+
+- Severity I: J$250 fine and 3 days of asset freezing.
+- Severity II: J$1,000 fine and 7 days of asset freezing.
+- Severity III: J$2,500 fine and 14 days of asset freezing.
+- Severity IV: J$4,000 fine and 30 days of asset freezing.
+
+---
+
+# Chapter VI — Government and Administrative Operations
+
+## Article 6.01 — Bribery and Corruption Operation
+
+Offering, requesting, accepting, or authorizing an improper financial benefit in exchange for preferential administrative, regulatory, or commercial treatment is prohibited.
+
+**General Penalty:** Conducting bribery or corruption shall result in a fine of J$500 to J$5,000 and 7 to 30 days of asset freezing.
+
+- Severity I: J$500 fine and 7 days of asset freezing.
+- Severity II: J$1,500 fine and 14 days of asset freezing.
+- Severity III: J$3,000 fine and 21 days of asset freezing.
+- Severity IV: J$5,000 fine, 30 days of asset freezing, and review of management or administrative authority.
+
+## Article 6.02 — Government Procurement Fraud Operation
+
+Manipulating government procurement decisions, coordinating fraudulent bids, concealing material conflicts of interest, or obtaining public funds through fraudulent contracts is prohibited.
+
+**General Penalty:** Conducting government procurement fraud shall result in a fine of J$500 to J$5,000 and 7 to 60 days of procurement suspension.
+
+- Severity I: J$500 fine and 7 days of procurement suspension.
+- Severity II: J$1,500 fine and 14 days of procurement suspension.
+- Severity III: J$3,000 fine and 30 days of procurement suspension.
+- Severity IV: J$5,000 fine and 60 days of procurement suspension.
+
+Improperly obtained government payments shall be recovered.
+
+## Article 6.03 — Administrative Authority Abuse Operation
+
+Using administrative privileges to improperly modify financial balances, influence market prices, obtain confidential information, interfere with investigations, or grant unauthorized financial advantages is prohibited.
+
+**General Penalty:** Conducting administrative authority abuse shall result in a fine of J$1,000 to J$10,000 and 7 days of administrative suspension to permanent authority revocation.
+
+- Severity I: J$1,000 fine and 7 days of administrative suspension.
+- Severity II: J$2,500 fine and 14 days of administrative suspension.
+- Severity III: J$5,000 fine and 30 days of administrative suspension.
+- Severity IV: J$10,000 fine and permanent administrative authority revocation.
+
+Unauthorized administrative changes shall be corrected through an audited process.
+
+## Article 6.04 — Financial Record Tampering Operation
+
+Knowingly falsifying, destroying, or improperly modifying financial records, audit logs, investigation evidence, or official accounting documents is prohibited.
+
+Authorized and documented accounting corrections shall remain permitted.
+
+**General Penalty:** Conducting financial record tampering shall result in a fine of J$500 to J$5,000 and 3 to 30 days of asset freezing.
+
+- Severity I: J$500 fine and 3 days of asset freezing.
+- Severity II: J$1,500 fine and 7 days of asset freezing.
+- Severity III: J$3,000 fine and 14 days of asset freezing.
+- Severity IV: J$5,000 fine, 30 days of asset freezing, and review of administrative or management authority.
+
+## Article 6.05 — Malicious Reporting Operation
+
+Knowingly fabricating accusations or evidence for the purpose of causing unjustified financial penalties, damaging another party's business, or interfering with an investigation is prohibited.
+
+Good-faith reports shall remain protected even when an investigation does not establish a violation.
+
+**General Penalty:** Conducting malicious reporting shall result in a fine of J$100 to J$1,500.
+
+- Severity I: J$100 fine.
+- Severity II: J$500 fine.
+- Severity III: J$1,500 fine.
+
+Retaliation against good-faith reporters shall also be prohibited and reviewed under this Article.
+
+---
+
+# Chapter VII — Financial Enforcement Procedures
+
+## Article 7.01 — Investigation Authority
+
+The Trade Console shall have the authority to initiate financial investigations based on:
+
+- Automated financial alerts.
+- Member reports.
+- Irregular company payroll records.
+- Irregular B2B transactions.
+- Suspicious market activities.
+- Banking and accounting discrepancies.
+
+An automated alert or Member report shall not independently establish guilt.
+
+## Article 7.02 — Manual Investigation
+
+Financial penalties shall require a documented manual investigation and an authorized decision.
+
+The responsible party shall receive notice of the alleged violation and have an opportunity to provide relevant information before a final penalty is imposed.
+
+An investigator with a direct financial interest in the case shall not participate in the final decision.
+
+## Article 7.03 — Temporary Asset Restrictions
+
+Assets directly associated with a financial investigation may be temporarily restricted where reasonably necessary to protect the integrity of the economy.
+
+An initial investigative restriction shall not exceed 72 hours. Any extension shall require documented justification and independent administrative approval, with a maximum total investigative restriction of 14 days.
+
+Temporary investigative restrictions shall not constitute a finding of guilt.
+
+Legitimate wages, essential refunds, debt repayments, and other necessary obligations may be processed through authorized exceptions.
+
+## Article 7.04 — Financial Fine Collection
+
+All confirmed financial fines shall be recorded as separate penalty items within the responsible party's Joe Banking Tax Bill.
+
+Each penalty item shall contain:
+
+- Investigation Case ID.
+- Applicable JUTL Article.
+- Severity Level.
+- Fine Amount.
+- Responsible Account.
+- Payment Due Date.
+- Decision and Appeal Status.
+
+Financial fines shall not be classified as ordinary income tax or capital gains tax.
+
+No financial fine shall create an unauthorized negative account balance.
+
+Payment arrangements may be authorized in cases of verified financial hardship.
+
+## Article 7.05 — Fine Revenue Redistribution
+
+Collected financial fines shall enter the Joe Banking Redistribution System after applicable refunds and restitution obligations have been addressed.
+
+Unless otherwise established by an approved fiscal policy, distributable revenue shall be allocated as follows:
+
+- Universal Basic Income: 40%.
+- Government Expenditure: 30%.
+- Financial Assistance: 20%.
+- Fiscal Reserve: 10%.
+
+Unpaid financial fines shall not constitute available redistribution revenue.
+
+## Article 7.06 — Restitution and Financial Recovery
+
+Unlawfully obtained financial gains shall be recovered in addition to applicable punitive fines.
+
+Recovered funds shall first be returned to their rightful owners where ownership can be established.
+
+The same financial gain shall not be recovered more than once.
+
+Unauthorized currency creation shall be corrected through authorized ledger operations rather than classified as ordinary fiscal revenue.
+
+## Article 7.07 — Repeated Violations
+
+A confirmed repeated violation of the same Article within 90 days may result in an increase of one Severity Level, subject to the maximum penalty established under that Article.
+
+Repeated violations shall not automatically justify penalties beyond the published statutory maximum.
+
+## Article 7.08 — Multiple Violations
+
+Where multiple Articles apply to the same misconduct, the most relevant Article shall determine the primary penalty.
+
+Additional penalties may be imposed for independently established violations.
+
+Identical misconduct shall not be punished multiple times solely because it falls within overlapping legal definitions.
+
+## Article 7.09 — Right of Appeal
+
+A penalized party shall have the right to submit an appeal within 7 days following the issuance of a final decision.
+
+Where possible, appeals shall be reviewed by an authorized administrator who was not responsible for the original decision.
+
+Disputed fines shall not be collected until a timely appeal has been resolved.
+
+Incorrectly imposed or collected penalties shall be reversed or refunded.
+
+## Article 7.10 — Expiration of Penalties
+
+Temporary financial penalties and restrictions shall automatically expire upon completion of their authorized duration.
+
+An expired restriction shall not remain active solely because an administrative review has not been completed.
+
+Unpaid financial obligations shall remain recorded until lawfully settled or canceled.
+
+## Article 7.11 — Financial Privacy and Regulatory Transparency
+
+Detailed financial records and investigation evidence shall only be accessible to authorized personnel.
+
+All administrative financial operations shall be recorded in an auditable system.
+
+Published economic reports shall protect confidential Member and company information.
+
+## Article 7.12 — Proportionality and Effective Date
+
+All penalties shall be proportionate to the established misconduct.
+
+No person shall be penalized for conduct that was permitted under the applicable rules at the time it occurred.
+
+Members, employees, shareholders, and companies shall not be held responsible solely because of their association with a party under investigation.
+
+These Laws shall become effective only upon formal approval and publication by the Joe Universe governing authority.
+
+---
+
+**END OF JOE UNIVERSE TRADING LAWS**
+
+JUTL Version 1.0 — Draft

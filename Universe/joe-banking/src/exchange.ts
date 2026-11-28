@@ -11,6 +11,7 @@ import {
 import { createWire, recipient, resolveWire, summary, wires } from "./banking";
 import { demoEnabled } from "./auth";
 import { handleEconomyService, settleEconomyDelivery } from "./economy/routes";
+import { economyCommand } from "./economy/routes";
 const keys = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 async function authorize(r: Request, e: Env) {
   if (r.headers.has("origin"))
@@ -152,6 +153,11 @@ export async function handleExchange(
   const b = await readBody(r, 65536),
     id = textField(b.id, "operation", 128),
     hash = await sha256(JSON.stringify(b));
+  if (b.action === "formation_v2" || b.action === "acquisition") {
+    const actor = await customer(e, textField(b.customer_id, "buyer/founder", 100));
+    if (!b.input || typeof b.input !== "object" || Array.isArray(b.input)) throw new ApiError(400, "INVALID_INPUT", "Provide the consented settlement details.");
+    return json(await economyCommand(e, actor, id, b.action === "formation_v2" ? "formation.settle" : "acquisition.settle", { ...b.input as Record<string, unknown>, operationId: id }, Math.floor(Date.now() / 1000), true));
+  }
   if (["income_batch", "economy_snapshot"].includes(String(b.action))) {
     if (!b.input || typeof b.input !== "object" || Array.isArray(b.input))
       throw new ApiError(400, "INVALID_INPUT", "Provide delivery input.");
@@ -368,6 +374,7 @@ export async function handleExchange(
     const concurrent = await saved();
     if (concurrent) return json(concurrent);
     const msg = String(error);
+    if (msg.includes("FINANCIAL_RESTRICTION")) throw new ApiError(423, "ACTION_RESTRICTED", "An effective cash restriction covers this operation. Existing property remains recorded.");
     if (msg.includes("INSUFFICIENT_FUNDS"))
       throw new ApiError(
         409,

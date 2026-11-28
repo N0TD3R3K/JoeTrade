@@ -1,3 +1,5 @@
+import { receivingAction, lookupReceivers, previewDirectPayment, receivingMemberView, receivingCompanyView, bankIncomingView } from "./receiving";
+import { catchUpPeriods } from "./catch-up";
 import { dueItems, attemptJob } from "./jobs";
 import type { Customer, Env } from "../env";
 import { demoEnabled } from "../auth";
@@ -28,7 +30,17 @@ import {
   type Row,
 } from "./core";
 import { treasuryAction } from "./treasury";
+import { memberCompanies, companyWorkspaceIndex, ownershipRequest } from "./company-workspace";
+import { governanceAction, publicGovernance, formationPolicy, acquisitionPolicy, v2Installed } from "./governance";
+import { businessAction } from "./business";
+import { enforcementAction, activeRestrictions, assertNotRestricted, companyFineDisclosure } from "./enforcement";
+import { fiscalAction } from "./fiscal";
+import { companyV2, consoleV2, memberV2 } from "./v2-views";
+import { companySettlement } from "./company-settlement";
 const internalOnly = new Set([
+  "case.finalize",
+  "formation.settle",
+  "acquisition.settle",
   "snapshot.capture",
   "snapshot.revise",
   "company.register",
@@ -62,6 +74,14 @@ export async function economyCommand(
     action,
     input,
     async (c) => {
+      if (actor.role !== "member" && !["case.acknowledge", "case.respond", "case.appeal", "report.submit", "conflict.declare"].includes(action)) await assertNotRestricted(c, "member", actor.id, "administrative");
+      if (action === "loan.accept") await assertNotRestricted(c, "member", actor.id, "borrowing");
+      if (/^(private|paylink|direct)\./.test(action)) return receivingAction(c,action,input);
+      if (/^(formation|acquisition)\./.test(action)) return companySettlement(c, action, input);
+      if (/^(authority|conflict|rule)\./.test(action)) return governanceAction(c, action, input);
+      if (/^(work|contract|invoice)\./.test(action)) return businessAction(c, action, input);
+      if (/^(report|case|appeal|restriction|fine|restitution)\./.test(action)) return enforcementAction(c, action, input);
+      if (/^(fiscal|clearing)\./.test(action)) return fiscalAction(c, action, input);
       if (
         action.startsWith("policy.") ||
         action.startsWith("reserve.") ||
@@ -206,9 +226,12 @@ export async function companyReport(
     [start, end] = weekBounds(calendar().weekKey),
     total = await companyRevenue(e, companyId),
     week = await companyRevenue(e, companyId, start, end);
+  if (!manager && await (await import("./receiving")).receivingInstalled(e) &&
+      await one(e,"SELECT 1 FROM private_company_profiles WHERE company_id=?",companyId))
+    fail("Private company financial reports require company manager access.","MANAGER_REQUIRED",403);
   const cash = await one(
       e,
-      "SELECT posted_cents FROM bank_accounts WHERE id=?",
+      "SELECT posted_cents,available_cents,committed_cents,spendable_cents FROM company_spending_balances WHERE id=?",
       `company:${companyId}:operating`,
     ),
     capital = await one(
@@ -225,6 +248,7 @@ export async function companyReport(
       e,
       "SELECT revision FROM economy_runtime WHERE singleton=1",
     );
+  const fineDisclosure=await companyFineDisclosure(e,companyId,seconds());
   const report: CompanyBankReport = {
     companyId,
     name: company!.display_name,
@@ -233,14 +257,22 @@ export async function companyReport(
     weeklyRevenueCents: week.net,
     totalRevenueCents: total.gross,
     refundsCents: total.refunds,
-    wagesCents: wages!.amount,
-    retainedRevenueCents: total.net - wages!.amount,
+    wagesCents: wages!.amount + (await v2Installed(e) ? (await one(e, "SELECT COALESCE(SUM(amount_cents),0) AS n FROM company_work_agreements WHERE company_id=? AND state='paid'", companyId))!.n : 0),
+    retainedRevenueCents: total.net - wages!.amount - (await v2Installed(e) ? (await one(e, "SELECT COALESCE(SUM(amount_cents),0) AS n FROM company_work_agreements WHERE company_id=? AND source_type='revenue' AND state='paid'", companyId))!.n : 0),
     operatingCents: cash?.posted_cents ?? 0,
+    committedCents: cash?.committed_cents ?? 0,
+    spendableCents: cash?.spendable_cents ?? 0,
+    commitmentShortfallCents: cash ? Math.max(0, cash.committed_cents - cash.available_cents) : 0,
+    liabilitiesCents: (cash?.committed_cents ?? 0) + fineDisclosure.confirmed,
+    contingentLiabilitiesCents: fineDisclosure.contingent,
     lockedCapitalCents: capital!.amount,
     manager,
+    receivingAccountNumber: await (await import("./receiving")).receivingInstalled(e) ? (await one(e,"SELECT account_number FROM receiving_directory WHERE company_id=?",companyId))?.account_number ?? null : null,
     employeePoolBps: manager ? company!.employee_pool_bps : null,
   };
   if (manager) {
+    report.commitments = await all(e,
+      "SELECT id,kind,source_reference,amount_cents,state,created_at FROM company_cash_commitments WHERE company_id=? AND state='active' ORDER BY created_at,id", companyId);
     report.services = await all(
       e,
       "SELECT id,display_name,joe_auth_app_id,state FROM company_services WHERE company_id=?",
@@ -289,6 +321,7 @@ export async function snapshotView(e: Env) {
 }
 export async function economyStatus(e: Env, actor: Customer) {
   operator(actor);
+  await assertNotRestricted({ e, now:seconds() }, "member", actor.id, "administrative");
   const state = (await one(e, "SELECT * FROM economy_runtime"))!,
     policies = (
       await all(
@@ -307,7 +340,7 @@ export async function economyStatus(e: Env, actor: Customer) {
     ),
     rateOperations = await all(
       e,
-      "SELECT id,state,version,previous_rate_ppm,next_rate_ppm,delta_ppm,requested_effective_at,actual_effective_at,explanation,reason_category FROM bank_rate_operations ORDER BY requested_effective_at DESC LIMIT 50",
+      "SELECT * FROM bank_rate_operations ORDER BY requested_effective_at DESC LIMIT 50",
     ),
     snapshot = await one(
       e,
@@ -320,6 +353,7 @@ export async function economyStatus(e: Env, actor: Customer) {
     rateVersion: state.rate_version,
     policy: policies.find((p) => p.id === state.active_policy_id) ?? null,
     policies,
+    currency: await (async()=>{const c=await bankComponent(e,seconds());return {asOf:c.asOf,buckets:c.monetaryBuckets,totalCents:c.metrics.globalCurrencyCents,classificationState:c.metrics.classificationState,unclassifiedCount:c.metrics.unknownMonetaryAccountCount};})(),
     reserveCents: reserve?.posted_cents ?? null,
     reserveCondition: reserve
       ? reserve.posted_cents < 9000000
@@ -327,6 +361,7 @@ export async function economyStatus(e: Env, actor: Customer) {
         : "normal"
       : "uninitialized",
     rateOperations,
+    schedulerHealth: await v2Installed(e) ? await one(e, "SELECT * FROM economy_scheduler_health WHERE singleton=1") : null,
     snapshot: view,
     recommendation: await recommendation(
       e,
@@ -359,6 +394,13 @@ export async function handleEconomyService(r: Request, e: Env) {
   const u = new URL(r.url),
     path = u.pathname.replace("/internal/joese/economy", "");
   if (r.method === "GET") {
+    if (path === "/formation-policy") return json(await formationPolicy(e, seconds()));
+    if (path === "/acquisition-policy") return json(await acquisitionPolicy(e, seconds()));
+    if (path === "/trading-restrictions") {
+      const asset = u.searchParams.get("asset") ?? "", now = seconds();
+      return json(await v2Installed(e) ? await all(e, `SELECT DISTINCT r.subject_id AS customerId FROM financial_restrictions r LEFT JOIN financial_decisions d ON d.id=r.decision_id WHERE r.subject_type='member' AND r.scope IN ('trading','all_assets') AND (r.asset_id IS NULL OR r.asset_id=?) AND r.released_at IS NULL AND r.starts_at<=? AND (r.expires_at IS NULL OR r.expires_at>?) AND (r.decision_id IS NULL OR (d.state IN ('issued','final','reduced') AND d.notice_at IS NOT NULL AND d.appeal_deadline<=?))`, asset,now,now,now) : []);
+    }
+    if (path.startsWith("/restrictions/")) return json(await activeRestrictions({ e, now: seconds() }, "member", decodeURIComponent(path.slice(14))));
     if (path === "/snapshot") return json(await snapshotView(e));
     if (path === "/outbox")
       return json(
@@ -397,13 +439,15 @@ export async function handleEconomyService(r: Request, e: Env) {
       demoEnabled(r, e),
     );
     if (path === "/status") return json(await economyStatus(e, actor));
+    if (path === "/v2") return json(await consoleV2(e, actor));
+    if (path === "/bank-incoming") return json(await bankIncomingView(e,actor));
     if (path.startsWith("/companies/"))
       return json(
         await companyReport(e, decodeURIComponent(path.slice(11)), actor.id),
       );
   }
   if (r.method === "POST") {
-    const b = await readBody(r);
+    const b = await readBody(r, 196608);
     if (path === "/ack") {
       const event = await one(
         e,
@@ -449,6 +493,28 @@ export async function handleEconomyMember(
 ): Promise<Response | null> {
   const u = new URL(r.url);
   if (!u.pathname.startsWith("/v1/economy")) return null;
+  if (r.method === "GET" && u.pathname === "/v1/economy/company-workspace") return json(await companyWorkspaceIndex(e,actor,companyReport));
+  if (r.method === "GET" && u.pathname === "/v1/economy/receiving/lookup") return json(await lookupReceivers(e,u.searchParams.get("query") ?? ""));
+  if (r.method === "GET" && u.pathname === "/v1/economy/receiving/me") return json(await receivingMemberView(e,actor));
+  if (r.method === "GET" && u.pathname === "/v1/economy/receiving/bank-incoming") return json(await bankIncomingView(e,actor));
+  if (r.method === "POST" && u.pathname === "/v1/economy/receiving/preview") return json(await previewDirectPayment(e,actor,await readBody(r)));
+  const receivingCompany=/^\/v1\/economy\/receiving\/companies\/([^/]+)$/.exec(u.pathname);
+  if (r.method === "GET" && receivingCompany) return json(await receivingCompanyView(e,actor,decodeURIComponent(receivingCompany[1])));
+  const acq = /^\/v1\/economy\/(acquisitions(?:\/[A-Za-z0-9_-]+\/(?:consent|settle|cancel))?)$/.exec(u.pathname);
+  if (acq && ["GET", "POST"].includes(r.method)) return json(await ownershipRequest(e, actor, undefined, {
+    path: acq[1], ...(r.method === "POST" ? { body: await readBody(r), key: idempotencyKey(r) } : {}),
+  }));
+  if (r.method === "GET" && u.pathname === "/v1/economy/v2") return json(await memberV2(e, actor));
+  if (r.method === "GET" && u.pathname === "/v1/economy/console/v2") return json(await consoleV2(e, actor));
+  const workspace = /^\/v1\/economy\/companies\/([^/]+)\/workspace$/.exec(u.pathname);
+  if (r.method === "GET" && workspace) return json(await companyV2(e, actor, decodeURIComponent(workspace[1])));
+  if (r.method === "GET" && u.pathname === "/v1/economy/companies")
+    return json(await memberCompanies(e, actor, companyReport));
+  if (r.method === "POST" && u.pathname === "/v1/economy/companies/register") {
+    const b = await readBody(r),
+      registration = await ownershipRequest<Input>(e, actor, str(b.companyId));
+    return json(await economyCommand(e, actor, idempotencyKey(r), "company.register", registration, seconds(), true));
+  }
   if (r.method === "GET" && u.pathname === "/v1/economy/me")
     return json(await memberEconomy(e, actor.id));
   if (r.method === "GET" && u.pathname === "/v1/economy/console")
@@ -471,7 +537,7 @@ export async function handleEconomyMember(
     });
   }
   if (r.method === "POST" && u.pathname === "/v1/economy/commands") {
-    const b = await readBody(r);
+    const b = await readBody(r, 196608);
     return json(
       await economyCommand(
         e,
@@ -494,10 +560,25 @@ export const schedulerActor: Customer = {
   status: "active",
 };
 export async function runEconomyJobs(e: Env, now = seconds()) {
+  const installed = await v2Installed(e);
+  if (installed) await e.DB.prepare("INSERT INTO economy_scheduler_health(singleton,started_at,error) VALUES(1,?,NULL) ON CONFLICT(singleton) DO UPDATE SET started_at=excluded.started_at,error=NULL").bind(now).run();
+  try {
+    await executeEconomyJobs(e, now);
+    if (installed) await e.DB.prepare("UPDATE economy_scheduler_health SET completed_at=?,error=NULL WHERE singleton=1").bind(seconds()).run();
+  } catch (error) {
+    if (installed) await e.DB.prepare("UPDATE economy_scheduler_health SET error=? WHERE singleton=1").bind(error instanceof ApiError ? `${error.code}: ${error.message}`.slice(0,500) : "Scheduler failed; inspect the local service log.").run();
+    throw error;
+  }
+}
+async function executeEconomyJobs(e: Env, now: number) {
   const run = (key: string, action: string, input: Input) =>
     economyCommand(e, schedulerActor, key, action, input, now, true);
   const hash = async (value: string) => (await import("../http")).sha256(value);
   const runtime = await one(e, "SELECT active_policy_id FROM economy_runtime");
+  if (await v2Installed(e)) {
+    for (const decision of await dueItems(e, "case_finalizations", "SELECT id AS item_id,id FROM financial_decisions WHERE sanctions_materialized=0 AND notice_at IS NOT NULL AND appeal_deadline<=? AND state IN ('issued','final','reduced')", [now]))
+      await attemptJob(e, "case_finalizations", decision, now, () => run(`finalize_${decision.id}`, "case.finalize", { id: decision.id }));
+  }
   if (runtime?.active_policy_id) {
     for (const op of await all(
       e,
@@ -507,6 +588,7 @@ export async function runEconomyJobs(e: Env, now = seconds()) {
       await attemptJob(e, "rates", op, now, () =>
         run(`rate_due_${op.id}`, "rate.execute", { id: op.id }),
       );
+    if (await v2Installed(e)) await catchUpPeriods(e, now, run);
     for (const sub of await dueItems(
       e,
       "renewals",

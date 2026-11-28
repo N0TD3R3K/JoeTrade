@@ -8,13 +8,12 @@ export async function demandPressureForAsset(
 ): Promise<{ pressure: number; buyQuantity: number; sellQuantity: number }> {
   const row = await db.prepare(
     `SELECT
-       COALESCE(SUM(CASE WHEN side = 'buy' THEN quantity ELSE 0 END), 0) AS buy_quantity,
-       COALESCE(SUM(CASE WHEN side = 'sell' THEN quantity ELSE 0 END), 0) AS sell_quantity
-     FROM orders
-     WHERE asset_id = ?
-       AND user_id <> 'usr-joese-issuer'
-       AND created_at >= datetime(?, '-62 minutes')
-       AND created_at < datetime(?, '-2 minutes')`,
+       COALESCE(SUM(CASE WHEN b.rowid>s.rowid THEN t.quantity ELSE 0 END), 0) AS buy_quantity,
+       COALESCE(SUM(CASE WHEN b.rowid<s.rowid THEN t.quantity ELSE 0 END), 0) AS sell_quantity
+     FROM trades t JOIN orders b ON b.id=t.buy_order_id JOIN orders s ON s.id=t.sell_order_id
+     WHERE t.asset_id = ? AND t.buyer_id!=t.seller_id
+       AND unixepoch(t.executed_at) >= unixepoch(?) - 3720
+       AND unixepoch(t.executed_at) < unixepoch(?) - 120`,
   ).bind(assetId, scheduledAt.toISOString(), scheduledAt.toISOString()).first<Record<string, unknown>>();
   const buyQuantity = Number(row?.buy_quantity ?? 0);
   const sellQuantity = Number(row?.sell_quantity ?? 0);

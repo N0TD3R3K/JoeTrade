@@ -38,7 +38,7 @@ export class TestD1 {
     const migrations = new URL("../database/migrations/", import.meta.url);
     for (const file of readdirSync(migrations)
       .filter(
-        (f) => f.endsWith(".sql") && (includeEconomy || !f.startsWith("0003")),
+        (f) => f.endsWith(".sql") && (includeEconomy || parseInt(f, 10) < 3),
       )
       .sort())
       this.db.exec(readFileSync(new URL(file, migrations), "utf8"));

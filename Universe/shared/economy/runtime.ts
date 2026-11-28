@@ -150,6 +150,7 @@ export interface RateRecord {
   delta_ppm: number;
   requested_effective_at: number;
   actual_effective_at: number | null;
+  failure_reason?: string | null;
   explanation: string;
   reason_category: string;
 }
@@ -162,6 +163,7 @@ export interface EconomyStatus {
   reserveCents: number | null;
   reserveCondition: "normal" | "danger" | "uninitialized";
   rateOperations: RateRecord[];
+  schedulerHealth?: { started_at: number | null; completed_at: number | null; error: string | null } | null;
   snapshot: {
     dateKey: string;
     state: string;
@@ -225,6 +227,7 @@ export interface MemberEconomy {
   taxes: TaxView[];
 }
 export interface CompanyBankReport {
+  receivingAccountNumber?: string | null;
   companyId: string;
   name: string;
   asOf: number;
@@ -235,6 +238,12 @@ export interface CompanyBankReport {
   wagesCents: number;
   retainedRevenueCents: number;
   operatingCents: number;
+  committedCents: number;
+  spendableCents: number;
+  commitmentShortfallCents: number;
+  liabilitiesCents: number;
+  contingentLiabilitiesCents: number;
+  commitments?: { id: string; kind: string; source_reference: string; amount_cents: number; state: string; created_at: number }[];
   lockedCapitalCents: number;
   manager: boolean;
   employeePoolBps: number | null;
@@ -269,6 +278,9 @@ export interface CompanyBankReport {
   }[];
 }
 export interface CompanyView {
+  companyKind?: "private" | "listed";
+  ownerName?: string;
+  handle?: string;
   id: string;
   ticker: string;
   name: string;

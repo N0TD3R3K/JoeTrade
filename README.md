@@ -12,6 +12,30 @@ and collaborative world-building.
 
 ## Project status
 
+Banking now supports **private companies without a stock listing**, separate
+company receiving accounts, payments by company name/handle or receiving number,
+and fixed-price service links. Direct bank fallback payments have protected
+receipts and Console review/refund controls. Read the [member and API notes](Universe/joe-banking/docs/private-companies-and-payments.md).
+The [delivery and local test report](PRIVATE_COMPANIES_AND_RECEIVING_PAYMENTS_REPORT.txt)
+records the 182 passing tests, migration and saved-data checks.
+
+Blueprint V2 follows the [two-stage plan](BLUEPRINT_V2_TWO_STAGE_PLAN.md).
+**Stage 2 is available for local review. My Company lives in Joe Banking** at
+`/company`, alongside Notices & Agreements, Tax Bills, Assistance and the public
+`/rules` reader. JoeSE adds member order history and cancellation. Console adds
+Rules & cases, currency circulation, live rate status and explicit scheduled /
+actual operation times.
+
+Fixed-work payroll, B2B invoices, unanimous acquisition consent, versioned rules,
+private cases, appeals, restitution and funded fiscal budgets have implemented
+workflows. New monetary and enforcement actions require their separately approved,
+effective policy and scoped staff authority; none was activated in the saved data.
+See the [Stage 2 report and local test guide](BLUEPRINT_V2_STAGE_2_REPORT_AND_TEST_GUIDE.txt)
+and [workspace contracts](Universe/joe-banking/docs/blueprint-v2-workspace.md).
+The [Stage 1 report](BLUEPRINT_V2_STAGE_1_REPORT_AND_STAGE_2_HANDOFF.txt) remains
+historical evidence of the earlier delivery.
+The older three-stage reports below describe the earlier economy delivery.
+
 The existing Universe projects are now under [`Universe/`](Universe/).
 [`Joe Banking`](Universe/joe-banking/README.md) has a working local foundation:
 member balances, an append-only double-entry ledger, held funds, receiver-approved

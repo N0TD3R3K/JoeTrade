@@ -1,4 +1,5 @@
-import { CompanyPosts, MyCompany } from "./features/workspace/CompanyPages";
+import { CompanyPosts } from "./features/workspace/CompanyPages";
+import { bankCompanyUrl, bankTransactionsUrl } from "../../../../shared/economy/links";
 import { feeForGross } from "@joese/market-rules";
 import type {
   Holding,
@@ -359,18 +360,11 @@ export function App() {
         ) : (
           <CompanyPosts key={portfolio.summary.id} />
         ))}
-      {page === "company" &&
-        (demoMode ? (
-          <section className="workspace-page">
-            <h1>My Company</h1>
-            <p>
-              Static design preview. Revenue and ownership reports require the
-              connected local services.
-            </p>
-          </section>
-        ) : (
-          <MyCompany key={portfolio.summary.id} />
-        ))}
+      {page === "company" && <section className="workspace-page">
+        <h1>My Company has moved</h1>
+        <p>Company reports, services, employees and payroll are now in Joe Banking. Your holdings and accounts stay connected through JoeAuth.</p>
+        <a href={bankCompanyUrl(window.location.hostname, portfolio.summary.id === "demo-alice" ? "alice" : portfolio.summary.id === "demo-bob" ? "bob" : undefined)}>Open My Company in Joe Banking</a>
+      </section>}
       {page === "discussion" && (
         <PlannedMemberPage
           kind="discussion"
@@ -625,6 +619,10 @@ function TransactionModal({
       <p className="modal-intro">
         The J$ is reserved now. It reaches the other account only after the
         receiver chooses Receive in their inbox.
+      </p>
+      <p className="modal-intro">
+        Paying for a company service or sending a fallback payment to the bank?{" "}
+        <a href={bankTransactionsUrl(window.location.hostname, new URLSearchParams(window.location.search).get("member") === "bob" ? "bob" : new URLSearchParams(window.location.search).get("member") === "alice" ? "alice" : undefined)}>Open company & bank payments in Joe Banking</a>.
       </p>
       <label className="form-field">
         <span>Receiver username or school email</span>

@@ -112,6 +112,12 @@ export async function requireOperator(
       "This action requires a market operator account.",
     );
   }
+  if (env.BANKING_MODE === "connected") {
+    const actorId = user.bankCustomerId ?? (env.ENVIRONMENT === "local" && env.LOCAL_DEMO === "true" && user.id === "demo-market-operator" ? user.id : null);
+    if (!actorId) throw new HttpError(403,"BANK_ROLE_REQUIRED","Link this staff identity with Banking before console operations.");
+    const rows = await (await import("./banking-client")).bank<Array<{scope:string;asset_id:string|null}>>(env,`/economy/restrictions/${encodeURIComponent(actorId)}`);
+    if (rows.some((r)=>r.scope === "administrative" && !r.asset_id)) throw new HttpError(423,"ADMINISTRATIVE_RESTRICTED","This staff authority is restricted. Read and answer your own case in Banking Notices & Agreements.");
+  }
   return user;
 }
 
@@ -119,7 +125,7 @@ export async function requireAdministrator(
   request: Request,
   env: Env,
 ): Promise<SessionUser> {
-  const user = await requireUser(request, env);
+  const user = await requireOperator(request, env);
   if (user.role !== "administrator") {
     throw new HttpError(
       403,

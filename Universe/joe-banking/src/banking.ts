@@ -1,13 +1,15 @@
 import type { Customer, Env } from "./env";
 import { ApiError, sha256 } from "./http";
+import { restrictedCash } from "./economy/restrictions";
 
 export async function summary(env: Env, customer: Customer) {
   const rows = await env.DB.prepare(
-    "SELECT account_kind, posted_cents, held_cents, available_cents FROM account_balances WHERE customer_id = ?",
+    "SELECT id, account_kind, posted_cents, held_cents, available_cents FROM account_balances WHERE customer_id = ?",
   )
     .bind(customer.id)
     .all<{
       account_kind: string;
+      id: string;
       posted_cents: number;
       held_cents: number;
       available_cents: number;
@@ -42,13 +44,15 @@ export async function summary(env: Env, customer: Customer) {
   )
     .bind(customer.id)
     .first<{ principal: number; interest: number }>();
+  const restricted = await restrictedCash(env, transaction.id, transaction.posted_cents, Math.floor(Date.now() / 1000));
   return {
     loan_principal_cents: loan!.principal,
     loan_interest_due_cents: loan!.interest,
     loan_liability_cents: loan!.principal + loan!.interest,
     currency: "J$",
     posted_cents: transaction.posted_cents,
-    available_cents: transaction.available_cents,
+    available_cents: Math.max(0, transaction.available_cents - restricted),
+    restricted_cents: restricted,
     held_cents: transaction.held_cents,
     holds: holds.results,
     flexible_deposit_cents:
@@ -164,6 +168,7 @@ async function commit(
     const concurrent = await replay(env, actorId, key, hash);
     if (concurrent) return concurrent;
     const message = String(error);
+    if (message.includes("FINANCIAL_RESTRICTION")) throw new ApiError(423, "ACTION_RESTRICTED", "An effective cash restriction covers this wire. Check the scope and expiry in your case notices.");
     if (message.includes("INSUFFICIENT_FUNDS"))
       throw new ApiError(
         409,

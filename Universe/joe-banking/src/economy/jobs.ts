@@ -32,7 +32,8 @@ export async function attemptJob(
   let outcome = "complete",
     code: string | null = null;
   try {
-    await run();
+    const result = await run();
+    if (result && typeof result === "object" && "state" in result && ["pending", "failed", "unpaid", "not_due"].includes(String(result.state))) { outcome = "deferred"; code = "ITEM_REMAINS_UNRESOLVED"; }
   } catch (error) {
     if (!(error instanceof ApiError) || error.status >= 500) throw error;
     outcome = "deferred";

@@ -1,3 +1,6 @@
+import { publicPaymentLink } from "./economy/receiving";
+import { publicGovernance } from "./economy/governance";
+import { governanceReadiness, sanctionCatalog } from "../../shared/governance/registry";
 import {
   completeLogin,
   createSession,
@@ -42,6 +45,10 @@ async function route(request: Request, env: Env): Promise<Response> {
   const exchange = await handleExchange(request, env);
   if (exchange) return exchange;
   if (!url.pathname.startsWith("/v1/")) return env.ASSETS.fetch(request);
+  const publicLink=/^\/v1\/payment-links\/([a-f0-9]{32})$/.exec(url.pathname);
+  if (request.method === "GET" && publicLink) return json(await publicPaymentLink(env,publicLink[1]));
+  if (request.method === "GET" && url.pathname === "/v1/rules") return json({ ...governanceReadiness,sanctions:sanctionCatalog });
+  if (request.method === "GET" && url.pathname === "/v1/governance/public") return json(await publicGovernance(env,Math.floor(Date.now()/1000)));
   if (request.method === "POST" && url.pathname === "/v1/auth/webhook")
     return lifecycleWebhook(request, env);
   if (!["GET", "POST"].includes(request.method))

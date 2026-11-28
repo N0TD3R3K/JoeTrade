@@ -1,9 +1,10 @@
-import { bankSiteUrl } from "../../../../../../shared/economy/links";
+import { bankSiteUrl, bankCompanyUrl } from "../../../../../../shared/economy/links";
 import { MemberBankPanel } from "./MemberBankPanel";
 import type { Holding, NewsEvent, PortfolioSnapshot } from "@joese/contracts";
 import { formatJoellars } from "@joese/ui";
 import { ArrowLeftRight, Inbox, Landmark, Newspaper } from "lucide-react";
 import { PortfolioRail } from "../portfolio/PortfolioRail";
+import { OrderHistory } from "./OrderHistory";
 export function AccountOverview({
   portfolio,
   onTransaction,
@@ -49,6 +50,9 @@ export function AccountOverview({
           <Landmark size={18} />
           Joe Banking
         </a>
+        <a href={bankCompanyUrl(window.location.hostname, portfolio.summary.id === "demo-bob" ? "bob" : portfolio.summary.id === "demo-alice" ? "alice" : undefined)}>
+          <Landmark size={18} />My Company in Banking
+        </a>
       </div>
       <PortfolioRail
         variant="overview"
@@ -63,6 +67,7 @@ export function AccountOverview({
       {import.meta.env.VITE_DEMO_MODE !== "true" && (
         <MemberBankPanel key={portfolio.summary.id} onChanged={onBankChanged} />
       )}
+      {import.meta.env.VITE_DEMO_MODE !== "true" && <OrderHistory key={`orders:${portfolio.summary.id}`} onChanged={onBankChanged} />}
       <p className="workspace-footnote">
         Asset values are reference estimates. Frozen shares require a named
         member's accepted offer; Banking does not redeem them.

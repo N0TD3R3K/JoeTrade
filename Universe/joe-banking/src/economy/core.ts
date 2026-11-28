@@ -122,8 +122,14 @@ export function post(
   type: string,
   description: string,
   lines: { account: string; amount: number }[],
+  settlesCompanyCommitment?: string,
+  settlesBankCommitment?: string,
+  restrictionExceptions: string[] = [],
+  externalLedgerId?: string,
+  settlesRestitution?: string,
+  settlesDirectRefund?: string,
 ): string {
-  const id = `${c.id}:${reference}`;
+  const id = externalLedgerId ?? `${c.id}:${reference}`;
   if (
     lines.length < 2 ||
     lines.reduce((s, l) => s + l.amount, 0) !== 0 ||
@@ -155,6 +161,15 @@ export function post(
       l.amount,
     ),
   );
+  if (settlesCompanyCommitment)
+    add(c, "UPDATE company_cash_commitments SET state='settled',settled_at=?,settlement_ledger_id=? WHERE id=? AND state='active'",
+      c.now, id, settlesCompanyCommitment);
+  if (settlesBankCommitment)
+    add(c, "UPDATE bank_cash_commitments SET state='settled',settled_at=?,ledger_id=? WHERE id=? AND state='active'", c.now, id, settlesBankCommitment);
+  if (settlesRestitution) add(c, "UPDATE restitution_orders SET state='paid',ledger_id=? WHERE id=? AND state='owed'", id, settlesRestitution);
+  if (settlesDirectRefund) add(c,"UPDATE direct_payment_refunds SET state='paid',ledger_id=? WHERE id=? AND state='pending'",id,settlesDirectRefund);
+  for (const exception of restrictionExceptions)
+    add(c, "UPDATE restriction_exceptions SET ledger_id=? WHERE id=? AND ledger_id IS NULL", id, exception);
   add(c, "UPDATE ledger_transactions SET state='posted' WHERE id=?", id);
   return id;
 }
@@ -217,6 +232,8 @@ export async function policy(c: Context) {
   };
 }
 export async function requireManager(c: Context, companyId: string) {
+  await (await import("./enforcement")).assertNotRestricted(c, "member", c.actor.id, "corporate");
+  await (await import("./enforcement")).assertNotRestricted(c, "company", companyId, "corporate");
   const company = await one(
     c.e,
     "SELECT * FROM economy_companies WHERE id=? AND state='active'",
@@ -367,7 +384,7 @@ export async function command(
     const saved = await replay();
     if (saved.found) return saved.value;
     const text = String(error);
-    if (/INSUFFICIENT/.test(text))
+    if (/INSUFFICIENT|PROTECTED_APPEAL_CASH/.test(text))
       fail(
         "Available funds are too low. Existing holds and locked capital cannot be spent.",
         "INSUFFICIENT_FUNDS",
@@ -376,6 +393,7 @@ export async function command(
       fail("A banking member is frozen or unavailable.", "MEMBER_UNAVAILABLE");
     if (/CAPITAL_LOCKED/.test(text))
       fail("Company founding capital remains locked.", "CAPITAL_LOCKED");
+    if (/FINANCIAL_RESTRICTION/.test(text)) fail("An effective scoped cash restriction covers this payment. Review the case or request an exact legitimate-payment exception.", "ACTION_RESTRICTED", 423);
     if (/ECONOMY_CONFLICT|UNIQUE|unchanged=1/.test(text))
       fail(
         "Another operation changed these records. Refresh and try again.",

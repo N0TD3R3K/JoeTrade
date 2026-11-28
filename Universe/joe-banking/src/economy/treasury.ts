@@ -11,6 +11,7 @@ import {
   OPENING_GRANT_CENTS,
 } from "../../../shared/economy/policy";
 import { sha256 } from "../http";
+import { obligationExceptions } from "./restrictions";
 import {
   account,
   add,
@@ -311,13 +312,15 @@ export async function treasuryAction(
         id,
       );
     if (!op) fail("Only a pending rate operation can be canceled.");
+    const dependent = await all(e, "SELECT id FROM bank_rate_operations WHERE state='pending' AND requested_effective_at>=?", op!.requested_effective_at);
     add(
       c,
-      "UPDATE bank_rate_operations SET state='canceled',version=version+1 WHERE id=?",
-      id,
+      "UPDATE bank_rate_operations SET state='canceled',version=version+1 WHERE state='pending' AND requested_effective_at>=?",
+      op!.requested_effective_at,
     );
-    add(c, "DELETE FROM bank_rate_week_slots WHERE operation_id=?", id);
-    return { id, state: "canceled" };
+    for (const row of dependent) add(c, "DELETE FROM bank_rate_week_slots WHERE operation_id=?", row.id);
+    audit(c, "rate.sequence_canceled", { ids: dependent.map((r) => r.id) });
+    return { id, state: "canceled", canceledOperationIds: dependent.map((r) => r.id), reason: "Later operations relied on this rate sequence. They were canceled and must be scheduled again explicitly." };
   }
   if (action === "rate.execute") {
     const op = await one(
@@ -345,6 +348,7 @@ export async function treasuryAction(
         op.id,
       );
       add(c, "DELETE FROM bank_rate_week_slots WHERE operation_id=?", op.id);
+      if (await (await import("./governance")).v2Installed(e)) add(c, "UPDATE bank_rate_operations SET failure_reason=? WHERE id=?", "Policy or rate sequence changed; reschedule explicitly.", op.id);
       audit(c, "rate.sequence_failed", { id: op.id });
       return {
         id: op.id,
@@ -361,6 +365,7 @@ export async function treasuryAction(
         free = [1, 2].find((x) => !used.some((s) => s.slot === x));
       add(c, "DELETE FROM bank_rate_week_slots WHERE operation_id=?", op.id);
       if (!free) {
+        if (await (await import("./governance")).v2Installed(e)) add(c, "UPDATE bank_rate_operations SET failure_reason=? WHERE id=?", "Actual execution week quota is full; reschedule explicitly.", op.id);
         add(
           c,
           "UPDATE bank_rate_operations SET state='failed',version=version+1 WHERE id=?",
@@ -543,12 +548,17 @@ export async function treasuryAction(
         { account: loan!.receivable_account_id, amount: -principal },
         { account: loan!.obligation_account_id, amount: principal },
       );
+    const exceptions = await obligationExceptions(c, "member", c.actor.id, loan!.id, amount);
+    if (!exceptions) return { id: loan!.id, state: "pending", reason: "The loan remains owed; an exact payment exception is required by the active restriction." };
     const ledger = post(
       c,
       "repayment",
       "loan_repayment",
       "Bank loan repayment",
       lines,
+      undefined,
+      undefined,
+      exceptions,
     );
     add(
       c,

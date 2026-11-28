@@ -1,0 +1,827 @@
+JOE UNIVERSE TRADING LAWS
+JUTL — Version 2.0 (Draft for Approval)
+Prepared: November 28, 2026
+Status: NOT EFFECTIVE until formally approved and published.
+Effective Date: To be assigned by the governing authority.
+Currency: Joellars (J$), an internal fictional currency with no official external
+monetary or redemption value.
+Regulatory Authority: JoeTrade Console
+Financial Authority: Joe Banking
+Market Authority: Joe Stock Exchange (JoeSE)
+
+These are internal participation rules for the fictional Joe Universe economy.
+U.S. statutes and regulatory materials are design references only. This text
+does not claim U.S. law automatically applies, that any agency endorses JoeTrade,
+or that internal rules displace any applicable real-world law.
+
+This draft retains the 26 offenses from JUTL Version 1.0. Existing fine amounts
+are retained. Punitive asset-freezing periods are shortened under Article 1.05.
+Other suspensions keep their previous durations. The separate investigatory
+hold rule in Article 7.03, the response-period rule, and the new fourth reporting
+severity are proposed drafting choices requiring formal approval.
+The 40/30/20/10 fiscal split, J$50 weekly UBI, four-week prefunding, conditional
+issuance and liability-adjusted acquisition value are proposals, not effective
+entitlements or automatic enforcement rules.
+
+CHAPTER I — GENERAL PROVISIONS
+
+Article 1.01 — Scope and Rule Hierarchy
+
+These Laws apply to registered Members, companies, shareholders, employees,
+financial institutions and administrators participating in the Joe Universe
+economy. Responsibility must be established for the particular person or entity.
+
+The rule hierarchy is:
+Tier 1: JUTL — offenses, sanctions, enforcement powers and safeguards.
+Tier 2: JUEP — approved economic policies, capital, taxation, budgets and issuance.
+Tier 3: Operational Regulations — procedures implementing the higher tiers.
+
+A lower tier may not create an offense, increase a fine or restriction, bypass
+an appeal, issue currency, or override a safeguard in these Laws. A policy must
+identify its version, approver, effective time, scope and superseded provisions.
+Drafts and recommendations are not effective rules. An unresolved conflict must
+be referred for clarification without presuming misconduct.
+
+Article 1.02 — Severity Classification
+
+Severity I: Minor violation.
+Severity II: Moderate violation.
+Severity III: Serious violation.
+Severity IV: Critical violation.
+
+The decision must explain intent, actual or likely harm, unlawful gain, duration,
+frequency, concealment, cooperation, remediation and impact on others. A high
+payment, common network address, related-party relationship, financial loss or
+automated alert alone does not establish wrongdoing.
+
+Severity I generally concerns limited proven misconduct and limited harm.
+Severity II generally involves deliberate conduct or repeated material effects.
+Severity III generally involves substantial harm, concealment or abuse of trust.
+Severity IV generally involves systematic, coordinated or particularly harmful
+misconduct, or serious repetition after a final decision.
+These descriptions guide selection; they do not replace each offense's elements.
+
+Each offense provides four fixed severity outcomes. Its General Penalty states
+the overall envelope, not permission to invent intermediate sanctions. No asset
+freezing applies at a level that lists only a fine. No offense is established
+without proof of its required conduct and mental element. Good-faith mistakes
+may be corrected without a punitive finding when those elements are absent.
+
+Article 1.03 — Sanctions and Protective Measures
+
+Financial Warning: An official misconduct record or corrective notice.
+Financial Fine: A punitive amount recorded as a separate penalty line on the
+responsible party's Joe Banking Tax Bill.
+Asset Freezing: A time-limited punitive restriction on transferring or trading
+specified assets or cash, imposed only when the relevant severity permits it.
+Trading Suspension: Restriction of specified market trading privileges.
+Corporate Suspension: Restriction of specified company operations.
+Borrowing Suspension: Restriction of eligibility for new borrowing.
+Procurement Suspension: Restriction of eligibility for new public procurement.
+Administrative Suspension: Restriction of administrative privileges.
+Assistance Restriction: Restriction of discretionary assistance as specified.
+Authority Revocation: Removal of management or administrative authority after
+the required decision; permanent revocation applies only where expressly listed.
+
+Restitution and recovery restore verified property or compensate verified loss;
+they are distinct from punitive fines. Investigatory holds are temporary
+protective measures under Article 7.03 and are not findings of guilt.
+Company frozen founding capital is a structural capital restriction, not a
+punitive asset freeze. A normal order hold or contractual reservation is also
+distinct and may not be used to conceal punishment.
+
+Freezing does not destroy, confiscate or transfer ownership of assets. A
+suspension must be limited to its stated privileges and must not be relabeled
+to evade an asset-freezing limit. Legitimate obligations remain recorded and
+may be processed through reviewed exceptions under Article 7.03.
+
+Article 1.04 — Meaning of Penalty Wording
+
+"Fine collected" in a severity schedule means the fine may be assessed after
+a documented manual decision and collected only when legally collectible under
+Articles 7.04 and 7.09. It does not authorize immediate deductions on accusation.
+A fine and restriction joined by "and" form the scheduled outcome, subject to
+the procedural protections in Chapter VII. Additional recovery requires proof
+and must not duplicate a recovered loss or gain.
+
+A review of authority is not automatic revocation. Any resulting removal must
+have separate reasons, appropriate notice and appeal rights. No listed fine
+automatically authorizes interest, a late fee, forced borrowing, asset sale or
+an unauthorized negative balance.
+
+Article 1.05 — Time Units and V2 Asset-Freezing Conversion
+
+All durations are elapsed time. One day equals 24 consecutive hours. Store start
+and expiry as UTC instants. Display periods below 48 hours in whole hours;
+display periods of 48 hours or more in whole days. Exactly 48 hours is 2 days.
+Daylight-saving changes do not change the elapsed duration.
+
+The following is the one-time V1-to-V2 conversion for punitive asset freezing:
+V1 3 days -> V2 36 hours
+V1 7 days -> V2 4 days
+V1 10 days -> V2 5 days
+V1 14 days -> V2 7 days
+V1 21 days -> V2 11 days
+V1 30 days -> V2 15 days
+V1 60 days -> V2 30 days
+Zero asset freezing remains zero. These conversions have already been applied
+to the schedules below and must not be applied a second time.
+
+Trading, corporate, borrowing, procurement and administrative suspensions,
+assistance restrictions, and permanent revocation retain their V1 durations.
+Structural capital restrictions and genuine contractual/order holds do not
+receive this punitive conversion. Investigatory holds follow Article 7.03.
+
+Article 1.06 — Company Capital, Ownership and Policy Boundaries
+
+Under the approved V2 direction, a standard J$5,000 formation places J$1,000
+in company frozen founding capital and J$4,000 in company operating funds.
+The operating funds may support authorized B2B purchases and genuine payroll.
+They remain company property. This direction requires an effective capital
+policy and implementation; it does not automatically rewrite old contracts.
+
+The standard whole-company acquisition value is K + 0.5C, where K is recorded
+frozen capital and C is posted company operating cash. Acquisition transfers
+the authorized ownership interests. Buyer consideration goes to the entitled
+sellers; the company's K and C remain with the company. The 0.5 coefficient is
+a valuation input, not permission to withdraw half the company's cash.
+No unfunded bank buyback or automatic stock-price reset is created.
+
+Company liabilities and legitimate contracts survive ownership transfer.
+Material obligations must be disclosed. The optional formula
+K + 0.5max(0,C-L) is not effective without a separately approved policy.
+A manager cannot transfer other shareholders' interests merely by holding
+management authority. Required ownership approvals and rights must be established.
+
+CHAPTER II — SECURITIES AND MARKET OPERATIONS
+
+Article 2.01 — Market Manipulation Operation:
+
+Intentionally manipulating the price, demand, trading volume, or valuation of a financial asset through deceptive or artificial activities is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,000 fine collected and 4 days of asset freezing.
+Severity III: J$2,500 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Article 2.02 — Wash Trading Operation:
+
+Conducting artificial transactions between accounts under common control or cooperating parties for the purpose of creating misleading trading activity is prohibited.
+
+General Penalty: J$250 to J$3,000 fine collected; 3 to 14 days of trading suspension.
+
+Severity I: J$250 fine collected and 3 days of trading suspension.
+Severity II: J$750 fine collected and 7 days of trading suspension.
+Severity III: J$1,500 fine collected and 10 days of trading suspension.
+Severity IV: J$3,000 fine collected and 14 days of trading suspension.
+
+Article 2.03 — False Order Operation:
+
+Submitting trading orders without genuine trading intentions for the purpose of misleading the market or manipulating asset prices is prohibited.
+
+Legitimate order cancellation shall not independently constitute a violation.
+
+General Penalty: J$100 to J$2,000 fine collected; 0 to 14 days of trading suspension.
+
+Severity I: J$100 fine collected.
+Severity II: J$500 fine collected and 3 days of trading suspension.
+Severity III: J$1,000 fine collected and 7 days of trading suspension.
+Severity IV: J$2,000 fine collected and 14 days of trading suspension.
+
+Article 2.04 — Insider Trading Operation:
+
+Trading financial assets using material non-public information obtained through company management, employment, administrative access, or a confidential relationship is prohibited when such use breaches a duty of confidentiality or published trading restrictions.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,500 fine collected and 4 days of asset freezing.
+Severity III: J$3,000 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Unlawfully obtained profits shall additionally be subject to recovery.
+
+Article 2.05 — False Market Information Operation:
+
+Knowingly publishing materially false or misleading information through News, Company Posts, official announcements, or other communication channels for financial advantage is prohibited.
+
+Clearly identified opinions, predictions, satire, and good-faith errors shall not independently constitute violations.
+
+General Penalty: J$100 to J$3,000 fine collected; 0 to 14 days of trading suspension.
+
+Severity I: J$100 fine collected and mandatory correction.
+Severity II: J$500 fine collected and mandatory correction.
+Severity III: J$1,500 fine collected and 7 days of trading suspension.
+Severity IV: J$3,000 fine collected and 14 days of trading suspension.
+
+CHAPTER III — CORPORATE AND COMMERCIAL OPERATIONS
+
+Article 3.01 — Corporate Fund Misappropriation Operation:
+
+Using company operating funds for unauthorized personal purposes or transferring company funds without a legitimate business justification is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,500 fine collected and 4 days of asset freezing.
+Severity III: J$3,000 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected, 15 days of asset freezing, and review of company management authority.
+
+Misappropriated funds shall additionally be returned to the company.
+
+Article 3.02 — Payroll Fraud Operation:
+
+Authorizing or receiving fraudulent employee compensation, fictitious wages, unauthorized bonuses, or other improper payroll payments for personal financial advantage is prohibited.
+
+All company payroll transactions shall be recorded and subject to authorized Trade Console supervision.
+
+General Penalty: J$250 to J$4,000 fine collected; no asset freezing or up to 15 days of asset freezing.
+
+Severity I: J$250 fine collected.
+Severity II: J$750 fine collected and 36 hours of asset freezing.
+Severity III: J$2,000 fine collected and 7 days of asset freezing.
+Severity IV: J$4,000 fine collected, 15 days of asset freezing, and review of payroll authority.
+
+Fraudulently received wages shall be subject to recovery. Legitimately earned wages shall remain protected.
+
+Article 3.03 — B2B Transaction Fraud Operation:
+
+Conducting fraudulent business-to-business transactions, submitting false invoices, or transferring company funds through commercially unjustified agreements is prohibited.
+
+General Penalty: J$250 to J$4,000 fine collected; 0 to 30 days of corporate suspension.
+
+Severity I: J$250 fine collected and correction of transaction records.
+Severity II: J$1,000 fine collected and 3 days of corporate suspension.
+Severity III: J$2,500 fine collected and 14 days of corporate suspension.
+Severity IV: J$4,000 fine collected and 30 days of corporate suspension.
+
+Article 3.04 — Unauthorized Frozen Capital Operation:
+
+Withdrawing, transferring, redeeming, or otherwise accessing a company's frozen founding capital without authorization is prohibited.
+
+For a standard J$5,000 company formation governed by an effective V2 policy, J$1,000 constitutes frozen capital and J$4,000 constitutes operating capital. A documented, authorized capital migration is permitted; an unapproved retroactive release is not.
+
+General Penalty: J$500 to J$5,000 fine collected; 3 to 30 days of corporate suspension.
+
+Severity I: J$500 fine collected and 3 days of corporate suspension.
+Severity II: J$1,500 fine collected and 7 days of corporate suspension.
+Severity III: J$3,000 fine collected and 14 days of corporate suspension.
+Severity IV: J$5,000 fine collected and 30 days of corporate suspension.
+
+Unauthorized capital withdrawals shall be reversed.
+
+Article 3.05 — Company Acquisition Fraud Operation:
+
+Intentionally manipulating company financial records, concealing financial obligations, or misrepresenting company ownership or valuation during an acquisition is prohibited.
+
+The standard company acquisition value shall be calculated according to the published company valuation policy:
+
+Acquisition Value = Frozen Capital + 50% of Company Operating Cash
+
+The transfer of company ownership shall not independently authorize the withdrawal of company funds.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,500 fine collected and 4 days of asset freezing.
+Severity III: J$3,000 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Fraudulent acquisitions may be reversed following a reasoned decision, notice, appeal rights and protection of innocent third-party interests. A report alone does not reverse an acquisition.
+
+Article 3.06 — Commercial Contract Violation:
+
+Intentionally refusing to fulfill an accepted commercial contract, withholding contractual payments without justification, or knowingly charging for services that will not be provided is prohibited.
+
+Ordinary business failure, genuine inability to perform, or a good-faith contractual dispute shall be addressed through contractual remedies and shall not automatically constitute fraud.
+
+General Penalty: J$100 to J$2,000 fine collected; 0 to 14 days of corporate suspension.
+
+Severity I: J$100 fine collected.
+Severity II: J$500 fine collected.
+Severity III: J$1,000 fine collected and 7 days of corporate suspension.
+Severity IV: J$2,000 fine collected and 14 days of corporate suspension.
+
+Outstanding contractual obligations shall remain enforceable.
+
+Article 3.07 — Anti-Competitive Operation:
+
+Entering into anti-competitive agreements involving price fixing, coordinated wage fixing, market allocation, or deliberate exclusion through unlawful commercial cooperation is prohibited.
+
+Independent pricing decisions and ordinary commercial competition shall remain permitted.
+
+General Penalty: J$500 to J$5,000 fine collected; 3 to 30 days of corporate suspension.
+
+Severity I: J$500 fine collected and 3 days of corporate suspension.
+Severity II: J$1,500 fine collected and 7 days of corporate suspension.
+Severity III: J$3,000 fine collected and 14 days of corporate suspension.
+Severity IV: J$5,000 fine collected and 30 days of corporate suspension.
+
+CHAPTER IV — BANKING AND MONETARY OPERATIONS
+
+Article 4.01 — Unauthorized Currency Creation Operation:
+
+Creating, duplicating, or obtaining unauthorized Joellars through system manipulation, unauthorized administrative actions, or deliberate exploitation of accounting errors is prohibited.
+
+General Penalty: J$1,000 to J$10,000 fine collected; 4 days to 30 days of asset freezing.
+
+Severity I: J$1,000 fine collected and 4 days of asset freezing.
+Severity II: J$2,500 fine collected and 7 days of asset freezing.
+Severity III: J$5,000 fine collected and 15 days of asset freezing.
+Severity IV: J$10,000 fine collected and 30 days of asset freezing.
+
+Unauthorized currency shall be corrected through an audited and authorized ledger process that distinguishes duplicate issuance from transfers of existing cash. Do not erase legitimate transaction history or collect the same duplicated value again from innocent parties. The correction is not fiscal income.
+
+Article 4.02 — Financial System Exploitation Operation:
+
+Knowingly exploiting software defects, accounting inconsistencies, settlement errors, or unauthorized system functionality for financial advantage is prohibited.
+
+Good-faith reporting of system defects shall not constitute a violation.
+
+General Penalty: J$250 to J$5,000 fine collected; no asset freezing or up to 15 days of asset freezing.
+
+Severity I: J$250 fine collected.
+Severity II: J$1,000 fine collected and 4 days of asset freezing.
+Severity III: J$2,500 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Improper financial gains shall be recovered.
+
+Article 4.03 — Multiple Account Financial Abuse Operation:
+
+Using multiple accounts, false identities, or unauthorized third-party accounts to obtain duplicate grants, financial assistance, UBI payments, or other restricted benefits is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,000 fine collected and 4 days of asset freezing.
+Severity III: J$2,500 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Unauthorized duplicate benefits shall be recovered once. Confirmed duplicate identities may be restricted from duplicate benefits under a published identity policy with notice and appeal; this Article does not authorize an undefined additional punitive account suspension. Shared devices or networks alone do not establish abuse.
+
+Article 4.04 — Loan Fraud Operation:
+
+Knowingly submitting false information, misrepresenting financial eligibility, or obtaining a loan through deceptive financial activities is prohibited.
+
+Genuine financial hardship or inability to repay a loan shall not independently constitute loan fraud.
+
+General Penalty: J$250 to J$3,000 fine collected; 7 to 60 days of borrowing suspension.
+
+Severity I: J$250 fine collected and 7 days of borrowing suspension.
+Severity II: J$750 fine collected and 14 days of borrowing suspension.
+Severity III: J$1,500 fine collected and 30 days of borrowing suspension.
+Severity IV: J$3,000 fine collected and 60 days of borrowing suspension.
+
+Existing repayment obligations shall remain valid.
+
+Article 4.05 — Unauthorized Financial Transfer Operation:
+
+Accessing another Member's account, transferring funds without valid consent, or executing unauthorized transactions on behalf of another party is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 4 days to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 4 days of asset freezing.
+Severity II: J$1,500 fine collected and 7 days of asset freezing.
+Severity III: J$3,000 fine collected and 11 days of asset freezing.
+Severity IV: J$5,000 fine collected and 15 days of asset freezing.
+
+Unauthorized transfers shall be reversed where possible through an attributed correction, with notice and protection of innocent recipients' established rights. The same funds must not be recovered twice.
+
+Article 4.06 — Unauthorized External Currency Exchange Operation:
+
+Exchanging Joellars, JoeSE securities, or other Joe Universe financial assets for real-world currency or externally redeemable financial assets is prohibited.
+
+Joellars shall have no official external monetary or redemption value.
+
+General Penalty: J$500 to J$5,000 fine collected; 7 to 30 days of trading suspension.
+
+Severity I: J$500 fine collected and 7 days of trading suspension.
+Severity II: J$1,500 fine collected and 14 days of trading suspension.
+Severity III: J$3,000 fine collected and 21 days of trading suspension.
+Severity IV: J$5,000 fine collected and 30 days of trading suspension.
+
+CHAPTER V — TAXATION AND REDISTRIBUTION
+
+Article 5.01 — Tax Evasion Operation:
+
+Intentionally concealing taxable income, falsifying financial classifications, or engaging in deceptive transactions for the purpose of avoiding applicable taxation is prohibited.
+
+Genuine inability to pay an outstanding tax bill shall not independently constitute tax evasion.
+
+General Penalty: J$100 to J$3,000 fine collected; no asset freezing or up to 7 days of asset freezing.
+
+Severity I: J$100 fine collected.
+Severity II: J$500 fine collected.
+Severity III: J$1,500 fine collected and 4 days of asset freezing.
+Severity IV: J$3,000 fine collected and 7 days of asset freezing.
+
+All unpaid taxes shall remain collectible in addition to the imposed fine.
+
+Article 5.02 — Financial Assistance Fraud Operation:
+
+Knowingly providing false information or misrepresenting financial circumstances for the purpose of obtaining unauthorized financial assistance or redistribution payments is prohibited.
+
+General Penalty: J$100 to J$2,000 fine collected; 0 to 30 days of discretionary assistance restrictions.
+
+Severity I: J$100 fine collected.
+Severity II: J$500 fine collected and 7 days of assistance restrictions.
+Severity III: J$1,000 fine collected and 14 days of assistance restrictions.
+Severity IV: J$2,000 fine collected and 30 days of assistance restrictions.
+
+Improperly received benefits shall be returned. Emergency assistance may remain available following an individual review.
+
+Article 5.03 — Unlawful Financial Concealment Operation:
+
+Knowingly transferring or concealing funds for the purpose of avoiding an authorized financial investigation, restitution obligation, asset restriction, or enforceable financial penalty is prohibited.
+
+General Penalty: J$250 to J$4,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$250 fine collected and 36 hours of asset freezing.
+Severity II: J$1,000 fine collected and 4 days of asset freezing.
+Severity III: J$2,500 fine collected and 7 days of asset freezing.
+Severity IV: J$4,000 fine collected and 15 days of asset freezing.
+
+CHAPTER VI — GOVERNMENT AND ADMINISTRATIVE OPERATIONS
+
+Article 6.01 — Bribery and Corruption Operation:
+
+Offering, requesting, accepting, or authorizing an improper financial benefit in exchange for preferential administrative, regulatory, or commercial treatment is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 4 days to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 4 days of asset freezing.
+Severity II: J$1,500 fine collected and 7 days of asset freezing.
+Severity III: J$3,000 fine collected and 11 days of asset freezing.
+Severity IV: J$5,000 fine collected, 15 days of asset freezing, and review of management or administrative authority.
+
+Article 6.02 — Government Procurement Fraud Operation:
+
+Manipulating government procurement decisions, coordinating fraudulent bids, concealing material conflicts of interest, or obtaining public funds through fraudulent contracts is prohibited.
+
+General Penalty: J$500 to J$5,000 fine collected; 7 to 60 days of procurement suspension.
+
+Severity I: J$500 fine collected and 7 days of procurement suspension.
+Severity II: J$1,500 fine collected and 14 days of procurement suspension.
+Severity III: J$3,000 fine collected and 30 days of procurement suspension.
+Severity IV: J$5,000 fine collected and 60 days of procurement suspension.
+
+Improperly obtained government payments shall be recovered.
+
+Article 6.03 — Administrative Authority Abuse Operation:
+
+Using administrative privileges to improperly modify financial balances, influence market prices, obtain confidential information, interfere with investigations, or grant unauthorized financial advantages is prohibited.
+
+General Penalty: J$1,000 to J$10,000 fine collected; 7 days of administrative suspension to permanent authority revocation.
+
+Severity I: J$1,000 fine collected and 7 days of administrative suspension.
+Severity II: J$2,500 fine collected and 14 days of administrative suspension.
+Severity III: J$5,000 fine collected and 30 days of administrative suspension.
+Severity IV: J$10,000 fine collected and permanent administrative authority revocation.
+
+Unauthorized administrative changes shall be corrected through an audited process.
+
+Article 6.04 — Financial Record Tampering Operation:
+
+Knowingly falsifying, destroying, or improperly modifying financial records, audit logs, investigation evidence, or official accounting documents is prohibited.
+
+Authorized and documented accounting corrections shall remain permitted.
+
+General Penalty: J$500 to J$5,000 fine collected; 36 hours to 15 days of asset freezing.
+
+Severity I: J$500 fine collected and 36 hours of asset freezing.
+Severity II: J$1,500 fine collected and 4 days of asset freezing.
+Severity III: J$3,000 fine collected and 7 days of asset freezing.
+Severity IV: J$5,000 fine collected, 15 days of asset freezing, and review of administrative or management authority.
+
+Article 6.05 — Malicious Reporting Operation:
+
+Knowingly fabricating accusations or evidence for the purpose of causing unjustified financial penalties, damaging another party's business, or interfering with an investigation is prohibited.
+
+Good-faith reports shall remain protected even when an investigation does not establish a violation.
+
+Severity guidance: I covers an isolated, limited knowingly false accusation; II covers a materially harmful fabrication; III covers serious fabricated evidence or deliberate retaliation; IV covers systematic fabrication, coordinated retaliation, or coercive abuse causing serious harm. IV retains the former maximum fine, and does not increase the III fine.
+
+General Penalty: J$100 to J$1,500 fine collected.
+
+Severity I: J$100 fine collected.
+Severity II: J$500 fine collected.
+Severity III: J$1,500 fine collected.
+Severity IV: J$1,500 fine collected.
+
+Retaliation against good-faith reporters is also prohibited under this Article. An unsuccessful report, honest suspicion, or refusal to withdraw a good-faith report is not malicious reporting.
+
+CHAPTER VII — FINANCIAL ENFORCEMENT PROCEDURES
+
+Article 7.01 — Investigation Authority
+
+The Trade Console may open a financial investigation based on automated alerts,
+Member reports, irregular payroll or B2B records, suspicious market activity,
+or banking and accounting discrepancies. Each case must have a documented scope,
+responsible investigator, evidence references and review status.
+
+An alert or report alone does not establish guilt. The authority must consider
+both incriminating and exculpatory evidence. Normal commercial risk, genuine
+hardship, lawful high wages, related ownership and ordinary order cancellation
+must not be presumed fraudulent.
+
+Article 7.02 — Manual Investigation and Decision
+
+A punitive decision requires a documented manual investigation and an authorized,
+reasoned decision. The party must receive effective notice of the alleged conduct,
+relevant Article and version, potential severity, evidence summary and a practical
+opportunity to respond before a final punitive decision.
+
+The proposed ordinary response period is at least 3 days after effective notice,
+with reasonable extensions for access, complexity or other justified circumstances.
+An urgent risk may justify a limited hold under Article 7.03, not a presumed
+finding or an automatic denial of the opportunity to respond.
+
+The authority bears the burden of establishing each offense element. The proposed
+internal standard is reliable evidence showing that a violation is more likely
+than not. An automated score is not a substitute for supporting evidence.
+Permanent authority revocation additionally requires an independent second review
+and specific reasons addressing necessity and proportionality.
+
+Investigators and decision-makers must disclose material financial, employment,
+ownership, personal and commercial conflicts. A conflicted person must recuse
+from the relevant investigation or decision. No administrator may approve their
+own compensation, procurement benefit or case outcome. If a conflict-free reviewer
+is unavailable, defer the punitive decision; do not extend a hold beyond its cap.
+
+The decision must identify the responsible person or entity, established facts,
+evidence, offense, severity, fine, restriction scope and start/expiry, recovery
+calculation, applicable versions, reasons and appeal instructions.
+Association with a company or accused party alone is not liability.
+
+Article 7.03 — Temporary Investigatory Holds and Necessary Payments
+
+An investigatory hold is a protective measure, separate from punitive freezing.
+This draft proposes a maximum initial hold of 36 hours and a maximum cumulative
+hold of 7 days for the same underlying conduct and assets. The previous draft
+allowed 72 hours initially and 14 days cumulatively; this separate reduction
+requires approval with this version.
+
+A hold requires a documented, specific risk of dissipation, interference or
+continuing harm and must cover only necessary assets or amounts. Record the
+case, reasons, scope, start, expiry, responsible authorizer and review time.
+Give prompt notice and a way to request review; any exceptional delay in notice
+must have specific independent approval and must not prevent timely challenge.
+
+An extension requires fresh written necessity findings and approval by a
+conflict-free independent administrator before expiry. All extensions combined
+remain within the 7-day cap. Opening another case or relabeling the measure must
+not restart the cap for the same underlying restriction. A continued investigation
+does not by itself authorize continued restriction. Release the measure when
+unnecessary or expired, even if the review queue is incomplete.
+
+Legitimately earned wages, necessary refunds, debt repayments and other legitimate
+obligations remain recorded. Authorized, documented exceptions may process them
+without permitting dissipation of disputed funds. Essential assistance must remain
+available for individual hardship review. No automatic clawback of innocent
+employees' lawful wages is authorized.
+
+For the same conduct and assets, time actually restricted under an investigatory
+hold must be credited against an overlapping punitive asset-freezing period.
+Normal, independently valid contractual reservations are not punitive time,
+but cannot be manufactured to avoid these limits.
+
+Article 7.04 — Financial Fine Assessment and Collection
+
+All confirmed fines must be separate penalty items on the responsible party's
+Joe Banking Tax Bill. Keep fines distinct from income tax, capital-gains tax,
+principal, interest, restitution and ordinary operating expenses.
+
+Each item must identify:
+Case ID; Article and rule version; severity; decision ID; responsible person or
+entity and account; assessed amount; issue and effective notice time; due date;
+appeal deadline and status; collectible status; amounts collected and refunded;
+and linked receipts, ledger transactions and corrections.
+
+A company fine is not automatically a shareholder's or employee's personal fine.
+Personal liability requires proof and a separate identified decision.
+Generate a bill without moving cash. Collection may occur only after the appeal
+window expires without a timely appeal, or after a timely appeal is resolved
+and the fine is upheld. A reasoned payment schedule may defer collection further.
+Only the collectible unpaid balance may be collected, once, from authorized
+available funds. An undisputed tax component may be processed separately.
+
+No fine may create an unauthorized negative balance or consume a prior valid
+hold without authority. A shortfall remains a disclosed obligation. Verified
+hardship may justify an authorized payment plan. No additional late fee, interest,
+forced loan or automatic asset liquidation is created by this Article.
+A corrected or overturned item must be reversed and any excess collection
+refunded through an attributed ledger correction.
+
+Article 7.05 — Collected Fine Proceeds and Banking Redistribution
+
+Actually collected, finally available fine proceeds may be eligible for Joe
+Banking Redistribution after applicable refunds, restitution and other protected
+obligations are addressed. The applicable fiscal policy must authorize the
+receipt category, available funding, purpose, period, reserve protection and
+budget before any distribution is made.
+
+There is no separate JCF institution or duplicate distribution wallet. Use the
+Banking Redistribution system with distinct budget purposes and accounting.
+Unpaid assessments and disputed fines are not distributable cash. Member savings,
+loan principal repayments, company funds and frozen capital do not become fiscal
+income merely because the bank administers their accounts.
+
+The proposed allocation is 40% UBI, 30% procurement, 20% hardship assistance and
+10% fiscal reserve. These percentages are not an effective default. J$50 per
+eligible Member per week and four-week UBI prefunding are also proposals.
+They require separate fiscal approval and actual funding. This Article creates
+no automatic currency issuance or guaranteed unfunded benefit.
+
+Exchange proceeds require source classification, established ownership,
+protection of settlement/refund claims and a separately authorized transfer.
+Gross issuer-sale proceeds must not automatically be called fee revenue.
+Already allocated or spent receipts cannot fund another budget.
+
+Enforcement personnel must not be rewarded for fine revenue or impose penalties
+to fill a fiscal shortfall. Necessary correction refunds remain obligations even
+if previously collected proceeds have been spent.
+
+Article 7.06 — Restitution, Recovery and Accounting Corrections
+
+A reasoned decision may require return of unlawfully obtained property or
+compensation for verified loss. Specify the calculation, rightful recipient,
+responsible party and amounts already returned. Recovered money must first go
+to identifiable rightful owners. It is not automatically a punitive fine or
+general fiscal revenue.
+
+The same loss or unlawful gain must not be recovered twice through overlapping
+reversal, restitution, disgorgement, refund or recovery labels. Distinct verified
+loss beyond a returned gain requires its own evidence and calculation.
+A punitive fine may coexist with properly calculated restitution because their
+purposes differ, subject to the prohibition on duplicate punishment.
+
+Correct unauthorized currency creation through authorized, audited ledger
+operations, distinguishing duplicate issuance from transfers of existing money.
+A balanced ledger alone does not authorize issuance. Protect innocent parties'
+established rights and preserve transaction history. Recovery must not fabricate
+cash or give an administrator unrestricted access to other people's balances.
+
+Article 7.07 — Repeated Violations
+
+A final confirmed violation of the same Article may justify increasing a later
+violation by one severity level where the later conduct occurs after effective
+notice of the earlier final decision and within 90 days of that decision.
+Record both decisions and explain the increase.
+
+The increase remains subject to Severity IV and the Article's maximum. Do not
+treat multiple labels for the same incident, a pending allegation, or the same
+repetition factor twice as separate grounds for escalation. No automatic new
+offense or extension arises from an unpaid fine or genuine inability to pay.
+
+Article 7.08 — Multiple Violations and No Double Punishment
+
+Where Articles overlap for identical misconduct, use the most relevant Article
+for the primary penalty. Do not impose another fine or restriction merely because
+the same acts satisfy a broader label.
+
+Additional penalties require independently established conduct or separately
+protected interests with specific reasons explaining why they are not duplicate
+punishment. Review the combined result for proportionality and identify each
+Article's cap. Do not stack identical asset-freezing periods for the same conduct
+or reset a clock through parallel cases. Credit overlapping protective time as
+required by Article 7.03. Recovery remains subject to Article 7.06.
+
+Article 7.09 — Appeal Rights and Stays
+
+A penalized party may appeal within 7 days after effective delivery of the final
+decision. State how to appeal in the notice. A justified extension may be granted
+where notice, access, hardship or other reasonable circumstances impaired review.
+
+A conflict-free authorized reviewer who did not make the original decision must
+review the appeal. If unavailable, defer contested punitive enforcement until
+independent review is available; the absence of staff does not cancel appeal
+rights or extend protective holds.
+
+Do not collect a disputed fine while a timely appeal is pending. An unappealed
+fine is not collectible before the appeal window ends. Punitive asset freezing
+normally begins only after that window or resolution of a timely appeal.
+Immediate protective action must instead satisfy Article 7.03. Any already
+running punitive restriction may be stayed or narrowed by the reviewer and must
+never be extended merely because an appeal is pending.
+
+The reviewer may affirm, reduce, overturn or return the matter for necessary
+review with reasons. An increased sanction on appeal requires distinct new
+grounds, notice and a fresh opportunity to respond; an appeal itself is never
+an aggravating factor. Correct wrongly imposed restrictions promptly and refund
+wrongly collected amounts. Preserve the original decision and correction trail.
+
+Article 7.10 — Expiration and Legitimate Outstanding Obligations
+
+Temporary penalties and holds expire automatically at their recorded expiry.
+The server must enforce expiry even if a scheduled cleanup job or administrator
+review has not run. Time does not restart after login, deployment or recovery.
+Release restrictions that are no longer authorized.
+
+Expiration of a restriction does not extinguish legitimate tax, debt, wage,
+refund, restitution or contract obligations. Such obligations remain separately
+recorded until properly settled, corrected or canceled. They do not automatically
+authorize a renewed freeze.
+
+A corporate, procurement or administrative suspension should identify the
+restricted new activities and a supervised route for legitimate existing
+obligations. It must not silently cancel customer refunds or earned wages.
+
+Article 7.11 — Financial Privacy and Regulatory Transparency
+
+Only authorized personnel with a legitimate need may access detailed payroll,
+identity data, financial records, reports or investigation evidence. Apply
+least-privilege access and log access as well as financial administrative actions.
+
+Provide the affected party enough information to answer the case. Redact other
+parties' unnecessary personal information and provide an independent means to
+challenge material withholding. Protect good-faith reporters from retaliation;
+do not promise absolute anonymity when procedural fairness requires disclosure.
+
+Publish rules, versions, decision procedures and aggregated enforcement reports
+without exposing unnecessary Member or company details. Define an approved
+retention and access policy before deployment. Preserve required accounting
+and evidence integrity while avoiding unnecessary personal-data retention.
+No regulator may secretly alter a balance, market price, decision or audit trail.
+
+Article 7.12 — Proportionality, Approval, Versioning and Transition
+
+All penalties must be proportionate to established misconduct. No person may
+be penalized for conduct permitted under the effective rules when it occurred.
+Members, employees, shareholders and companies are not liable solely because
+of their association with an investigated party.
+
+These Laws take effect only after formal approval and publication with a version,
+effective time, responsible authority and change log. Operational Regulations
+cannot enlarge them. Existing accepted contracts retain their legitimate terms
+unless a valid, notified transition and any required consent provides otherwise.
+
+The proposed transition for unexpired V1 punitive asset freezes is favorable
+review at V2 commencement: calculate the new expiry from the original start
+under Article 1.05, credit time served and release immediately if complete.
+Never restart or lengthen the period. Completed penalties do not generate a
+new fine. An erroneous penalty remains subject to correction and refund.
+The same favorable review is proposed for ongoing investigative holds under
+the new Article 7.03 cap. Other suspensions keep their existing durations unless
+a separate published transition changes them.
+
+No automatic release of legacy founding capital, reinterpretation of its owners,
+clearing sweep, reissue of an opening grant or retrospective cancellation of
+legitimate obligations is authorized by this version. Such changes require
+their own approved policy, evidence and transition process.
+
+REFERENCE NOTES — DESIGN SOURCES, NOT INCORPORATION OF U.S. LAW
+
+The links below were independently checked on November 28, 2026. They explain
+design inspiration, not the legal applicability of U.S. rules to Joe Universe.
+No U.S. fine, freezing period, fiscal allocation or valuation formula is copied
+as a binding Joe Universe rule. FINRA guidance and the IRS manual differ in
+status from legislation. Future source changes do not silently amend JUTL.
+
+R01 SEC, Statutes and Regulations:
+https://www.sec.gov/rules-regulations/statutes-regulations
+Securities fraud and insider-information concepts: Articles 2.01–2.05 and 3.05.
+
+R02 U.S. Government Publishing Office, Securities Exchange Act of 1934:
+https://www.govinfo.gov/content/pkg/COMPS-1885/pdf/COMPS-1885.pdf
+Sections 9 and 10(b): manipulation and deceptive conduct, Articles 2.01–2.05.
+The retrieved compilation states amendments through P.L.119-60, December 18, 2025.
+
+R03 SEC, Enforcement and Litigation:
+https://www.sec.gov/enforcement-litigation
+Investigation, enforcement and recovery concepts: Chapter VII.
+
+R04 FINRA, Sanction Guidelines:
+https://www.finra.org/rules-guidance/oversight-enforcement/sanction-guidelines
+https://www.finra.org/sites/default/files/Sanctions_Guidelines.pdf
+The linked March 2024 version supplies general sanction and restitution concepts:
+Article 1.02, severity schedules, Articles 3.01, 6.04 and 7.06–7.08.
+Joe Universe's fixed four-tier outcomes and caps are internal design choices.
+
+R05 U.S. DOJ Antitrust Division, The Antitrust Laws:
+https://www.justice.gov/atr/antitrust-laws-and-you
+Price/wage fixing, bid rigging and market allocation: Articles 3.07 and 6.02.
+
+R06 U.S. DOJ / SEC, FCPA Resource Guide, Second Edition:
+https://www.justice.gov/criminal/criminal-fraud/fcpa-resource-guide
+Anti-bribery, accounting and internal-control concepts: Articles 3.01–3.03,
+3.05, 6.01–6.04, 7.02 and 7.11. FCPA has specific foreign-official and jurisdictional
+requirements; this draft's internal corruption rules are broader project rules.
+
+R07 IRS, Internal Revenue Manual 25.1.1:
+https://www.irs.gov/irm/part25/irm_25-001-001
+Fraud intent and the manual's discussion of 26 U.S.C. 7201:
+Articles 5.01, 5.03 and 6.04. Joe Universe sets its own tax policy.
+
+Internal source: JUTL Version 1.0, the "Chinese Explanation of the Design" conversation and its uploaded
+integrated_money_circulation.txt, and the current user's V2 directions.
+Articles 3.04, 3.06, 4.01–4.06, 5.02 and 6.05 rely primarily on these internal
+capital, contract, system, benefit, consent and reporting rules. They are not
+presented as individually verified equivalents of U.S. statutory offenses.
+The project-specific capital, acquisition, external-exchange and monetary rules
+remain internal choices. All 26 original offense identifiers have been retained.
+
+END OF JOE UNIVERSE TRADING LAWS
+JUTL Version 2.0 — Draft for Approval

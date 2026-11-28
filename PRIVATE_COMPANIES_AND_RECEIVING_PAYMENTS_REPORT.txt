@@ -1,0 +1,187 @@
+JOETRADE — PRIVATE COMPANIES AND RECEIVING PAYMENTS
+Completed November 28, 2026. All amounts below are fictional J$.
+
+DELIVERED
+
+Banking now supports private companies with separate operating accounts. A
+member can create one in My Company without going public, buying shares,
+locking founding capital, paying a creation fee or receiving new currency.
+The creator owns and manages the account; it starts at zero.
+
+Every registered company has a permanent JBC receiving number. Existing listed
+companies receive numbers too, connected to their original operating accounts.
+Joe Banking has the JBB-0000000001 receiving account. These are routing addresses
+for existing ledger accounts, not additional wallets or duplicate balances.
+
+Customers can pay a company by searching its name or @handle, entering its
+receiving number, or opening a manager-created fixed-price service link. The
+customer reviews the recipient, amount, purpose, reference and service terms
+and explicitly confirms. Payments post immediately into company operating cash.
+Member wires still use their separate receiver-approved inbox flow.
+
+Payment links show public service details before sign-in. JoeAuth retains the
+exact payment page through its one-use login transaction. Opening a link does
+not pay. A link's amount and terms cannot be edited; managers can disable it or
+create a replacement. Optional expiry is supported. Links are reusable for
+separate confirmed purchases, not automatic subscriptions or access tokens.
+
+The private owner can add personal operating funds. This moves existing cash
+into the company and does not count as sales revenue, wages, a share purchase
+or new currency. It creates no automatic personal withdrawal right. Customer
+sales count as actual revenue; their full original-payer refunds reverse that
+revenue. Approved work and B2B controls also support private company accounts.
+Their existing policy, consent, review, funding and restriction requirements
+remain in force. Fixed capital-funded work can use verified owner contributions.
+
+Private company reports, receipts and payment-link controls require manager
+access. Unrelated members cannot read them. Public recipient search shows no
+balances or customer records. Private companies remain usable if JoeSE cannot
+be reached; unavailable listed-company reports are clearly identified. Private
+companies do not gain stock statistics, JoeSE Posts rights, listed acquisitions
+or an automatic conversion into a public listing.
+
+DIRECT PAYMENTS TO THE BANK
+
+Banking Transaction now includes Pay Joe Banking. A loan, bill, service or
+support reference is required. The member receives a durable payment receipt.
+Console's Joe Bank section shows these receipts, their protected total, review
+notes and original-payer refund controls.
+
+Manual bank receipts are reserved for reconciliation. They are not collected
+tax, earned interest, fiscal income or additional currency. Other spending
+cannot consume their protected cash. A review note does not release cash.
+A full original-payer refund atomically returns the cash and releases only
+that receipt's reservation.
+
+IMPORTANT: This fallback does not automatically mark a loan or tax bill paid,
+change a due date, stop accrual or activate a subscription. Staff must review
+the original receipt and product history before another payment is attempted.
+This delivery adds receipt review and refunds, not arbitrary staff allocation
+of receipts to debts. A product-specific repair remains a reviewed operation;
+alternatively return the manual receipt before retrying the regular product.
+Banking itself must be running to accept any payment.
+
+ACCOUNTING AND RELIABILITY
+
+- Company purchase: member P decreases; company C increases equally.
+- Owner contribution: P decreases; C increases, with no sales revenue.
+- Company refund: C decreases; the original payer's P increases equally.
+- Manual bank receipt: P decreases; R increases with an equal reserved claim.
+- Bank receipt refund: R decreases; the original payer's P increases equally.
+- No cash is issued, founding K released or stock ownership created by these
+  flows. Total currency is conserved.
+- Signed-in identity, exact origin, CSRF, exact-terms previews, stable request
+  references and atomic revision checks protect payment writes and retries.
+- Existing holds, cash restrictions and company commitments remain protected.
+  Underfunded refunds remain visible obligations; no overdraft is invented.
+- Immutable ledger-linked receipts and original-payer refund guards prevent
+  rewriting payments or substituting a refund destination. Restitution checks
+  prevent compensating the same receipt twice without recovery review.
+
+DOCUMENTATION AND UI
+
+- Banking My Company: private creation, receiving number, service links,
+  owner funding and direct-payment refunds.
+- Banking Transaction: company lookup, direct payment, bank fallback and own
+  receipt history. /pay/<token> provides public details and signed-in checkout.
+- Console Joe Bank: manual bank receipts, protected total, notes and refunds.
+- JoeSE New transaction: shortcut to company/bank payments in Banking, keeping
+  the chosen local test member.
+- Public JoeSE member guide: private companies, payment methods, funding,
+  refunds and the bank fallback's reconciliation limits.
+- API reference: new receiving routes and public links in /v1/openapi.json.
+- Detailed member/API/accounting notes:
+  Universe/joe-banking/docs/private-companies-and-payments.md
+- JUEP and Operational Regulations review drafts now describe these account,
+  ownership and receipt distinctions. Their NOT EFFECTIVE status is unchanged.
+
+VALIDATION
+
+182 automated tests passed: Banking 127, Exchange 55. This includes 15 new
+receiving workflow tests and the additional safe-login-return coverage.
+Checks cover zero-cash creation, privacy, Exchange outage fallback, recipient
+lookup, consent, altered terms, held funds, competing payments, restrictions,
+owner funding, approved private-company work, public/expired/disabled links,
+original-payer refunds, pending commitments, protected bank receipts and API
+session/origin/CSRF/actor boundaries.
+
+Banking and all Exchange workspaces passed type checks. All three websites
+produced production builds; all three workers passed deployment dry runs.
+No deployment was performed. Source whitespace and local startup syntax checks
+passed. The local startup helper now waits for the Exchange API's database
+recovery before starting the engine, fixing the observed startup lock race.
+All three websites and all three worker health endpoints respond successfully.
+
+Browser checks used a separate local Banking database copy and Alice/Bob:
+  1. Alice created QA Design Studio, which started with zero cash and a JBC
+     receiving number while the Exchange ownership connection was unavailable.
+  2. Alice created a fixed J$10 service link and added J$100 operating funds.
+     Operating cash became J$100; service revenue stayed zero.
+  3. Bob could not see Alice's company in his own company workspace. He found
+     its receiving account by @handle and paid J$10 through the service link.
+  4. Bob sent J$5 to the bank with a support reference and received the explicit
+     manual-review receipt, without automatic loan or bill settlement.
+  5. Alice refunded the original J$10 purchase. Company cash returned to J$100,
+     net revenue returned to zero, and the receipt showed Refund: paid.
+  6. Signing out and reopening the link displayed only public service details
+     with sign-in required to pay.
+  7. Payment/receipt layouts fit both 1280px desktop and 390px mobile widths
+     without horizontal document overflow. The saved-data Console panel and
+     JoeSE shortcut/member-guide additions were also inspected.
+
+The isolated copy conserved J$120,000 total currency and had zero unbalanced
+posted journals. Its test company and receipts were never added to the saved
+working stores. The isolated server has been shut down.
+
+LOCAL MIGRATION AND DATA PRESERVATION
+
+Paired consistent backup before migration:
+  .wrangler/backups/private-companies-20261128T185913Z/
+
+Only Banking migration 0008_private_companies_receiving.sql was applied locally.
+No reseeding, remote migration, policy publication, grant or loan activation
+was performed. Exchange needed no new migration for this feature.
+
+Immediately after migration, all original columns and rows matched the backup:
+  Banking: 88 application tables, 341 original rows.
+  Exchange: 44 application tables, 369 original rows.
+New receiving metadata was added for Joe Banking and the existing TST/DRK
+companies. No existing operating cash or ownership record was changed.
+
+After browser testing and reopening the normal sites, original accounts,
+journals, holds, wires, rate operations, banking policy, capital attributions
+and loan/payment records still matched the backup. The saved stores contain
+zero new private companies and zero direct payments from QA.
+
+Saved cash remains:
+  Member P:          J$4,691.04
+  Company C:         J$0.00
+  Bank R:            J$100,000.00
+  Founding K:        J$13,000.00
+  Exchange X:        J$2,308.96
+  Deposits/other:    J$0.00
+  Total:             J$120,000.00
+The current Joe Rate is still 1.015%, version 2. The earlier scheduled rate
+operation remains applied at its recorded actual time; this task did not
+adjust it. Bob's existing J$125.56 order hold remains protected.
+
+Ignored local evidence:
+  .wrangler/local/private-companies-migration-proof.json
+  .wrangler/local/private-companies-browser-qa-proof.json
+
+READY FOR YOUR TESTING
+
+  Joe Banking: http://127.0.0.1:4180/company?member=alice
+  JoeSE:       http://127.0.0.1:4173/account?member=bob
+  Console:     http://127.0.0.1:4174/  (Joe Bank section)
+
+Create your own private company in My Company, then copy its account number or
+make a service link. Switch to the other local member to test a customer payment.
+Use Banking Transaction to search the company or choose Pay Joe Banking. These
+normal previews now use the saved working database, so your intentional test
+payments will be real changes to that local fictional ledger.
+
+The three websites and local background services remain running. From the
+JoeTrade root, npm run stop:local stops this owned preview; npm run dev:all
+starts it again without reseeding. Live JoeAuth/Cloudflare deployment remains
+separate from this tested local delivery.

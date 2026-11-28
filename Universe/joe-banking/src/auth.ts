@@ -290,7 +290,7 @@ export async function startLogin(request: Request, env: Env) {
     .replaceAll("/", "_")
     .replaceAll("=", "");
   await env.DB.prepare(
-    "INSERT INTO login_transactions (state_hash, browser_hash, nonce, verifier, expires_at) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO login_transactions (state_hash, browser_hash, nonce, verifier, expires_at,return_path) VALUES (?, ?, ?, ?, ?, ?)",
   )
     .bind(
       await sha256(state),
@@ -298,6 +298,7 @@ export async function startLogin(request: Request, env: Env) {
       nonce,
       verifier,
       now() + 300,
+      safeReturnPath(new URL(request.url).searchParams.get("returnTo")),
     )
     .run();
   const target = new URL(`${env.JOEAUTH_ISSUER}/oauth/authorize`);
@@ -332,10 +333,10 @@ export async function completeLogin(request: Request, env: Env) {
   // denied authorizations. A callback cannot be replayed or moved to a new browser.
   const transaction = await env.DB.prepare(
     `UPDATE login_transactions SET consumed_at = ? WHERE state_hash = ?
-    AND browser_hash = ? AND consumed_at IS NULL AND expires_at > ? RETURNING nonce, verifier`,
+    AND browser_hash = ? AND consumed_at IS NULL AND expires_at > ? RETURNING nonce, verifier, return_path`,
   )
     .bind(now(), await sha256(state), await sha256(browser), now())
-    .first<{ nonce: string; verifier: string }>();
+    .first<{ nonce: string; verifier: string; return_path:string }>();
   if (!transaction)
     throw new ApiError(400, "LOGIN_EXPIRED", "Start sign-in again.");
   const code = url.searchParams.get("code");
@@ -441,7 +442,7 @@ export async function completeLogin(request: Request, env: Env) {
       .bind(await sha256(old))
       .run();
   const headers = new Headers({
-    location: env.APP_ORIGIN,
+    location: new URL(safeReturnPath(transaction.return_path),env.APP_ORIGIN).href,
     "cache-control": "no-store",
   });
   headers.append(
@@ -539,4 +540,8 @@ export async function lifecycleWebhook(request: Request, env: Env) {
     .bind(await sha256(`${env.JOEAUTH_APP_ID}:${event.id}`), event.data.user_id)
     .run();
   return json({ received: true });
+}
+
+export function safeReturnPath(path:string|null|undefined) {
+  return path && (/^\/pay\/[a-f0-9]{32}$/.test(path) || /^\/(?:account|transactions|company|cases|tax-bills|assistance|rates|deposits|loans|inbox)$/.test(path)) ? path : "/";
 }

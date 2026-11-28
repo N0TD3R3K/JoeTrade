@@ -1,0 +1,326 @@
+JOETRADE BLUEPRINT V2 — STAGE 2 REPORT AND LOCAL TEST GUIDE
+Prepared November 28, 2026 — America/New_York
+
+STATUS
+Stage 2 implementation is delivered for local owner review. This is not a
+production deployment or approval of the pending monetary/legal policies.
+The owner's blueprint and original design notes remain source documents.
+Stage 1's report remains historical; this file records Stage 2 and its limits.
+
+LOCAL WEBSITES
+JoeSE:        http://127.0.0.1:4173/account
+Console:      http://127.0.0.1:4174/
+Joe Banking:  http://127.0.0.1:4180/company?member=alice
+Public rules: http://127.0.0.1:4180/rules
+
+Use the existing Alice and Bob local accounts. JoeSE has a Test member selector;
+Banking's local account menu also switches accounts. These are the existing
+saved records, not freshly reset wallets. Console uses its separate existing
+local operator. A staff identity cannot trade as a member.
+Banking tabs share a session: after switching members in one tab, reload other
+Banking tabs before acting. CSRF/actor checks reject a mismatched old session.
+
+1. THE 12:05 RATE CHANGE
+
+The saved operation requested November 28 at 12:05:00 PM New York time actually
+applied at 12:05:43 PM, moving the weekly rate from 1.000% to 1.015%, version 2.
+Its rate-history row and linked market event were already recorded. Development
+preserved that operation and did not consume the remaining weekly rate slot.
+
+The old local background check ran once a minute and open rate screens did not
+keep refreshing. This could make a scheduled change appear not to have happened.
+
+Implemented:
+- Local background checks every 10 seconds while the preview is running.
+- Production Banking cron configuration every minute; this is not deployed.
+- Visible Console rate/status refresh every five seconds and on focus.
+- Native Banking Interest Rate refresh every 15 seconds while visible, and on
+  focus/return to the page. A successful refresh clears an earlier fetch error.
+- Requested and actual execution times shown separately, with explicit NY zone.
+- Last completed scheduler check, scheduler errors and persisted rate failures.
+- A due-but-pending operation says it is waiting; it is not labeled applied.
+- Canceling an earlier queued operation also cancels later operations whose
+  approved rate sequence depended on it. Slots are released. Re-scheduling is
+  explicit; a different rate is never silently substituted.
+- Rate changes still require 0.005–0.200 percentage-point magnitude in 0.005
+  steps, within the existing weekly base-rate range and two-operation quota.
+- Applied changes create one linked bounded stock-market news signal. Cuts are
+  bullish and increases bearish within this simulation; crypto is excluded.
+  Fixed accepted loan rates remain fixed; variable accrual uses actual boundaries.
+
+Scheduling is best effort at the next live background check, not an exact-second
+alarm. A stopped computer/preview cannot execute jobs. Requested time is retained;
+late execution records its true time and does not backdate interest or news.
+
+2. MEMBER AND COMPANY WORKSPACES
+
+My Company remains in Banking. Founders and settled frozen-share owners can read
+the applicable aggregate reports. Ordinary stock investments do not expose those
+reports. Only a current authorized manager sees payroll, receipts and contracts.
+
+New Company operations tabs:
+- Work agreements: fixed genuine-work offers, exact dates/amount/source, independent
+  budget/owner-pay review, named employee consent, completion evidence and payment.
+- Weighted fixed-work pools: use accepted employee weights totaling exactly 100%;
+  do not normalize incomplete weights. A J$200 60/40 pool yields J$120/J$80 offers.
+  Each offer still needs independent review and the employee's exact acceptance.
+- Both verified initial operating capital and actual unallocated revenue can fund
+  approved fixed work. Capital wages remain wages, not company revenue. Previously
+  committed/paid budgets cannot be promised again. Legacy K is not operating cash.
+- Contracts & invoices: two company representatives accept immutable terms;
+  one-time, agreed milestone and current-period subscription invoices; actual
+  delivery evidence, buyer acceptance, operating-cash payment and original-buyer
+  company refunds. Related-party contracts require independent review.
+- Missed subscription service periods are not stacked as new outage charges.
+  Accepted unpaid invoices and refunds survive termination. Pending means owed,
+  not paid. Unavailable employees do not lose their allocation to other workers.
+- Bank procurement receipts can be returned to the original reserve payer, once.
+- Ownership & acquisition: private versioned quotes, expiry, full ownership and
+  financial snapshot, required consents, funded settlement and role transfer.
+
+Accepted fixed wages, invoices, refunds and effective restitution protect company
+cash against new discretionary spending. Ledger checks enforce this at posting,
+including competing operations. Genuine existing payments can use an exact,
+recorded, expiring supervised exception under a restriction. An unavailable
+recipient or cash shortfall preserves an owed claim; it does not fabricate funds.
+
+New Banking destinations:
+/cases       Notices & Agreements: work offers, ownership offers, good-faith
+             reports, your/company case notices, responses and appeals.
+/tax-bills   Weekly taxes, separate financial penalties, restitution and corrections.
+/assistance  Reviewed funded benefit records; no implied unfunded entitlement.
+/rates       Applied weekly Joe Rate and actual rate history, refreshed live.
+
+3. FORMATION AND ACQUISITIONS
+
+When the exact approved V2 formation policy becomes effective and the founder
+consents: P -5,000; K +1,000; C +4,000. Standard amounts only. The bank commits
+once and JoeSE issues shares once, including after a lost response/recovery.
+Absent that effective policy, existing displayed formation terms still apply.
+No old founding capital was released or silently converted.
+
+The supported whole-company acquisition template requires an external buyer,
+every actual owner, an effective governance/valuation policy and a current quote.
+Resolve outstanding company orders/reserved shares first. Material changes in
+cash, commitments, confirmed/contingent liabilities, ownership or policy invalidate
+consent and require a new quote.
+
+Baseline consideration is K + 0.5C, rounded once to cents. The buyer pays entitled
+sellers; company K/C and obligations stay in the company. There is no extra bank
+payout, hidden fee or reset of the stock price. Acquired shares become frozen
+company shareholdings. Former management authority is revoked and current bank
+management/ownership goes to the buyer through recoverable settlement.
+
+Contested/unnotified assessments are disclosed separately from confirmed unpaid
+fines. They are not silently deducted by the optional liability-adjusted formula.
+That optional mode itself requires a separately effective version. Other control,
+minority-rights or partial-acquisition templates remain unsupported pending design.
+
+4. RULES, PRIVATE CASES AND OBLIGATIONS
+
+Console -> Rules & cases contains separate Rules, Company review, Cases & appeals,
+and Fiscal & clearing areas. Existing rate/treasury operations stay in Joe Bank.
+
+- Explicit scoped grants, revocations, interest disclosures and access logging.
+  An existing operator role alone grants none of the new case/fiscal privileges.
+- Immutable rule text/config/hash; different-person approval; formal publication;
+  effective dates, future versions and public archives. Deployment is not approval.
+- Public /rules includes full JUTL V2, JUEP and Operational Regulations review
+  drafts, article navigation/search, and exact published/effective versions when
+  approved. Public case statistics are aggregated; private evidence stays private.
+- A report does not open a punitive decision or automatically freeze anything.
+- Canonical incident, responsible party, applicable effective law, manual evidence,
+  counter-evidence, effective notice, full response period and justified extensions.
+- Independent reasoned decisions; all 26 four-level sanction schedules; documented
+  repeat escalation within its cap; separate second review for permanent authority
+  revocation. No interested reviewer may decide their own benefit or case.
+- Decision delivery, seven-day appeal opportunity, timely-appeal stays and an
+  independent affirm/reduce/overturn/remand path. Original decisions are retained.
+- Explicit instrument/cash scope and necessity findings. Broad scopes need express
+  confirmation; they are never the default. A different reviewer can narrow scope
+  without restarting the original clock or erasing its original terms.
+- Initial investigatory hold <=36 elapsed hours; cumulative same-incident cap <=7
+  days with independent extension review. A new case ID cannot reset the same
+  canonical incident. Expiry works at server time without a cleanup job.
+- Same-asset actual protective intervals are unioned and credited once. Late
+  administrative release does not extend the actual expired interval. Ambiguous
+  partial-overlap credits defer punitive materialization for a narrower reviewed
+  scope, rather than inventing broader punishment or an unsupported credit.
+- Trading, cash, corporate, borrowing, procurement, assistance and administrative
+  restrictions remain distinct. An asset freeze alone is not authority revocation.
+  Unrelated assets, cancellation releasing an order hold and case response rights
+  stay available within their applicable rules.
+- Tax and fine items are separate, with responsible member/company, case, article,
+  severity, rule, due/appeal state and collected/refunded amounts.
+- Partial fine collection respects available cash, existing commitments and stays.
+  Shortfalls remain unpaid; no overdraft, forced loan, forced sale or invented fee.
+- Reasoned payment extensions and attributed fine-correction refund obligations.
+  Contested collected fines cannot fund new fiscal spending while review is pending.
+- Restitution follows a proven original loss to the original victim. Refunds and
+  restitution cannot recover the same receipt twice. An overturned paid restitution
+  creates a return claim against its recipient, not an unfunded public subsidy.
+
+Important procedural choices still need formal owner/authority approval, including
+law effective dates, independent personnel and the retention/access policy. No
+new rule, case, penalty, restriction or staff grant was activated in saved data.
+
+5. CIRCULATION, FUNDED FISCAL WORK AND TRADING
+
+Console Joe Bank now separates live total currency from the older reconciled
+noon market-value snapshot. P+C+R+K+X+D+O counts each monetary bucket once and
+includes unavailable members. Holds, share valuations and loan receivables do not
+add currency. A nonzero unidentified account makes the total unavailable, not zero.
+
+Observed saved cash: P 4,691.04; C 0; R 100,000; K 13,000; X 2,308.96; D/O 0.
+Total J$120,000.00. These are posted cash classifications, not share sale promises.
+
+Fiscal budgets require actually received, unallocated net tax/ordinary interest/
+finally available collected fine income, protected corrections/claims and reserve
+headroom. Principal repayments are not profit. Prior budgets cannot fund another
+appropriation. New discretionary fiscal budgets preserve the J$90,000 reserve floor.
+
+Procurement and hardship have purpose/recipient/evidence, independent approval,
+funding encumbrance and actual release. Procurement retains delivery acceptance;
+its refund returns to the original bank payer. A proposed uncommitted budget may
+be rejected/withdrawn with reasons; accepted obligations are not erased that way.
+
+Optional UBI has explicit criteria, exempt classification, approved amount/weeks,
+unique linked identity and all promised weekly installments prefunded. Overlapping
+weeks cannot be duplicated through another program name. A due funded installment
+can be released without a new promise. Shortfalls do not trigger issuance.
+
+X classification distinguishes issuer proceeds, fees, spreads, refundable claims
+and unknown ownership. Classification moves no cash. A specific independently
+approved return needs proven system ownership and reconciliation of the whole
+current balance; protected/unknown claims remain in place. No historical sweep.
+
+JoeSE Account Overview now has order history, actual filled/total quantity and
+cancellation of the unfilled portion. Canceled quantity is not mislabeled filled.
+The demand model uses completed trades and one aggressor side per match. Repeated
+unfilled/canceled submissions produce no demand signal. Restricted resting orders
+are excluded from matching; cancellation and unrelated trading still work.
+
+Receipt-backed bounded queues discover closed income/revenue periods missed in
+an outage, retaining original earning periods and actual payment dates. Deferred
+items rotate and remain visible. The current unclosed week is not shown as an
+overdue historical period. There is no new currency from prices, news or freezing.
+
+6. VALIDATION
+
+Final automated result: 166 passing tests (111 Banking + 55 JoeSE), zero failures.
+Both projects' type checks passed. All three websites built successfully. Banking,
+Exchange API and market-engine worker dry runs passed. No deployment was performed.
+
+Blueprint acceptance coverage:
+T01-T02  Exact V2 formation, unsupported amounts/consent/policy, interruption and
+         replay; legacy K unchanged.
+T03-T06  Capital and revenue source budgets, exact 60/40 pool, commitments, original
+         refunds, employee rights, actual receipt dates and old-period catch-up.
+T07-T08  Two-party B2B consent, current-period invoices, replay and original-company
+         refunds; insufficient cash never becomes a paid receipt.
+T09-T10  Acquisition consent, stale snapshots, payment/ownership recovery; confirmed
+         and contingent disclosures; baseline/optional valuation boundaries.
+T11-T14  Received-source capacity, no principal-as-profit, no unfunded fiscal
+         approval, prefunded unique UBI, unknown X protection and specific returns.
+         The proposed automatic percentage allocation remains off, not assumed.
+T15      Existing whole-income tax boundaries retained, including J$1,600 -> J$32.
+T16-T17  Notice/response/extensions, independent review, appeal stays, partial fines,
+         attributed reversals and restitution without duplicate recovery.
+T18-T20  Converted catalog, favorable legacy preview, explicit scopes, expiry/caps,
+         overlapping-time credit, scope narrowing and exact-payment exceptions.
+T21-T23  Party/staff privacy and access logs; all-status monetary reconciliation;
+         canceled-order demand, one aggressor per fill and actual filled quantities.
+T24      A 24-period fixed-work replay and a 12-period mixed fixed-population cash
+         replay: formation, issuer-clearing cash legs, wages, B2B/refunds, tax,
+         funded procurement and multi-week outages. Every iteration reconciles
+         exactly without reserve resets or hidden issuance. Actual exchange-share
+         issuance and interrupted ownership recovery are tested separately across
+         the two services; the bank-only mixed replay does not invent share fills.
+
+Browser review inspected Alice and Bob, founder versus ordinary-investor access,
+new company tabs, private empty states, bills/assistance, public drafts, guide,
+order history, Console permissions, rate dialog/history and scheduler heartbeat.
+Banking was inspected at narrow/mobile and desktop widths; Console desktop layout
+bounds and new controls were checked. The inspected pages reported no browser
+errors. No working-data trade, payment, report, permission grant or policy approval
+was submitted to demonstrate these screens. Destructive/financial examples ran
+only in isolated test databases with explicit synthetic approvals.
+
+7. MIGRATION AND DATA PROTECTION
+
+Applied locally only:
+Bank 0006_blueprint_v2.sql; 0007_decision_scope.sql.
+Exchange 0010_acquisitions.sql.
+No reseeding or balance reset.
+
+Paired backups:
+.wrangler/backups/blueprint-v2-stage2-20261128T171325Z/
+.wrangler/backups/blueprint-v2-scope-20261128T183330Z/
+
+Proofs:
+.wrangler/local/blueprint-v2-stage2-migration-proof.json
+  Compared all original columns/rows in 59 Bank + 42 Exchange application tables;
+  all were unchanged by the initial migrations. Rate 10,150 ppm / version 2;
+  zero new rules/grants; no unbalanced posted journals.
+.wrangler/local/blueprint-v2-scope-migration-proof.json
+  Compared all pre-scope columns/rows in 88 Bank + 44 Exchange tables;
+  all were unchanged by the scope migration. Zero new rules/grants.
+
+Normal preview activity may add login/access records and scheduler metadata after
+these comparisons. It does not reset cash. Keep backups/private runtime files out
+of source control. See docs/blueprint-v2-transitions.md under Joe Banking for
+rollback and the distinction between schema rollback and financial forward repair.
+
+8. WHAT REMAINS SEPARATELY GATED
+
+- Formal JUTL/JUEP/Operational approval, personnel/grants, effective dates and
+  reviewed retention/access arrangements. Local operator received no new grants.
+- Capital payroll caps, related/owner-pay authority, hardship criteria, actual
+  procurement appropriations and proven historical clearing ownership.
+- Whole-company governance approval. Supported code is unanimous owners plus
+  external buyer; minority/control/partial models and any acquisition fee need
+  their own design and implementation. Optional L treatment is separately gated.
+- Legacy K conversion, nonstandard/additional formation capital and liquidation
+  rights. A reviewable transition plan exists; no unapproved execution endpoint.
+- The 40/30/20/10 automatic fiscal allocation is not activated or silently assigned.
+  Manual purpose budgets are implemented. J$50 UBI/four-week commitments were not
+  selected; the configurable supported prefunding workflow stays policy-gated.
+- Conditional issuance remains blocked until indicators, thresholds, eligibility,
+  maximum budgets, independent approval and exit rules are specified and supported.
+  The J$25 candidate cap is not a working printing switch.
+- New loan/penalty design and savings-interest products remain unapproved. The
+  existing reserve-funded catalog engine remains covered by regression tests.
+- Automatic reversal of a fraudulent acquisition, disputed partial cash/time
+  apportionment, and complex innocent-third-party recoveries need a specific
+  reasoned remedy/approved design; ordinary restitution does not silently rewrite
+  ownership or broaden enforcement authority.
+- Live JoeAuth application registrations/service credentials and domain/DNS
+  authorization remain deployment work. /rules is the reusable public reader;
+  no separate rules hostname was invented, no Cloudflare zone was changed.
+- Discussion remains reserved for a separately specified forum; existing listing
+  comments and company Posts retain their existing distinct permissions.
+
+These gates do not block unrelated existing Banking/trading. Source text remains
+explicit about which choices are proposals. Test fixtures are not policy approval.
+
+9. SUGGESTED OWNER REVIEW
+
+A. Console -> Joe Bank: confirm 1.015%, the 12:05 scheduled / 12:05:43 actual record,
+   current background-check time and J$120,000 circulation total. Open and close
+   the adjustment dialog to inspect fields without spending the second weekly slot.
+   If testing a real new schedule, use New York time and the permitted step. Leave
+   the preview running, then watch automatic refresh and the actual execution time.
+B. JoeSE -> Account Overview: compare Alice/Bob cash/holdings and order history.
+   Bob's saved open TST order has a cancellation control; cancel only if intended.
+C. Banking -> My Company: Alice manages TST; Bob manages DRK. Frozen shareholders
+   can read the other eligible report; ordinary JEI/JOE/JAI purchases do not grant
+   company reports. Inspect the three new operation tabs and pending-policy labels.
+D. Inspect Notices & Agreements, Tax Bills and Assistance. Empty records are honest;
+   no fake allegation or benefit was inserted. Full approval/payment flows are
+   exercised in isolated automated tests until actual authorities/policies exist.
+E. Read /rules and JoeSE's Member guide. Check the complete economic/operational
+   drafts and the separate publication/effective-status explanations.
+
+To resume later: npm run dev:all from the JoeTrade folder.
+To stop the owned preview: npm run stop:local.
+Run tests in each Universe project with npm test. No commit or push was made.

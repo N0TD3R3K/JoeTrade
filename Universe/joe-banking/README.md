@@ -1,5 +1,18 @@
 # Joe Banking
 
+Private companies can now be created in **My Company** without going public.
+Each has a separate zero-balance operating account, a public receiving number,
+customer service payments and fixed-price payment links. **Transaction** also
+supports direct payments to the bank, reserved for manual staff review.
+See [private companies and payments](docs/private-companies-and-payments.md) for
+member steps, accounting, refund rules, API details and migration 0008.
+
+My Company is now part of Banking at `/company`, using the native Banking
+session and a protected JoeSE ownership connection. `/rules` publicly presents
+the full JUTL V2 draft and policy-design summaries without sign-in. V2 economic
+operations remain inactive; current company controls and protected refund
+commitments are documented in [the workspace contracts](docs/blueprint-v2-workspace.md).
+
 > Current development status (November 26, 2026): Stage 3 and local review fixes are implemented. The owner-requested local setup has J$100,000 reserves and a 1.000% weekly Joe Rate. Loan products and lending budgets remain disabled pending the [loan proposal](docs/loan-system-proposal.md). Deposit funding is unavailable. The [Stage 3 report](../../STAGE_3_REPORT_AND_TEST_GUIDE.txt) and foundation descriptions below preserve their earlier release status.
 
 Joe Banking is the fictional banking layer of the Joe Universe. It manages a
@@ -187,3 +200,9 @@ schema drafts are available. They do not implement or enable subscriptions,
 employee pay, taxes, redistribution, rate scheduling or bank loans. See
 [circulation and company billing](docs/circulation-and-company-billing.md) and
 [the Stage 1 design](../joe-stock-exchange/docs/stage-1/README.md).
+
+Blueprint V2 Stage 2 adds policy-gated company work/contracts/acquisitions, private
+notices and bills, scoped governance, funded fiscal budgets and live rate refresh.
+See [the Stage 2 report and local test guide](../../BLUEPRINT_V2_STAGE_2_REPORT_AND_TEST_GUIDE.txt)
+and [transition limits](docs/blueprint-v2-transitions.md). New programs remain
+inactive in the saved data pending their separate approvals.

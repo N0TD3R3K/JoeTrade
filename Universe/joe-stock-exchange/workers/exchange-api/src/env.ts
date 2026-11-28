@@ -2,6 +2,8 @@ export interface Env {
   DB: D1Database;
   BANKING_MODE?: string;
   BANKING_API_URL?: string;
+  BANKING_CLIENT_ID?: string;
+  BANKING_APP_ID?: string;
   LOCAL_DEMO?: string;
   LOCAL_SERVICE_SECRET?: string;
   APP_ORIGIN?: string;

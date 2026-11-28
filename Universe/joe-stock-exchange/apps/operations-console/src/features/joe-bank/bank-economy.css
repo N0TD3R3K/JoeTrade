@@ -225,6 +225,14 @@
 .bank-table-wrap {
   overflow-x: auto;
 }
+.governance-tabs { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+.governance-tabs button[aria-pressed="true"] { background:#e6c787; color:#171a20; }
+.governance-record { border-top:1px solid #343b45; padding:24px 0; margin-top:18px; overflow-wrap:anywhere; }
+.governance-desk fieldset { display:grid; gap:16px; min-width:0; border:0; padding:0; }
+.governance-desk .v2-console-consent { display:flex; gap:12px; align-items:flex-start; line-height:1.7; }
+.governance-desk .v2-console-consent input { width:auto; margin-top:6px; }
+.governance-rule-text { white-space:pre-wrap; line-height:1.8; font-size:16px; }
+.v2-console-form { margin:16px 0; }
 .bank-economy-desk table {
   border-collapse: collapse;
   width: 100%;

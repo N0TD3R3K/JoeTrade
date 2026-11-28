@@ -1,5 +1,10 @@
 # JoeTrade development plan
 
+The current Blueprint V2 work is governed by
+[BLUEPRINT_V2_TWO_STAGE_PLAN.md](BLUEPRINT_V2_TWO_STAGE_PLAN.md). My Company now
+belongs in Joe Banking. The earlier three-stage delivery below is historical;
+it does not activate V2 draft policies or authorize Stage 2 before owner review.
+
 Planning baseline: November 24, 2026. This document records intended work;
 unchecked tasks are not yet completed for production. Local implementation evidence
 is recorded below and in the component status files.
@@ -335,3 +340,8 @@ Banking ledger transitions and recovery tests. Read the [Stage 2 report and Stag
 handoff](STAGE_2_REPORT_AND_STAGE_3_HANDOFF.txt) and [Stage 3 procedure](Universe/joe-stock-exchange/docs/stage-2/STAGE_3.md).
 The source Dev_Note and consolidated staged note retain priority. Working data,
 production settings and domains have not been changed by the Stage 2 QA copy.
+
+Blueprint V2 Stage 2 is implemented for local review. The current scope, 166-test
+validation, migrations, pending policy choices and owner test steps are recorded in
+[the Stage 2 report](BLUEPRINT_V2_STAGE_2_REPORT_AND_TEST_GUIDE.txt). This supersedes
+Stage 1's future-work descriptions without approving pending policy or deployment.

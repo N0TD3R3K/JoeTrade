@@ -1,6 +1,6 @@
 import { BookOpen, Landmark } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
-import { bankSiteUrl } from "../../../../../../shared/economy/links";
+import { bankSiteUrl, bankCompanyUrl, bankRulesUrl } from "../../../../../../shared/economy/links";
 
 const chapters = [
   ["start", "1. Your account and navigation"],
@@ -16,6 +16,7 @@ const chapters = [
   ["deposits", "11. Deposits: current availability"],
   ["community", "12. News, Posts and Discussion"],
   ["help", "13. Receipts, mistakes and getting help"],
+  ["rules", "14. Rules, policies and the V2 design"],
 ] as const;
 function Chapter({ index, children }: { index: number; children: ReactNode }) {
   const [id, title] = chapters[index];
@@ -97,7 +98,7 @@ export function MemberGuide() {
                 ["News", "Read published Joe Wire articles and effective bank-rate bulletins."],
                 ["Posts", "Read company updates. Eligible developers and settled shareholders can publish."],
                 ["Discussion", "A planned place for general opinions. Posting is not enabled yet."],
-                ["My Company", "View companies you established or hold frozen company shares in. Ordinary market investments do not qualify."],
+                ["Joe Banking → My Company", "Company reports and management have moved to Banking. Ordinary market investments do not qualify."],
               ]} />
               <p>On smaller screens, open the menu for navigation. In Stock Listings, <strong>Browse listings</strong>
                 opens the listing drawer and <strong>View portfolio</strong> opens your holdings panel.
@@ -178,7 +179,8 @@ export function MemberGuide() {
               <p>The standard quote spread is 0.5% in total, with the buy quote above and sell quote
                 below the reference price. A fee of 0.25% on each side also applies, rounded to a cent.
                 The displayed chart price is a reference, not a guaranteed execution price or bank redemption offer.</p>
-              <p>Open buy orders hold cash; open sell orders reserve assets. Cancellation releases
+              <p>Account Overview → Your orders shows your recent orders, actual filled quantities and a cancel button for unfilled portions.
+                Open buy orders hold cash; open sell orders reserve assets. Cancellation releases
                 the unfilled portion, while completed fills remain final. A company with only frozen
                 founder shares uses private offers rather than the ordinary Sell ticket.</p>
               <p>The authenticated exchange API supports order cancellation. The current member site
@@ -229,7 +231,28 @@ export function MemberGuide() {
             </Chapter>
 
             <Chapter index={5}>
-              <p><strong>My Company is for companies you established or own frozen company shares in.</strong>
+              <p><a href={bankCompanyUrl(window.location.hostname)}>Open My Company in Joe Banking</a>.
+                It is no longer a JoeSE navigation section. The old JoeSE /company address links to the new home.
+                Your JoeAuth identity and existing company ownership remain the same; Posts stay in JoeSE.</p>
+              <h3>Private companies without a stock listing</h3>
+              <p>In Banking → My Company, open <strong>Create a private company</strong>, enter a distinct
+                company name, public @handle and service description, and confirm. The company starts
+                with its own zero-balance operating account and JBC receiving number. Creating it does
+                not issue shares, reserve founding capital, create J$ or add a JoeSE listing. Private
+                company reports and receipts are available only to its authorized managers.</p>
+              <p>Copy the receiving number for customers, or create a fixed-price service payment link
+                with delivery and refund terms and an optional expiry. A customer can find the company
+                by name or @handle, enter its JBC number, or open the link. Opening a link never charges
+                anyone. The member signs in, reviews the exact company, account, price and terms, then
+                confirms a one-time payment. A reusable link needs a new confirmation for each purchase;
+                it is not a subscription. Disable an old link when the service is no longer offered.</p>
+              <p>The private owner can use <strong>Add personal operating funds</strong> to move existing
+                personal cash into company cash. This is a contribution, not a sale, wage, share purchase
+                or right to withdraw company funds. Company cash can fund genuine work and invoices through
+                their existing approved workflows. Private companies do not have market capitalization,
+                publicly traded shares or the JoeSE acquisition workflow. Becoming a listed company later
+                requires a separate ownership and formation process; creating a private account does not do it.</p>
+              <p><strong>Listed-company reports are for companies you established or own frozen company shares in.</strong>
                 Ordinary stock-market purchases remain visible in Account Overview and Stock Listings;
                 they do not unlock My Company statistics or private bank reports. A pending private
                 offer also gives no access until its shares settle.</p>
@@ -255,9 +278,49 @@ export function MemberGuide() {
               <p>Service revenue adds company operating cash. Employee payments and refunds reduce it.
                 Retained revenue stays with the company; it does not directly rewrite the stock price
                 or become every shareholder's personal spendable cash.</p>
+              <p><strong>Operating cash is a posted balance; available company spending deducts outstanding commitments.</strong>
+                Approved pending refunds protect incoming cash against new discretionary payroll.
+                An underfunded refund remains owed and is not marked paid. A temporarily unavailable employee's
+                allocation is preserved for review rather than reassigned to coworkers.</p>
+              <h3>Fixed work, company contracts and acquisitions</h3>
+              <p>Company operations has Work agreements, Contracts &amp; invoices, and Ownership &amp; acquisition tabs.
+                New actions stay unavailable until the relevant approved policy becomes effective. Existing company
+                accounts and old locked capital do not change when the software is updated.</p>
+              <ol className="guide-steps"><li>For fixed work, describe a real deliverable, employee, dates, amount and funding source.
+                An independent reviewer checks it; the named employee accepts the exact offer in Banking → Notices &amp; Agreements.
+                The accepted amount protects company cash. Pay completed work with evidence; a blocked payment remains owed.</li>
+                <li>For B2B work, both companies accept the same contract. Choose one-time, agreed milestones, or current-period
+                subscriptions. The seller invoices delivered work; the buyer accepts and pays from company cash.
+                Related-party contracts require independent approval. Full refunds return to the original buyer company.</li>
+                <li>For a whole-company sale, an authorized manager quotes an external buyer. Every actual owner and the buyer
+                must consent before payment. The baseline price is K + 0.5C, not an additional bank payout.
+                Company C, K and obligations remain with the company. Changed cash, ownership, liabilities or policy requires a fresh quote.</li></ol>
+              <p>When V2 standard formation is effective, the consent screen identifies the J$5,000 contribution:
+                J$1,000 locked capital and J$4,000 company operating cash. Before that approval, the displayed existing funding
+                terms continue. Unsupported formation amounts and legacy capital conversions remain blocked.</p>
             </Chapter>
 
             <Chapter index={6}>
+              <h3>Pay a company by name, receiving number or link</h3>
+              <ol className="guide-steps"><li>Open Banking → Transaction. Choose <strong>Pay a company or Joe Banking</strong>.
+                Search its company name or @handle, or enter the full JBC receiving account number, then select
+                the correct result. A company's payment link opens the same review flow with its fixed price.</li>
+                <li>For a direct payment, enter the agreed amount, service purpose and optional order reference.
+                Review the recipient name and receiving number carefully. Company payments post immediately;
+                they do not use the receiver-approved member wire inbox.</li>
+                <li>Confirm the exact terms and keep your receipt. The member's cash decreases and company cash
+                increases by the same amount. Actual service purchases are company revenue; owner contributions are not.</li></ol>
+              <p>Managers can issue a full original-payer refund from My Company → Direct payment receipts.
+                A shortage or restriction leaves the refund pending and protects the obligation. It does not
+                mint replacement cash, change the recipient or claw back another member's earned wages.</p>
+              <h3>Fallback payments directly to Joe Banking</h3>
+              <p>In Banking → Transaction, choose <strong>Pay Joe Banking</strong>, or enter its JBB receiving
+                number. Include the original loan, bill or support reference and keep the receipt. The bank
+                receives and reserves the cash for staff review. This does <strong>not</strong> automatically
+                repay a loan, settle tax, activate a subscription or stop a debt's normal schedule. Ask the
+                operator to reconcile the receipt before also paying through the regular product. Console →
+                Joe Bank lets staff record a review note or refund the original payer. A note alone does not
+                mark debt paid or release the reserved cash. Product-specific allocation remains a separate workflow.</p>
               <h3>Authorize a company payment</h3>
               <ol className="guide-steps">
                 <li>Follow an approved service's checkout link to <strong>Account Overview → Banking activity</strong>.</li>
@@ -449,6 +512,21 @@ export function MemberGuide() {
                 first. Repeatedly creating a new transaction or checkout can create a second intended
                 payment. Keep the reference, member, ticker/service, amount and approximate time and
                 contact an operator when the outcome remains unclear.</p>
+              <h3>Your private notices, bills and appeals</h3>
+              <p>Banking → Notices &amp; Agreements contains work offers, acquisition consent requests, your reports and
+                cases concerning you or a company you manage. Acknowledge receipt of an allegation notice, read its evidence
+                summary and submit your response. The supported procedure allows three full days to respond. A decision needs
+                separate delivery; its seven-day appeal window appears in the case. A timely appeal stays contested punitive
+                enforcement for independent review. Late evidence can justify an extension request.</p>
+              <p>Banking → Tax Bills keeps weekly taxes separate from financial penalty items and restitution. A bill identifies
+                its responsible party, case, article and rule version. A company fine is not automatically your personal debt.
+                Insufficient cash leaves an unpaid balance; it does not force a loan, create a negative wallet or automatically sell shares.
+                An overturned collection creates an attributed correction claim. Restitution returns a proven loss to its original victim.</p>
+              <p>A temporary restriction has a scope and expiry in the case notice. Founding K has no punitive countdown.
+                Legitimate existing wages, invoices, refunds or repayments may need a specific, independently approved payment
+                exception. Restrictions do not erase your right to answer or appeal. Private case details and payroll are not public Posts.</p>
+              <p>Banking → Assistance shows reviewed funded benefits. The proposed UBI and fiscal percentages are not automatic
+                entitlements. Even an approved UBI promise needs funding for all promised weeks before it can be accepted.</p>
               <h3>Who can help?</h3>
               <p>Ask the receiver about a pending wire, the company manager about a service purchase
                 or refund, and a bank/exchange operator about account access, settlements, tax evidence
@@ -458,6 +536,20 @@ export function MemberGuide() {
                 operator is separate from member trading. Demonstration records persist after reloads;
                 switching accounts or signing in does not restore J$10,000 or erase debt. No password
                 is needed for these synthetic test accounts.</p>
+            </Chapter>
+            <Chapter index={13}>
+              <p><a href={bankRulesUrl(window.location.hostname)}>Read Rules &amp; Policies in Joe Banking</a>.
+                This public reader includes the complete JUTL V2, JUEP and Operational Regulations review drafts without requiring sign-in.</p>
+              <p>JUTL defines offenses, sanctions and procedural rights. JUEP defines economic policy.
+                Operational Regulations explain how those higher rules are carried out. The public reader includes complete
+                review drafts for all three layers, plus the exact published versions, authority and effective dates when available.</p>
+              <p><strong>V2 remains a draft.</strong> No fine, punitive freeze, UBI, new issuance or
+                capital conversion is activated by this software update. A formally approved and published version needs an effective date
+                before its affected new actions can run. You can submit good-faith reports through Banking → Notices &amp; Agreements.</p>
+              <p>Founding capital, ordinary order holds and punitive asset freezing serve different
+                purposes. A report or automated alert does not establish guilt, and temporary
+                restrictions must have an authorized scope and expiry. The draft explains notice,
+                independent review, privacy, correction and appeal safeguards.</p>
             </Chapter>
             <footer className="guide-footer">
               <p>Ready to continue? Use your own Account Overview and Inbox to check every cash or ownership change.</p>

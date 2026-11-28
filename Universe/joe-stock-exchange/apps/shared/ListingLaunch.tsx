@@ -41,12 +41,15 @@ export function ListingLaunch({
     [error, setError] = useState(""),
     [success, setSuccess] = useState("");
   const [accepted, setAccepted] = useState<Record<string, boolean>>({});
+  const [formation, setFormation] = useState<{ enabled: boolean; ruleId: string | null; termsHash: string | null } | null>(null);
   const path =
     surface === "console" ? "/console/listing-proposals" : "/listings";
+  useEffect(() => { if (formation?.enabled) setCapital("5000.00"); }, [formation?.enabled]);
   const load = async () =>
     setProposals(await centralRequest<Proposal[]>(surface, path));
   useEffect(() => {
     void load().catch((e) => setError((e as Error).message));
+    if (surface === "member") void centralRequest<typeof formation>(surface, "/formation-policy").then(setFormation).catch((e: Error) => setError(e.message));
   }, []);
   async function action(run: () => Promise<unknown>, message: string) {
     setBusy(true);
@@ -93,6 +96,7 @@ export function ListingLaunch({
           member must willingly buy a specific number of shares before the
           seller receives J$.
         </p>
+        {formation?.enabled && <p className="listing-intro">Effective V2 formation: exactly J$5,000 funds J$1,000 locked founding capital and J$4,000 company operating cash. Operating funds belong to the company and may fund authorized work and services.</p>}
         {error && (
           <div className="listing-error" role="alert">
             {error}
@@ -200,6 +204,7 @@ export function ListingLaunch({
               <input
                 inputMode="decimal"
                 value={capital}
+                readOnly={formation?.enabled}
                 onChange={(e) => setCapital(e.target.value)}
                 required
               />
@@ -289,17 +294,18 @@ export function ListingLaunch({
                     />{" "}
                     I agree to convert {money(p.contribution_cents)} into{" "}
                     {p.shares.toLocaleString()} frozen shares.
+                    {formation?.enabled && " The contribution is allocated J$1,000 to locked capital and J$4,000 to company operating funds under the published policy."}
                   </label>
                   <button
                     className="listing-primary"
-                    disabled={busy || !accepted[p.id]}
+                    disabled={busy || !accepted[p.id] || !formation}
                     onClick={() =>
                       void action(
                         () =>
                           centralRequest(
                             surface,
                             `/listing-proposals/${p.id}/launch`,
-                            { method: "POST", body: "{}" },
+                            { method: "POST", body: JSON.stringify({ consent: true, termsHash: formation?.termsHash }) },
                           ),
                         "Company launched. Capital is recorded in Joe Banking and the shares are now frozen.",
                       )

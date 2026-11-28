@@ -15,8 +15,9 @@ import { handleCentralAuth } from "./lib/central-auth";
 import { handleConnected, matchConnected } from "./routes/connected";
 import { recover, releaseJobs } from "./lib/financial-operations";
 
-import { handleCompanyEconomy } from "./routes/company-economy";
+import { handleBankingCompanies, handleCompanyEconomy } from "./routes/company-economy";
 import { syncEconomy } from "./lib/economy-delivery";
+import { handleAcquisitions } from "./routes/acquisitions";
 
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
@@ -41,8 +42,12 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
   if (env.BANKING_MODE === "connected") {
+    const bankingCompanies = await handleBankingCompanies(request, url, env);
+    if (bankingCompanies) return bankingCompanies;
     const auth = await handleCentralAuth(request, url, env);
     if (auth) return auth;
+    const acquisition = await handleAcquisitions(request, url, env);
+    if (acquisition) return acquisition;
     const economy = await handleCompanyEconomy(request, url, env);
     if (economy) return economy;
     const financial = await handleConnected(request, url, env);

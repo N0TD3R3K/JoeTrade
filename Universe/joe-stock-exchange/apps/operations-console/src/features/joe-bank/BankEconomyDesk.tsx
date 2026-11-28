@@ -1,3 +1,4 @@
+import { BankIncomingPayments } from "./BankIncomingPayments";
 import { useEffect, useState, type FormEvent } from "react";
 import type {
   BankingPolicy,
@@ -15,7 +16,9 @@ import {
 import { EconomyDialog } from "../../../../shared/EconomyDialog";
 import { StatHelp } from "../../../../shared/StatHelp";
 import "./bank-economy.css";
+import { BlueprintReadiness } from "./BlueprintReadiness";
 type Status = EconomyStatus & {
+  currency?: {asOf:number;buckets:Record<string,number|null>;totalCents:number|null;classificationState:string;unclassifiedCount:number};
   services: {
     id: string;
     display_name: string;
@@ -62,6 +65,15 @@ export function BankEconomyDesk() {
   };
   useEffect(() => {
     void load();
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      void centralRequest<Status>("console", "/console/economy")
+        .then((next) => { setStatus(next); setError(""); })
+        .catch((e: Error) => setError(e.message));
+    };
+    const timer = window.setInterval(refresh, 5000);
+    window.addEventListener("focus", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, []);
   const perform = async (run: () => Promise<unknown>, message: string) => {
     setBusy(true);
@@ -143,6 +155,7 @@ export function BankEconomyDesk() {
           Refresh reports
         </button>
       </header>
+      <BlueprintReadiness />
       {error && (
         <div className="bank-alert" role="alert">
           {error}
@@ -204,6 +217,7 @@ export function BankEconomyDesk() {
               detail="Durable events waiting for exchange receipt"
             />
           </div>
+          {status.currency && <section className="bank-panel"><h2>Currency circulation</h2><p>All posted monetary cash at {nyTime(status.currency.asOf)}, including temporarily unavailable members. Shares and loan receivables are separate. This live cash view does not replace the reconciled daily market-value snapshot.</p><div className="bank-metrics"><Metric label="Total currency" value={status.currency.totalCents == null ? "Unavailable" : money(status.currency.totalCents)} detail={status.currency.classificationState.replaceAll("_"," ")} />{Object.entries(status.currency.buckets).map(([key,value])=><Metric key={key} label={({P:"All member cash",C:"Company operating cash",R:"Bank reserve",K:"Locked founding capital",X:"Exchange clearing cash",D:"Deposit principal",O:"Other monetary cash"} as Record<string,string>)[key]} value={value==null?"Unavailable":money(value)} />)}</div>{status.currency.unclassifiedCount>0&&<p className="bank-alert">{status.currency.unclassifiedCount} nonzero account classifications need review before the global total is available.</p>}</section>}
           <section className="bank-panel">
             <div className="bank-section-header">
               <div>
@@ -303,13 +317,17 @@ export function BankEconomyDesk() {
               show unavailable values where a shared cutoff was not verified.
             </p>
           </section>
+          <BankIncomingPayments />
           <div className="bank-grid">
             <section className="bank-panel">
               <h2>Interest rate operations</h2>
+              <p className="bank-note" role="status">{status.schedulerHealth?.error ? `Background checks need attention: ${status.schedulerHealth.error}` : status.schedulerHealth?.completed_at ? `Last background check: ${nyTime(status.schedulerHealth.completed_at)}` : "Background checks have not yet reported a completed run."}</p>
               <p>
                 Change 0.005–0.200 percentage points, in 0.005 steps. Two
                 effective operations per New York week. Future operations
-                reserve slots and can be canceled.
+                reserve slots and can be canceled. Canceling a queued change also cancels later changes that depended on it.
+                This page refreshes automatically. Scheduled operations execute
+                on the next background check; the actual time is recorded below.
               </p>
               <button
                 disabled={busy || !status.policy || status.ratePpm === null}
@@ -341,11 +359,10 @@ export function BankEconomyDesk() {
                         {(o.next_rate_ppm / 10000).toFixed(3)}%
                       </strong>
                       <p>
-                        {o.state} ·{" "}
-                        {nyTime(
-                          o.actual_effective_at ?? o.requested_effective_at,
-                        )}
+                        {o.state} · Scheduled: {nyTime(o.requested_effective_at)}
                       </p>
+                      {o.failure_reason && <p role="alert">{o.failure_reason}</p>}
+                      <p>{o.actual_effective_at ? `Applied: ${nyTime(o.actual_effective_at)}` : o.state === "pending" && o.requested_effective_at * 1000 <= Date.now() ? "Due now — waiting for the background scheduler. If this persists, check that local services are running." : "Not applied"}</p>
                       <p>{o.explanation}</p>
                     </div>
                     {o.state === "pending" && (

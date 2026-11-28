@@ -211,6 +211,7 @@ small,
   min-height: 100vh;
 }
 .sidebar {
+  overflow-y: auto;
   width: 235px;
   min-width: 235px;
   background: white;
@@ -231,6 +232,7 @@ small,
   margin: 52px 0 17px 12px;
 }
 .sidebar nav {
+  flex-shrink: 0;
   display: grid;
   gap: 8px;
 }
@@ -268,6 +270,8 @@ small,
   left: -22px;
 }
 .sidebar-bottom {
+  flex-shrink: 0;
+  padding-top: 24px;
   margin-top: auto;
   padding-top: 40px;
 }

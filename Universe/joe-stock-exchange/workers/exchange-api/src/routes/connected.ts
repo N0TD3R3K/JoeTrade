@@ -24,6 +24,7 @@ import { HttpError, json, readJson } from "../lib/http";
 import type { CompanyDetails } from "@joese/contracts";
 import { validatedCompanyDetails } from "./operations";
 import { mapAsset } from "./market";
+import { requireTradingPermission, requireCorporatePermission } from "../lib/restrictions";
 type Row = Record<string, unknown>;
 const uid = () => crypto.randomUUID();
 const number = (v: unknown, max = 1e12) => {
@@ -125,13 +126,16 @@ function holdingCredit(
   );
 }
 async function matchPair(e: Env, asset: string) {
+  const blocked = await bank<Array<{ customerId: string }>>(e, `/economy/trading-restrictions?asset=${encodeURIComponent(asset)}`);
+  const blockedIds = [...new Set(blocked.map((r) => r.customerId))];
+  const filter = blockedIds.length ? ` AND b.user_id NOT IN (SELECT id FROM users WHERE bank_customer_id IN (${blockedIds.map(() => "?").join(",")})) AND s.user_id NOT IN (SELECT id FROM users WHERE bank_customer_id IN (${blockedIds.map(() => "?").join(",")}))` : "";
   return e.DB.prepare(
     `SELECT b.id AS bid,b.user_id AS buyer,b.remaining_quantity AS bq,b.limit_price_cents AS bp,b.reserved_cash_cents AS reserve,
  s.id AS sid,s.user_id AS seller,s.remaining_quantity AS sq,s.limit_price_cents AS sp,a.asset_type FROM orders b JOIN orders s ON s.asset_id=b.asset_id JOIN assets a ON a.id=b.asset_id
  WHERE b.asset_id=? AND a.active=1 AND b.side='buy' AND s.side='sell' AND b.status IN ('open','partially_filled') AND s.status IN ('open','partially_filled') AND b.remaining_quantity>0 AND s.remaining_quantity>0 AND b.limit_price_cents>=s.limit_price_cents AND b.user_id!=s.user_id
- ORDER BY b.limit_price_cents DESC,b.created_at,b.id,s.limit_price_cents,s.created_at,s.id LIMIT 1`,
+ ${filter} ORDER BY b.limit_price_cents DESC,b.created_at,b.id,s.limit_price_cents,s.created_at,s.id LIMIT 1`,
   )
-    .bind(asset)
+    .bind(asset, ...blockedIds, ...blockedIds)
     .first<Row>();
 }
 export async function matchConnected(e: Env, asset: string, maxFills = 2) {
@@ -153,6 +157,8 @@ export async function matchConnected(e: Env, asset: string, maxFills = 2) {
       const buyer = await account(e, String(m.buyer));
       const issuance = m.seller === "usr-joese-issuer";
       const seller = issuance ? null : await account(e, String(m.seller));
+      await requireTradingPermission(e, buyer.bank_customer_id, asset);
+      if (seller) await requireTradingPermission(e, seller.bank_customer_id, asset);
       const qty = Math.round(Math.min(Number(m.bq), Number(m.sq)) * 100) / 100,
         bgross = grossForTrade(Number(m.bp), qty),
         sgross = grossForTrade(Number(m.sp), qty);
@@ -294,6 +300,10 @@ export async function handleConnected(
   e: Env,
 ): Promise<Response | null> {
   if (e.BANKING_MODE !== "connected") return null;
+  if (u.pathname === "/v1/formation-policy" && r.method === "GET") {
+    await requireUser(r, e);
+    return json(await bank(e, "/economy/formation-policy"));
+  }
   if (u.pathname.startsWith("/v1/auth/"))
     throw new HttpError(
       410,
@@ -543,8 +553,9 @@ export async function handleConnected(
   if (launch && r.method === "POST") {
     const user = await requireUser(r, e);
     member(user);
+    const consent = await readJson<Record<string, unknown>>(r);
     return json(
-      await execute(e, user.id, key(r), { route: u.pathname }, async (id) => {
+      await execute(e, user.id, key(r), { route: u.pathname, consent }, async (id) => {
         const p = await e.DB.prepare(
           "SELECT * FROM listing_proposals WHERE id=? AND developer_user_id=? AND status='awaiting_founder'",
         )
@@ -556,13 +567,20 @@ export async function handleConnected(
             "PROPOSAL_UNAVAILABLE",
             "An approved proposal belonging to you is required.",
           );
+        await requireCorporatePermission(e, user.bankCustomerId!);
         const price = Math.max(
             1,
             Math.round(Number(p.contribution_cents) / Number(p.shares)),
           ),
           asset = `asset_${p.id}`;
+        const capitalPolicy = await bank<{ enabled: boolean; ruleId: string | null; termsHash: string | null }>(e, "/economy/formation-policy");
+        if (capitalPolicy.enabled && (consent.consent !== true || consent.termsHash !== capitalPolicy.termsHash))
+          throw new HttpError(409, "FORMATION_CONSENT_REQUIRED", "Read the effective formation allocation and confirm its exact terms before funding.");
         return {
-          bank: {
+          bank: capitalPolicy.enabled ? {
+            action: "formation_v2", customer_id: user.bankCustomerId,
+            input: { companyId: asset, name: p.name, amountCents: p.contribution_cents, ruleId: capitalPolicy.ruleId, termsHash: capitalPolicy.termsHash, consent: true },
+          } : {
             action: "capital",
             customer_id: user.bankCustomerId,
             amount_cents: p.contribution_cents,
@@ -656,6 +674,7 @@ export async function handleConnected(
             "ASSET_NOT_FOUND",
             "Listing is unavailable.",
           );
+        await requireTradingPermission(e, user.bankCustomerId!, String(a.id));
         if (
           quantity > 1000000 ||
           !(a.asset_type === "stock"
@@ -847,6 +866,7 @@ export async function handleConnected(
               "INSUFFICIENT_FROZEN_ASSETS",
               "Not enough unreserved frozen shares.",
             );
+          await requireTradingPermission(e, user.bankCustomerId!, String(h.asset_id));
           return {
             bank: { action: "noop" },
             statements: [
@@ -916,6 +936,10 @@ export async function handleConnected(
               "Delisted shares cannot be purchased.",
             );
           const seller = await account(e, String(o.seller_id));
+          if (accepted) {
+            await requireTradingPermission(e, user.bankCustomerId!, String(o.asset_id));
+            await requireTradingPermission(e, seller.bank_customer_id, String(o.asset_id));
+          }
           const effects: Statement[] = accepted
             ? [
                 s(

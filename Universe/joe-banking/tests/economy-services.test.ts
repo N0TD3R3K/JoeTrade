@@ -14,6 +14,8 @@ import {
 } from "../../shared/economy/runtime";
 import type { Customer } from "../src/env";
 import { bankComponent, recommendation } from "../src/economy/circulation";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
 const start = wallToSeconds("2026-11-16T12:00");
 const rules: BankingPolicy = {
   designVersion: "economy-v2",
@@ -323,6 +325,80 @@ describe("Bank-owned economy services", () => {
     await expect(
       cmd(alice, "payroll.run", { companyId: "TEST", week: "2026-11-16" }),
     ).rejects.toThrow("already");
+  });
+  it("protects pending refunds from later payroll and direct ledger spending, then settles its own commitment once", async () => {
+    await funded();
+    const plan = await company("purchase", 10001), paid = await checkout(plan);
+    await cmd(alice, "company.pool", { companyId: "TEST", poolBps: 5000 });
+    const agreement = await cmd(alice, "employee.invite", { companyId: "TEST", employeeId: "alice", allocationBps: 10000 });
+    await cmd(alice, "employee.accept", { id: agreement.id, termsHash: agreement.termsHash });
+    now = wallToSeconds("2026-11-23T00:05");
+    await cmd(alice, "payroll.run", { companyId: "TEST", week: "2026-11-16" });
+    const pending = await cmd(alice, "payment.refund", { id: paid.id });
+    expect(pending.state).toBe("pending");
+    expect((await companyReport(db.env(), "TEST", alice.id))).toMatchObject({ operatingCents: 5000, committedCents: 10001, spendableCents: 0, commitmentShortfallCents: 5001 });
+    await checkout(plan);
+    expect((await companyReport(db.env(), "TEST", alice.id))).toMatchObject({ operatingCents: 15001, committedCents: 10001, spendableCents: 5000 });
+    now = wallToSeconds("2026-11-30T00:05");
+    await expect(cmd(alice, "payroll.run", { companyId: "TEST", week: "2026-11-23" })).rejects.toMatchObject({ code: "INSUFFICIENT_FUNDS" });
+    await expect(db.batch([
+      db.prepare("INSERT INTO ledger_transactions(id,transaction_type,business_reference,description) VALUES('bypass','test','bypass','Attempt spending reserved cash')"),
+      db.prepare("INSERT INTO ledger_lines(id,transaction_id,account_id,amount_cents) VALUES('bypass-out','bypass','company:TEST:operating',-5001)"),
+      db.prepare("INSERT INTO ledger_lines(id,transaction_id,account_id,amount_cents) VALUES('bypass-in','bypass','demo-alice-transaction',5001)"),
+      db.prepare("UPDATE ledger_transactions SET state='posted' WHERE id='bypass'"),
+    ])).rejects.toThrow("INSUFFICIENT_UNCOMMITTED_FUNDS");
+    expect(balance("company:TEST:operating")).toBe(15001);
+    const result = await cmd(alice, "payment.refund", { id: paid.id });
+    expect(result.state).toBe("posted");
+    expect((await companyReport(db.env(), "TEST", alice.id))).toMatchObject({ operatingCents: 5000, committedCents: 0, spendableCents: 5000 });
+    await cmd(alice, "payment.refund", { id: paid.id });
+    expect(balance("company:TEST:operating")).toBe(5000);
+    expect(db.db.prepare("SELECT state FROM company_cash_commitments").all()).toEqual([{ state: "settled" }]);
+    expect(await reconciliation(db.env())).toEqual({ unbalanced_transactions: 0, projection_mismatches: 0, negative_available_accounts: 0 });
+  });
+  it("preserves a refund obligation when the original recipient is temporarily unavailable", async () => {
+    await funded();
+    const paid = await checkout(await company());
+    db.db.exec("UPDATE bank_customers SET status='frozen' WHERE id='demo-bob'");
+    expect((await cmd(alice, "payment.refund", { id: paid.id })).state).toBe("pending");
+    expect((await companyReport(db.env(), "TEST", alice.id))).toMatchObject({ operatingCents: 10000, committedCents: 10000, spendableCents: 0 });
+    db.db.exec("UPDATE bank_customers SET status='active' WHERE id='demo-bob'");
+    expect((await cmd(alice, "payment.refund", { id: paid.id })).state).toBe("posted");
+    expect(balance("demo-bob-transaction")).toBe(1000000);
+  });
+  it("preserves an unavailable employee's allocation instead of excluding them from payroll", async () => {
+    await funded();
+    await checkout(await company());
+    await cmd(alice, "company.pool", { companyId: "TEST", poolBps: 10000 });
+    const agreement = await cmd(alice, "employee.invite", { companyId: "TEST", employeeId: "bob", allocationBps: 10000 });
+    await cmd(bob, "employee.accept", { id: agreement.id, termsHash: agreement.termsHash });
+    db.db.exec("UPDATE bank_customers SET status='frozen' WHERE id='demo-bob'");
+    now = wallToSeconds("2026-11-23T00:05");
+    await expect(cmd(alice, "payroll.run", { companyId: "TEST", week: "2026-11-16" })).rejects.toMatchObject({ code: "PAYROLL_REVIEW_REQUIRED" });
+    expect(db.db.prepare("SELECT allocation_bps,state FROM company_employee_agreements WHERE id=?").get(agreement.id)).toMatchObject({ allocation_bps: 10000, state: "accepted" });
+    expect(db.db.prepare("SELECT COUNT(*) AS n FROM company_payroll_runs").get()!.n).toBe(0);
+    expect(balance("company:TEST:operating")).toBe(10000);
+  });
+  it("attributes legacy pending refunds without cash movements or rewriting existing ledger history", async () => {
+    db.db.close();
+    db.db = new DatabaseSync(":memory:");
+    const dir = new URL("../database/migrations/", import.meta.url);
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql") && parseInt(f, 10) < 5).sort())
+      db.db.exec(readFileSync(new URL(file, dir), "utf8"));
+    db.db.exec(readFileSync(new URL("../database/seed/local-demo.sql", import.meta.url), "utf8"));
+    db.db.exec("INSERT INTO bank_customers(id,display_name,username,email,role) VALUES('operator','Operator','operator','operator@example.test','operator')");
+    await funded();
+    const paid = await checkout(await company());
+    db.db.prepare("INSERT INTO commerce_operations(id,authorization_id,period_key,kind,original_operation_id,request_hash,state) SELECT id||':refund',authorization_id,period_key,'refund',id,'legacy-refund','pending' FROM commerce_operations WHERE id=?").run(paid.id);
+    const beforeAccounts = db.db.prepare("SELECT * FROM bank_accounts ORDER BY id").all(),
+      beforeJournals = db.db.prepare("SELECT * FROM ledger_transactions ORDER BY id").all();
+    db.db.exec(readFileSync(new URL("0005_company_commitments.sql", dir), "utf8"));
+    expect(db.db.prepare("SELECT * FROM bank_accounts ORDER BY id").all()).toEqual(beforeAccounts);
+    expect(db.db.prepare("SELECT * FROM ledger_transactions ORDER BY id").all()).toEqual(beforeJournals);
+    expect((await companyReport(db.env(), "TEST", alice.id))).toMatchObject({ committedCents: 10000, spendableCents: 0 });
+    await cmd(alice, "payment.refund", { id: paid.id });
+    expect(balance("company:TEST:operating")).toBe(0);
+    expect(db.db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
   });
   it("assesses the owner’s J$32 example and collects only available cash, preserving unpaid tax", async () => {
     await funded();

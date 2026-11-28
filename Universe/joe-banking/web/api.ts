@@ -15,6 +15,7 @@ export interface AuthState {
 export interface Summary {
   posted_cents: number;
   available_cents: number;
+  restricted_cents?: number;
   held_cents: number;
   flexible_deposit_cents: number;
   inbox_count: number;

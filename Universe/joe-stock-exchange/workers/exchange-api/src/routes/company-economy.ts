@@ -11,6 +11,9 @@ import { bank } from "../lib/banking-client";
 import { digest, execute, s } from "../lib/financial-operations";
 import { HttpError, json, readJson } from "../lib/http";
 import { syncEconomy } from "../lib/economy-delivery";
+import { authorizeBankingService } from "../lib/banking-service";
+import { v2MemberActions, v2OperatorActions } from "../../../../../shared/governance/actions";
+import { handleAcquisitions } from "./acquisitions";
 type Row = Record<string, any>;
 const rows = async (e: Env, sql: string, ...p: (string | number | null)[]) =>
   (
@@ -89,6 +92,7 @@ async function eligibility(e: Env, user: SessionUser, id: string) {
 export async function companies(
   e: Env,
   user: SessionUser,
+  includeBank = true,
 ): Promise<CompanyView[]> {
   const assets = await rows(
     e,
@@ -136,6 +140,7 @@ export async function companies(
       bank: null,
     };
     try {
+      if (!includeBank) { result.push(report); continue; }
       report.bank = await bank(
         e,
         `/economy/companies/${encodeURIComponent(a.id)}?actor=${encodeURIComponent(bankActor(user, e))}`,
@@ -149,6 +154,40 @@ export async function companies(
     result.push(report);
   }
   return result;
+}
+/** This route returns market-owned data only; Banking adds its own cash report. */
+export async function handleBankingCompanies(r: Request, u: URL, e: Env): Promise<Response | null> {
+  if (!u.pathname.startsWith("/internal/banking/")) return null;
+  await authorizeBankingService(r, e);
+  const acquisitionRoute = /^\/internal\/banking\/acquisitions(?:\/[A-Za-z0-9_-]+\/(?:consent|settle|cancel))?$/.test(u.pathname);
+  if (!acquisitionRoute && (r.method !== "GET" || !["/internal/banking/companies", "/internal/banking/company-registration"].includes(u.pathname)))
+    throw new HttpError(404, "NOT_FOUND", "Unknown Banking ownership route.");
+  const customerId = text(u.searchParams.get("customerId"), "linked Banking member"),
+    subject = u.searchParams.get("subject"),
+    linked = await row(e, "SELECT * FROM users WHERE bank_customer_id=? AND role='member' AND status='active'", customerId);
+  const localFixture = e.ENVIRONMENT === "local" && e.LOCAL_DEMO === "true" &&
+    ["demo-alice", "demo-bob"].includes(customerId) && linked?.id === customerId && !linked?.joe_auth_user_id && !subject;
+  if (!linked || (!localFixture && (!subject || linked.joe_auth_user_id !== subject)))
+    throw new HttpError(403, "IDENTITY_LINK_REQUIRED", "A matching JoeAuth and Banking identity link is required.");
+  const user: SessionUser = {
+    id: linked.id, bankCustomerId: customerId, email: linked.email, username: linked.username,
+    role: "member", status: linked.status, disposableBalanceCents: 0, borrowedPrincipalCents: 0,
+    financialStatus: "normal", financialStatusVersion: 0,
+    preferences: { growthColor: "#38d39f", fallColor: "#ff6577", compactNumbers: false },
+  };
+  if (acquisitionRoute) {
+    const target = new URL(u); target.pathname = target.pathname.replace("/internal/banking", "/v1");
+    return handleAcquisitions(r, target, e, user);
+  }
+  if (u.pathname === "/internal/banking/companies") return json(await companies(e, user, false));
+  const access = await eligibility(e, user, text(u.searchParams.get("companyId"), "company"));
+  if (!access.manager || access.asset.developer_user_id !== user.id)
+    throw new HttpError(403, "MANAGER_REQUIRED", "Only the registered founder can initialize company banking.");
+  const launch = await row(e,
+    "SELECT f.id FROM financial_operations f JOIN listing_proposals p ON p.launched_asset_id=? WHERE f.state='complete' AND json_extract(f.bank_json,'$.action')='capital' AND json_extract(f.response_json,'$.id')=p.launched_asset_id",
+    access.asset.id);
+  return json({ assetId: access.asset.id, ownerId: customerId, name: access.asset.name,
+    ...(launch ? { capitalLedgerId: launch.id } : {}) });
 }
 /** Publishing choices expose no company reports or bank data to market investors. */
 async function publishingCompanies(e: Env, user: SessionUser) {
@@ -304,6 +343,7 @@ async function postCommand(
   return result;
 }
 const memberActions = new Set([
+  ...v2MemberActions,
   "checkout.accept",
   "subscription.cancel",
   "subscription.retry",
@@ -320,6 +360,7 @@ const memberActions = new Set([
   "payment.refund",
 ]);
 const operatorActions = new Set([
+  ...v2OperatorActions,
   "policy.draft",
   "policy.approve",
   "reserve.initialize",
@@ -360,6 +401,8 @@ export async function handleCompanyEconomy(
   if (!isConsole && user.role !== "member")
     throw new HttpError(403, "MEMBER_REQUIRED", "Use a member account.");
   if (r.method === "GET") {
+    if (u.pathname === "/v1/console/economy/bank-incoming") return json(await bank(e, `/economy/bank-incoming?actor=${encodeURIComponent(bankActor(user,e))}`));
+    if (u.pathname === "/v1/console/economy/v2") return json(await bank(e, `/economy/v2?actor=${encodeURIComponent(bankActor(user, e))}`));
     if (u.pathname === "/v1/console/economy/cost-lots")
       return json(
         await rows(
@@ -396,10 +439,10 @@ export async function handleCompanyEconomy(
       );
   }
   if (r.method === "POST") {
-    if (Number(r.headers.get("content-length")) > 24000)
+    if (Number(r.headers.get("content-length")) > 196608)
       throw new HttpError(413, "BODY_TOO_LARGE", "The operation is too large.");
     const raw = await r.text();
-    if (new TextEncoder().encode(raw).length > 24000)
+    if (new TextEncoder().encode(raw).length > 196608)
       throw new HttpError(413, "BODY_TOO_LARGE", "The operation is too large.");
     if (!r.headers.get("content-type")?.includes("application/json"))
       throw new HttpError(415, "JSON_REQUIRED", "Use JSON for this operation.");

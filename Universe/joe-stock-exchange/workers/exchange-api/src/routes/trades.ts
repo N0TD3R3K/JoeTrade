@@ -366,9 +366,10 @@ export async function handleTrades(request: Request, url: URL, env: Env): Promis
     memberOnly(user.role);
     const rows = await env.DB.prepare(
       `SELECT o.id, a.ticker, o.side, o.quantity, o.remaining_quantity, o.limit_price_cents,
-              o.reserved_cash_cents, o.status, o.created_at, o.updated_at
+              o.reserved_cash_cents, o.status, o.created_at, o.updated_at,
+              (SELECT COALESCE(SUM(t.quantity),0) FROM trades t WHERE t.buy_order_id=o.id OR t.sell_order_id=o.id) AS filled_quantity
          FROM orders o JOIN assets a ON a.id = o.asset_id
-        WHERE o.user_id = ? ORDER BY o.created_at DESC LIMIT 200`,
+        WHERE o.user_id = ? ORDER BY o.created_at DESC,o.rowid DESC LIMIT 200`,
     ).bind(user.id).all<Record<string, unknown>>();
     return json(rows.results);
   }

@@ -1,0 +1,1227 @@
+[
+  {
+    "article": "2.01",
+    "title": "Market Manipulation Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 129600
+          }
+        ],
+        "description": "J$500 fine collected and 36 hours of asset freezing."
+      },
+      {
+        "severity": "II",
+        "fineCents": 100000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$1,000 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 250000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$2,500 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$5,000 fine collected and 15 days of asset freezing."
+      }
+    ]
+  },
+  {
+    "article": "2.02",
+    "title": "Wash Trading Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 25000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 259200
+          }
+        ],
+        "description": "J$250 fine collected and 3 days of trading suspension."
+      },
+      {
+        "severity": "II",
+        "fineCents": 75000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$750 fine collected and 7 days of trading suspension."
+      },
+      {
+        "severity": "III",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 864000
+          }
+        ],
+        "description": "J$1,500 fine collected and 10 days of trading suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$3,000 fine collected and 14 days of trading suspension."
+      }
+    ]
+  },
+  {
+    "article": "2.03",
+    "title": "False Order Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 10000,
+        "restrictions": [],
+        "description": "J$100 fine collected."
+      },
+      {
+        "severity": "II",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 259200
+          }
+        ],
+        "description": "J$500 fine collected and 3 days of trading suspension."
+      },
+      {
+        "severity": "III",
+        "fineCents": 100000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$1,000 fine collected and 7 days of trading suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 200000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$2,000 fine collected and 14 days of trading suspension."
+      }
+    ]
+  },
+  {
+    "article": "2.04",
+    "title": "Insider Trading Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 129600
+          }
+        ],
+        "description": "J$500 fine collected and 36 hours of asset freezing."
+      },
+      {
+        "severity": "II",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$1,500 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$3,000 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$5,000 fine collected and 15 days of asset freezing."
+      }
+    ]
+  },
+  {
+    "article": "2.05",
+    "title": "False Market Information Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 10000,
+        "restrictions": [],
+        "description": "J$100 fine collected and mandatory correction."
+      },
+      {
+        "severity": "II",
+        "fineCents": 50000,
+        "restrictions": [],
+        "description": "J$500 fine collected and mandatory correction."
+      },
+      {
+        "severity": "III",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$1,500 fine collected and 7 days of trading suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$3,000 fine collected and 14 days of trading suspension."
+      }
+    ]
+  },
+  {
+    "article": "3.01",
+    "title": "Corporate Fund Misappropriation Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 129600
+          }
+        ],
+        "description": "J$500 fine collected and 36 hours of asset freezing."
+      },
+      {
+        "severity": "II",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$1,500 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$3,000 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$5,000 fine collected, 15 days of asset freezing, and review of company management authority."
+      }
+    ]
+  },
+  {
+    "article": "3.02",
+    "title": "Payroll Fraud Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 25000,
+        "restrictions": [],
+        "description": "J$250 fine collected."
+      },
+      {
+        "severity": "II",
+        "fineCents": 75000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 129600
+          }
+        ],
+        "description": "J$750 fine collected and 36 hours of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 200000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$2,000 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 400000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$4,000 fine collected, 15 days of asset freezing, and review of payroll authority."
+      }
+    ]
+  },
+  {
+    "article": "3.03",
+    "title": "B2B Transaction Fraud Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 25000,
+        "restrictions": [],
+        "description": "J$250 fine collected and correction of transaction records."
+      },
+      {
+        "severity": "II",
+        "fineCents": 100000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 259200
+          }
+        ],
+        "description": "J$1,000 fine collected and 3 days of corporate suspension."
+      },
+      {
+        "severity": "III",
+        "fineCents": 250000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$2,500 fine collected and 14 days of corporate suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 400000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 2592000
+          }
+        ],
+        "description": "J$4,000 fine collected and 30 days of corporate suspension."
+      }
+    ]
+  },
+  {
+    "article": "3.04",
+    "title": "Unauthorized Frozen Capital Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 259200
+          }
+        ],
+        "description": "J$500 fine collected and 3 days of corporate suspension."
+      },
+      {
+        "severity": "II",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$1,500 fine collected and 7 days of corporate suspension."
+      },
+      {
+        "severity": "III",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$3,000 fine collected and 14 days of corporate suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 2592000
+          }
+        ],
+        "description": "J$5,000 fine collected and 30 days of corporate suspension."
+      }
+    ]
+  },
+  {
+    "article": "3.05",
+    "title": "Company Acquisition Fraud Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 129600
+          }
+        ],
+        "description": "J$500 fine collected and 36 hours of asset freezing."
+      },
+      {
+        "severity": "II",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$1,500 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$3,000 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$5,000 fine collected and 15 days of asset freezing."
+      }
+    ]
+  },
+  {
+    "article": "3.06",
+    "title": "Commercial Contract Violation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 10000,
+        "restrictions": [],
+        "description": "J$100 fine collected."
+      },
+      {
+        "severity": "II",
+        "fineCents": 50000,
+        "restrictions": [],
+        "description": "J$500 fine collected."
+      },
+      {
+        "severity": "III",
+        "fineCents": 100000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$1,000 fine collected and 7 days of corporate suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 200000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$2,000 fine collected and 14 days of corporate suspension."
+      }
+    ]
+  },
+  {
+    "article": "3.07",
+    "title": "Anti-Competitive Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 259200
+          }
+        ],
+        "description": "J$500 fine collected and 3 days of corporate suspension."
+      },
+      {
+        "severity": "II",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$1,500 fine collected and 7 days of corporate suspension."
+      },
+      {
+        "severity": "III",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$3,000 fine collected and 14 days of corporate suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "corporate_suspension",
+            "durationSeconds": 2592000
+          }
+        ],
+        "description": "J$5,000 fine collected and 30 days of corporate suspension."
+      }
+    ]
+  },
+  {
+    "article": "4.01",
+    "title": "Unauthorized Currency Creation Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 100000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$1,000 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "II",
+        "fineCents": 250000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$2,500 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$5,000 fine collected and 15 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 1000000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 2592000
+          }
+        ],
+        "description": "J$10,000 fine collected and 30 days of asset freezing."
+      }
+    ]
+  },
+  {
+    "article": "4.02",
+    "title": "Financial System Exploitation Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 25000,
+        "restrictions": [],
+        "description": "J$250 fine collected."
+      },
+      {
+        "severity": "II",
+        "fineCents": 100000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$1,000 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 250000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$2,500 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$5,000 fine collected and 15 days of asset freezing."
+      }
+    ]
+  },
+  {
+    "article": "4.03",
+    "title": "Multiple Account Financial Abuse Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 129600
+          }
+        ],
+        "description": "J$500 fine collected and 36 hours of asset freezing."
+      },
+      {
+        "severity": "II",
+        "fineCents": 100000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$1,000 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 250000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$2,500 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$5,000 fine collected and 15 days of asset freezing."
+      }
+    ]
+  },
+  {
+    "article": "4.04",
+    "title": "Loan Fraud Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 25000,
+        "restrictions": [
+          {
+            "type": "borrowing_suspension",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$250 fine collected and 7 days of borrowing suspension."
+      },
+      {
+        "severity": "II",
+        "fineCents": 75000,
+        "restrictions": [
+          {
+            "type": "borrowing_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$750 fine collected and 14 days of borrowing suspension."
+      },
+      {
+        "severity": "III",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "borrowing_suspension",
+            "durationSeconds": 2592000
+          }
+        ],
+        "description": "J$1,500 fine collected and 30 days of borrowing suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "borrowing_suspension",
+            "durationSeconds": 5184000
+          }
+        ],
+        "description": "J$3,000 fine collected and 60 days of borrowing suspension."
+      }
+    ]
+  },
+  {
+    "article": "4.05",
+    "title": "Unauthorized Financial Transfer Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$500 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "II",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$1,500 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 950400
+          }
+        ],
+        "description": "J$3,000 fine collected and 11 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$5,000 fine collected and 15 days of asset freezing."
+      }
+    ]
+  },
+  {
+    "article": "4.06",
+    "title": "Unauthorized External Currency Exchange Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$500 fine collected and 7 days of trading suspension."
+      },
+      {
+        "severity": "II",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$1,500 fine collected and 14 days of trading suspension."
+      },
+      {
+        "severity": "III",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 1814400
+          }
+        ],
+        "description": "J$3,000 fine collected and 21 days of trading suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "trading_suspension",
+            "durationSeconds": 2592000
+          }
+        ],
+        "description": "J$5,000 fine collected and 30 days of trading suspension."
+      }
+    ]
+  },
+  {
+    "article": "5.01",
+    "title": "Tax Evasion Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 10000,
+        "restrictions": [],
+        "description": "J$100 fine collected."
+      },
+      {
+        "severity": "II",
+        "fineCents": 50000,
+        "restrictions": [],
+        "description": "J$500 fine collected."
+      },
+      {
+        "severity": "III",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$1,500 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$3,000 fine collected and 7 days of asset freezing."
+      }
+    ]
+  },
+  {
+    "article": "5.02",
+    "title": "Financial Assistance Fraud Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 10000,
+        "restrictions": [],
+        "description": "J$100 fine collected."
+      },
+      {
+        "severity": "II",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "assistance_restrictions",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$500 fine collected and 7 days of assistance restrictions."
+      },
+      {
+        "severity": "III",
+        "fineCents": 100000,
+        "restrictions": [
+          {
+            "type": "assistance_restrictions",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$1,000 fine collected and 14 days of assistance restrictions."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 200000,
+        "restrictions": [
+          {
+            "type": "assistance_restrictions",
+            "durationSeconds": 2592000
+          }
+        ],
+        "description": "J$2,000 fine collected and 30 days of assistance restrictions."
+      }
+    ]
+  },
+  {
+    "article": "5.03",
+    "title": "Unlawful Financial Concealment Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 25000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 129600
+          }
+        ],
+        "description": "J$250 fine collected and 36 hours of asset freezing."
+      },
+      {
+        "severity": "II",
+        "fineCents": 100000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$1,000 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 250000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$2,500 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 400000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$4,000 fine collected and 15 days of asset freezing."
+      }
+    ]
+  },
+  {
+    "article": "6.01",
+    "title": "Bribery and Corruption Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$500 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "II",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$1,500 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 950400
+          }
+        ],
+        "description": "J$3,000 fine collected and 11 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$5,000 fine collected, 15 days of asset freezing, and review of management or administrative authority."
+      }
+    ]
+  },
+  {
+    "article": "6.02",
+    "title": "Government Procurement Fraud Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "procurement_suspension",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$500 fine collected and 7 days of procurement suspension."
+      },
+      {
+        "severity": "II",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "procurement_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$1,500 fine collected and 14 days of procurement suspension."
+      },
+      {
+        "severity": "III",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "procurement_suspension",
+            "durationSeconds": 2592000
+          }
+        ],
+        "description": "J$3,000 fine collected and 30 days of procurement suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "procurement_suspension",
+            "durationSeconds": 5184000
+          }
+        ],
+        "description": "J$5,000 fine collected and 60 days of procurement suspension."
+      }
+    ]
+  },
+  {
+    "article": "6.03",
+    "title": "Administrative Authority Abuse Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 100000,
+        "restrictions": [
+          {
+            "type": "administrative_suspension",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$1,000 fine collected and 7 days of administrative suspension."
+      },
+      {
+        "severity": "II",
+        "fineCents": 250000,
+        "restrictions": [
+          {
+            "type": "administrative_suspension",
+            "durationSeconds": 1209600
+          }
+        ],
+        "description": "J$2,500 fine collected and 14 days of administrative suspension."
+      },
+      {
+        "severity": "III",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "administrative_suspension",
+            "durationSeconds": 2592000
+          }
+        ],
+        "description": "J$5,000 fine collected and 30 days of administrative suspension."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 1000000,
+        "restrictions": [
+          {
+            "type": "permanent_authority_revocation",
+            "durationSeconds": null
+          }
+        ],
+        "description": "J$10,000 fine collected and permanent administrative authority revocation."
+      }
+    ]
+  },
+  {
+    "article": "6.04",
+    "title": "Financial Record Tampering Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 50000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 129600
+          }
+        ],
+        "description": "J$500 fine collected and 36 hours of asset freezing."
+      },
+      {
+        "severity": "II",
+        "fineCents": 150000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 345600
+          }
+        ],
+        "description": "J$1,500 fine collected and 4 days of asset freezing."
+      },
+      {
+        "severity": "III",
+        "fineCents": 300000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 604800
+          }
+        ],
+        "description": "J$3,000 fine collected and 7 days of asset freezing."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 500000,
+        "restrictions": [
+          {
+            "type": "asset_freezing",
+            "durationSeconds": 1296000
+          }
+        ],
+        "description": "J$5,000 fine collected, 15 days of asset freezing, and review of administrative or management authority."
+      }
+    ]
+  },
+  {
+    "article": "6.05",
+    "title": "Malicious Reporting Operation",
+    "levels": [
+      {
+        "severity": "I",
+        "fineCents": 10000,
+        "restrictions": [],
+        "description": "J$100 fine collected."
+      },
+      {
+        "severity": "II",
+        "fineCents": 50000,
+        "restrictions": [],
+        "description": "J$500 fine collected."
+      },
+      {
+        "severity": "III",
+        "fineCents": 150000,
+        "restrictions": [],
+        "description": "J$1,500 fine collected."
+      },
+      {
+        "severity": "IV",
+        "fineCents": 150000,
+        "restrictions": [],
+        "description": "J$1,500 fine collected."
+      }
+    ]
+  }
+]

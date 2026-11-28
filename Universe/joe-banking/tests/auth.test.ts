@@ -7,6 +7,7 @@ import {
   lifecycleWebhook,
   requireSession,
   startLogin,
+  safeReturnPath,
   validateClaims,
 } from "../src/auth";
 import type { Env } from "../src/env";
@@ -118,13 +119,13 @@ describe("JoeAuth integration", () => {
     ).rejects.toMatchObject({ code: "LOGIN_EXPIRED" });
   });
 
-  it("completes a linked JoeAuth callback without creating a customer or opening balance", async () => {
+  it("returns to the exact company payment page after a linked JoeAuth callback without creating money or authorizing a payment", async () => {
     const { issue, publicJwk } = await identity();
     d1.db.exec(
       "UPDATE bank_customers SET joe_auth_user_id = 'auth-alice' WHERE id = 'demo-alice'",
     );
     const login = await startLogin(
-      new Request(`${env.APP_ORIGIN}/v1/auth/login`),
+      new Request(`${env.APP_ORIGIN}/v1/auth/login?returnTo=/pay/0123456789abcdef0123456789abcdef`),
       env,
     );
     const target = new URL(login.headers.get("location")!);
@@ -166,6 +167,8 @@ describe("JoeAuth integration", () => {
     );
     const completed = await completeLogin(callback, env);
     expect(completed.status).toBe(302);
+    expect(completed.headers.get("location")).toBe(`${env.APP_ORIGIN}/pay/0123456789abcdef0123456789abcdef`);
+    expect(d1.db.prepare("SELECT COUNT(*) AS n FROM direct_payments").get()).toMatchObject({ n: 0 });
     const sessionCookie = completed.headers
       .getSetCookie()
       .find((value) => value.startsWith("joebank_session="))!
@@ -187,6 +190,12 @@ describe("JoeAuth integration", () => {
     expect(
       d1.db.prepare("SELECT COUNT(*) AS count FROM ledger_transactions").get(),
     ).toMatchObject({ count: 2 });
+  });
+
+  it("rejects external redirects, protocol-relative URLs, queries and malformed payment return paths", () => {
+    expect(safeReturnPath("/pay/0123456789abcdef0123456789abcdef")).toBe("/pay/0123456789abcdef0123456789abcdef");
+    expect(safeReturnPath("/transactions")).toBe("/transactions");
+    for (const bad of ["https://untrusted.test", "//untrusted.test", "/\\untrusted.test", "/pay/short", "/pay/0123456789abcdef0123456789abcdef?autoPay=true", "/v1/auth/logout", null]) expect(safeReturnPath(bad)).toBe("/");
   });
 
   it("rechecks live identity before a sensitive operation and rejects suspension", async () => {

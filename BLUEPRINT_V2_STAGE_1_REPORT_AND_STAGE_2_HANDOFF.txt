@@ -1,0 +1,267 @@
+JOETRADE BLUEPRINT V2
+STAGE 1 COMPLETION REPORT AND STAGE 2 HANDOFF
+Completed November 28, 2026 (America/New_York).
+
+STATUS
+Stage 1 of the new TWO-STAGE Blueprint V2 plan is complete for local review.
+Stage 2 has NOT started. Wait for the owner's review and instruction to continue.
+This is distinct from the older three-stage delivery and its existing reports.
+
+PRIMARY REFERENCES
+1. Latest owner decision: move My Company to Joe Banking; finish Stage 1 and stop.
+2. JoeTrade_Design_Blueprint_V2.txt, including its approval/pending/draft labels.
+3. BLUEPRINT_V2_TWO_STAGE_PLAN.md.
+4. Universe/joe-banking/docs/blueprint-v2-workspace.md: implemented interfaces,
+   identity/configuration, accounting contracts, Stage 2 page/workflow design.
+5. Dev_Note.txt and the accepted corrections, integrated_money_circulation.txt,
+   and older delivery reports as dated background. Do not revive superseded UI.
+
+A direction selected in the blueprint is not an effective published policy.
+Do not interpret a draft document or this handoff as authorization to activate
+new payments, laws, sanctions, issuance or a legacy-capital conversion.
+
+1. MY COMPANY HAS MOVED
+
+New home: Joe Banking /company.
+Existing company reports, shareholder table, services/plans, customer receipts,
+full refunds, employee invitations/agreements, employee revenue pool and funded
+closed-week payroll now run through the native Banking session and CSRF checks.
+The member does not need a separate browser JoeSE session for this workspace.
+
+JoeSE's sidebar now has Account Overview, Stock Listings, News, Posts and
+Discussion. The old /company URL explains the move and links to Banking.
+Account Overview also has a direct company link. Posts remain in JoeSE, with
+their separate developer/ordinary-stock/frozen-share publishing eligibility.
+Discussion posting remains unavailable. Listing formation and private share
+offers remain exchange operations under their existing terms.
+
+Only founders and positive settled frozen shareholders receive company reports.
+Ordinary market investments do not qualify. Shareholders receive aggregate
+reports; managers receive the existing service/customer/employee controls.
+Switching Alice/Bob clears the prior member's views, keeps /company, updates the
+testing URL, and survives reload without switching back to the old URL's member.
+Banking destinations now have shareable paths and browser history support.
+
+2. PROTECTED OWNERSHIP CONNECTION
+
+Banking GET /v1/economy/companies obtains market-owned ownership/report data from
+the narrow exchange GET /internal/banking/companies endpoint. It then adds its
+own authoritative cash report. The reverse bridge never calls Banking again,
+so it does not create a recursive report dependency.
+
+The active native Banking session supplies the customer and JoeAuth subject;
+the browser cannot choose another actor in query parameters or the POST body.
+Production requires a configured Banking app identity and matching linked
+JoeAuth subject. The exchange verifies an EdDSA JoeAuth app token, issuer,
+audience, client/app/subject, signature, required claims and expiry.
+Origin-bearing browser impersonation is rejected.
+
+Loopback service authentication reuses the existing local-only private service
+secret. Null subjects are allowed only for the existing Alice/Bob local fixtures
+with explicit local/demo flags. Production cannot use that shortcut.
+
+Native POST /v1/economy/companies/register verifies the registered founder and
+launch evidence server to server. It preserves the prior zero-cash registration
+and proven capital attribution behavior, with origin, CSRF and replay checks.
+
+Production service registration/configuration remains external work:
+- Banking: JOESE_API_URL, JOEAUTH_SERVICE_CLIENT_ID/SECRET.
+- Exchange: BANKING_CLIENT_ID and BANKING_APP_ID.
+- See the workspace document for exact service boundaries. No secrets were
+  changed or printed, and no live JoeAuth permissions were provisioned.
+
+3. COMPANY MONEY PROTECTION
+
+Migration 0005_company_commitments.sql adds company_cash_commitments and
+company_spending_balances. Its first active source is an approved full refund.
+Old pending full refunds are attributed once without moving any money.
+
+The company report now separates:
+- Posted operating cash C.
+- Outstanding committed cash.
+- Available company spending after holds and commitments, never below zero.
+- Commitment shortfall, if obligations exceed unheld cash.
+- Structurally locked founding capital K and market-valued shares.
+
+A pending refund protects incoming cash against new discretionary revenue
+payroll. A database posting guard enforces this even if application calculations
+are stale or a debit bypasses the payroll form. Commitments are not extra cash
+and are not also fund_holds.
+
+Paying a refund closes its own commitment and posts the receipt-linked payment
+in the same atomic Banking operation. It does not block itself, debit twice or
+delete the audit record. A retry after success cannot pay again. A legitimately
+owed payment can settle its own recorded reservation while other obligations
+are underfunded; this does not authorize an overdraft or unrelated spending.
+
+An unavailable original recipient leaves the refund pending and its commitment
+intact for review. It does not redirect to another recipient. An unavailable
+employee blocks the existing payroll allocation with a review reason instead
+of excluding them or reallocating their share.
+
+NOT YET IMPLEMENTED: fixed-wage payable records, capital-payroll contracts,
+partial/manual payment exceptions, general debt-priority resolution, invoice
+commitments and approval workflows. The schema anticipates other commitment
+categories, but no public command creates those future budgets yet.
+
+4. RULES READER AND V2 CALCULATIONS
+
+Banking /rules is public and independent of sign-in. It presents the complete
+English JUTL V2 appendix, seven chapters, all 44 numbered articles (including
+26 offenses), the procedures and reference notes. Chapter/article links and a
+searchable offense index work. JUEP and Operational Regulations are clearly
+labeled DESIGN SUMMARIES; complete approved texts still need to be written.
+
+The shared legal text exactly matches the blueprint appendix. A structured
+catalog retains 26 offenses with four severities each, unchanged fines and the
+already converted punitive-freezing durations. Other suspension durations are
+unchanged. Do NOT halve the stored V2 durations again.
+
+The shared registry is an in-code DRAFT foundation, not a durable approval or
+enforcement service. It defines version/layer/approval/publication/effective-time
+metadata and an effective-rule predicate. No V2 rule satisfies it currently.
+Public GET /v1/rules exposes draft/readiness metadata and sanction references.
+Console Joe Bank shows the draft status and links to the reader/company home.
+
+The company page also has a labeled design preview:
+- Standard J$5,000 -> K J$1,000 + C J$4,000.
+- Whole-company consideration K + 0.5C; half cents round up once in the preview.
+These are validated calculations only. They cannot fund a company, sell it,
+release old K, deduct liabilities, introduce a fee or transfer ownership.
+Final settlement must publish its approved rounding and exact consent terms.
+
+The reader is currently served by Banking. A standalone rules hostname/site,
+durable versions, approvals and formal effective publication remain Stage 2.
+No host was registered, DNS modified or draft made effective.
+
+5. DOCUMENTATION
+
+Created BLUEPRINT_V2_TWO_STAGE_PLAN.md and the workspace/contracts document.
+Updated the repository development entry points and Banking README.
+Updated the member guide to FOURTEEN chapters, preserving existing anchors:
+company location, cash commitments, preview-only V2 mechanisms, and the new
+rules/policies chapter. Historical reports and the owner's source TXT files
+were not rewritten.
+
+6. VALIDATION
+
+Automated checks passed:
+- Banking: 81 tests across seven files.
+- Exchange: 50 tests across four files.
+- Total: 131 tests, including native Banking company access, ordinary-investor
+  exclusion, service impersonation, production signed app-token restrictions,
+  refund reservations, direct-ledger bypass prevention, receipt replay,
+  unavailable recipients/employees and legacy-refund migration preservation.
+- Banking and all exchange workspace TypeScript checks.
+- All three frontend builds.
+- Banking, exchange API and market-engine Worker deployment dry runs.
+- Banking's production configuration was also checked in a dry run.
+- Final Banking type check/build after the account-switch/UI polish.
+- git diff --check.
+
+An initial build could not write Wrangler's default log outside the workspace;
+the dry runs were repeated successfully with logs inside .wrangler/local.
+The local migration tool needed local-port permission, then applied ONLY
+0005_company_commitments.sql successfully. No remote migration was run.
+
+Browser checks completed:
+- Alice and Bob at Banking /company; both see DRK/TST only.
+- Alice manages TST and reads DRK; Bob manages DRK and reads TST.
+- Ordinary investments do not appear as company choices.
+- Existing management forms remain available for the appropriate manager.
+- Preview disclosure and statistic tooltips; Escape dismisses tooltip.
+- Desktop 1440px and phone 390px layouts; company and rules pages have no
+  page-wide horizontal overflow at the checked phone width.
+- Public rules reader, seven chapters, 44 article anchors, working search,
+  matching-offense links, and no missing internal anchor targets.
+- JoeSE's five-item menu and old-company moved-page link.
+- Console Joe Bank V2 status plus unchanged initialized reserve/rate settings.
+- Alice/Bob selection survives reload after the final fix.
+- Final read-only HTTP checks returned 200 for all three sites, company/rules/
+  guide pages, public rule metadata and both API health endpoints.
+
+No financial test payment, order, refund, grant or rate change was submitted to
+the working dataset. Accounting and mutable workflow tests used isolated stores.
+
+7. DATA PRESERVATION
+
+Backups before the local migration:
+.wrangler/backups/blueprint-v2-stage1-20261128T165052Z/bank.sqlite
+.wrangler/backups/blueprint-v2-stage1-20261128T165052Z/exchange.sqlite
+baseline.json alongside them contains financial-table fingerprints.
+
+Final preservation checks confirmed unchanged working balances, all posted
+journals/lines, fund holds, wires, capital attribution, assets, holdings, orders,
+approved policy and rate/reserve configuration. All existing financial-operation
+rows were preserved. Foreign keys, SQLite integrity, balanced journals and cash
+projections are clean. There were no old pending refunds to backfill locally.
+
+Normal preview startup resumed the existing income-delivery checkpoint job:
+Banking runtime revision advanced 59 -> 60 and one complete income_batch
+operation was recorded. This metadata operation created no cash journal and
+changed no member balance or holding. Browser demo sessions were refreshed.
+Proof: .wrangler/local/blueprint-v2-preservation.json.
+
+The working reserve remains J$100,000 and the weekly Joe Rate remains 1.000%.
+New grants, lending products/budget and redistribution budget remain disabled.
+No balances were reset, no grant reissued and no frozen capital released.
+
+8. STAGE 2 STARTING POINT AND REMAINING WORK
+
+Wait for the owner to review Stage 1. Then follow the plan and contracts document:
+
+A. Durable rule versions, scoped permissions, approvals, complete JUEP/Operations,
+   publication, effective dates, transition notices and privacy/retention policy.
+B. Actual V2 formation settlement and recoverable once-only share issuance.
+   Legacy K conversion requires separately evidenced rights and approved terms.
+C. Both payroll sources, fixed wages, earned entitlements, evidence/approvals,
+   all commitment categories and bounded historical due-period catch-up.
+D. Company B2B contracts, invoices, milestone/subscription consent, original-payer
+   refunds and related-party review.
+E. Acquisition quotes, liability disclosure, ownership consent, consideration to
+   actual sellers, role/ownership synchronization and interrupted-settlement
+   recovery. Establish whether the formula is mandatory or a reference; it can
+   value a company below C. Decide control/minority rules before settlement.
+F. Member report/case/response/appeal pages; Console triage, evidence, independent
+   review, decisions, all 26 offense schedules, exact restriction expiry and
+   legitimate-payment exceptions. No automatic guilt from an alert.
+G. Separate fine Tax Bill items, appeal stays, partial collection, restitution,
+   hardship payment arrangements and attributed corrections/refunds.
+H. Common-cutoff all-status money reporting, clearing ownership attribution and
+   reviewed return flows, funded fiscal budgets, procurement and hardship.
+I. Member order history/cancellation; the canceled-submission demand bug; missed
+   historical payroll/tax periods; long-run pricing and money-circulation replay.
+J. Full responsive polish, guide updates, isolated T01-T24 acceptance and failure
+   recovery, migration/rollback review, then all three sites for final testing.
+
+Keep proposal switches disabled unless their own policies are approved:
+40/30/20/10, J$50 UBI/four-week prefunding, candidate J$25 issuance ceiling,
+liability-adjusted acquisition valuation, nonstandard/legacy capital ratios,
+new loan/penalty terms and savings interest. Do not create a separate JCF wallet.
+Do not invent independent reviewers, cap values or consent rules to bypass a
+missing decision. Block only the affected new operation.
+
+9. LOCAL REVIEW LINKS AND RESTART
+
+My Company / Alice: http://127.0.0.1:4180/company?member=alice
+My Company / Bob:   http://127.0.0.1:4180/company?member=bob
+Public rules:      http://127.0.0.1:4180/rules
+JoeSE:             http://127.0.0.1:4173/account
+Member guide:      http://127.0.0.1:4173/guide
+Console:           http://127.0.0.1:4174/ (choose Joe Bank)
+
+Three local websites/background services are left running. Banking's account
+menu switches Alice/Bob; the Console operator is separate. Both test members
+share the persistent local ledger with JoeSE. Reviewing a preview does not
+restore balances. The economy snapshot remains visibly dated to its capture;
+do not describe the older November 26 snapshot as today's live total.
+
+From the JoeTrade root:
+  npm run dev:all
+  npm run stop:local
+For a fresh local database, apply Banking migrations (including 0005) first.
+Do not reseed the owner's working database. Existing root scripts/logs remain
+under scripts/ and .wrangler/local/.
+
+No commit, push, public deployment, DNS change or production data migration was
+performed. Stage 1 is ready for owner review. Do not begin Stage 2 automatically.

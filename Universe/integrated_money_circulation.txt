@@ -1,0 +1,842 @@
+JOETRADE — INTEGRATED MONEY CIRCULATION AND DESIGN REVIEW
+Prepared November 26, 2026, America/New_York.
+Scope: the fictional Joe Universe economy. J$ has no external redemption value.
+
+STATUS AND HOW TO READ THIS FILE
+This file integrates the owner notes, staged plans, completion reports, current
+member guide, banking/exchange documents, loan proposal and relevant code.
+It explains current behavior first, then identifies gaps and proposes changes.
+It does not approve the loan proposal, change financial policy or alter code.
+
+"Current" means the connected Joe Banking/JoeSE implementation and the latest
+owner-requested local setup. "Proposed" means a design requiring approval and,
+where necessary, later implementation. Earlier stage documents contain historical
+statements that are no longer current. The latest owner instructions take priority;
+Dev_Note remains the original mechanism source, with the accepted corrections.
+
+Only this new TXT file was written during this review. Application code, source
+notes, databases, policy, balances, schedules and credentials were not changed.
+This is a document/static-code review with a read-only local accounting sample,
+not a new runtime test campaign or a claim that every possible bug is excluded.
+
+1. THE MAIN ANSWER
+
+The stock market does not automatically create J$ when a share price rises.
+It can create a larger DISPLAYED VALUATION without creating spendable currency.
+
+However, the current design can reduce the cash members can circulate:
+- founding contributions become permanently locked capital;
+- buying the system issuer's inventory sends cash into exchange clearing;
+- fees and settlement spread also accumulate in clearing;
+- tax and loan repayments move cash into bank reserves;
+- companies can retain cash without paying it back to employees;
+- holds and inactive accounts can make recorded money unavailable.
+
+That is primarily a LIQUIDITY AND RECIRCULATION problem, not automatic inflation.
+
+New J$ is deliberately created by authorized issuance, currently represented by
+the one-time bank opening reserve and eligible one-time member opening grants.
+Reserve-funded loans, wages, taxes, ordinary payments and share sales normally
+move existing J$. None should create another copy of the same money.
+
+The current design is protected against a simple "stock profit = free new cash"
+mechanism. It is not yet a complete long-term circulation policy. The strongest
+remaining risks are trapped cash, unclear ownership/use of clearing proceeds,
+incomplete payout/recovery paths, price manipulation and unfunded future promises.
+Fixes are proposed in Sections 15–18, not silently implemented here.
+
+2. WHICH RULES ARE CURRENT, AND WHICH ARE STILL PLANS?
+
+Current local setup checked during this review:
+- Joe Banking is the authoritative cash ledger; JoeSE has no second spendable wallet.
+- Bank reserve: J$100,000, initialized once.
+- Weekly Joe Rate: 1.000%, rate history version 1.
+- Approved policy exists, but loan catalog is empty and lending budget is zero.
+- Redistribution budget is zero; new member grants are currently disabled.
+- No active bank loans and no reviewed redistribution-eligible members were found
+  in the local sample. Synthetic Alice/Bob balances are not fresh enrollment grants.
+- Services, consented payments, payroll, tax, rate operations and recovery have
+  implementation paths. Their practical availability still depends on funding,
+  configuration, identity eligibility and the required member/company agreements.
+- Deposit funding, deposit interest posting and term maturity are unavailable.
+- Loan applications, protected-capacity offer reservations, weekly installments
+  and overdue penalties in loan-system-proposal.md remain unapproved.
+- The proposal's J$90,000 hard floor for NEW lending is not implemented yet.
+  Current reserve protection rejects an overdraft and checks the lending budget;
+  the J$90,000 redistribution floor is already enforced separately.
+- Discussion posting remains deferred. Posts and News do not themselves move cash.
+
+Essential corrections retained from the integrated plans:
+- The revenue recipients are EMPLOYEES, not "employers."
+- J$1,600 x 2% = J$32, not J$80.
+- Retained service revenue is company cash, not an automatic stock-price credit.
+- The average-assets target of J$10,000 is a monitoring reference, not a price peg.
+- Old exchange-local bankruptcy/APR loans are not the current connected bank model.
+- My Company reports are for founders/developers and settled frozen-share owners;
+  ordinary stock investments do not grant those reports. Posts has separate scope.
+- Internal member-to-member J$ transfers are permitted despite conflicting wording
+  in an older architectural decision. External real-value conversion is not.
+
+3. MONEY, ASSETS, DEBT AND OWNERSHIP ARE DIFFERENT RECORDS
+
+In general accounting, cash is also an asset. In JoeSE's interface, "Assets"
+usually means ordinary stock/crypto holdings; "Frozen Assets" means company
+shareholdings. Neither interface category is disposable J$.
+
+A member can own:
+  transaction cash + ordinary assets + frozen shares,
+and separately owe:
+  bank principal + accrued interest.
+
+An offer is not a loan. A tax bill is not tax cash received. A pending refund is
+not cash already returned. A higher reference price is not a bank credit.
+
+The bank stores everyone's accounts, but does not OWN everyone's money.
+Member transaction cash, company cash, locked capital and bank reserve are
+separate ownership/use categories. The reserve is not a pool into which all
+customer balances may be swept when the bank wants to lend.
+
+The connected bank ledger uses negative amounts for a source and positive
+amounts for a recipient. Each journal balances. That protects posting integrity,
+but a balanced entry against an issuance offset can still create currency.
+Therefore balanced books alone do not prove that no money was issued.
+
+4. DEFINITIONS FOR AN HONEST MONEY-SUPPLY REPORT
+
+Use separate measures. "Total money" without a definition is misleading.
+
+P = all member posted transaction cash, including held funds and accounts that
+    are frozen/inactive. Active members can be shown as a separate subset.
+H = transaction cash on hold. H is already inside P; NEVER add it again.
+C = company operating cash, recorded once, including retained revenue.
+R = actual bank-owned reserve cash.
+K = recorded founding capital locked in joese-capital.
+X = exchange clearing cash. Currently this mixes issuer proceeds, fees and spread.
+D = member-owned savings/term balances if those products are later enabled.
+O = any other explicitly classified monetary cash bucket.
+
+Accounted cash stock:
+  M_all = P + C + R + K + X + D + O
+
+This is a project reporting definition, not a claim that locked capital is
+spendable or that it matches a real-world M1/M2 definition. It counts the J$
+still represented in monetary accounts and shows where it has become restricted.
+
+Member/company market-book cash:
+  M_market_book = P + C
+
+Actual immediate spending capacity must additionally consider:
+- active-member available cash, P_active minus active holds;
+- company cash after commitments and the operations its managers can actually use;
+- locked savings, restrictions, unresolved settlements and inactive holders.
+
+The current console's "Market posted money" is narrower still: it uses ACTIVE
+member transaction cash plus company operating cash. It excludes reserves,
+capital, clearing, savings and frozen/inactive member cash. A change of account
+status can therefore change that displayed metric without issuing/burning J$.
+
+Noncash records to exclude from M_all:
+- negative issuance/equity offsets;
+- loan receivables and matching obligation accounts;
+- unpaid interest, unpaid tax and pending offers/refunds;
+- share/crypto quantities and reference market values;
+- duplicated reserve backing for any future deposit liability.
+
+Do not sum all positive bank_accounts balances blindly. Current loan accounting
+creates a positive receivable and a negative obligation in generic internal
+accounts. Counting that receivable as cash would invent reported money.
+
+Also report, separately:
+  V_holdings = sum(member asset quantity x reference price)
+  W_members = member posted cash + V_holdings - member bank liabilities
+
+These are valuation/wealth measures, not additional currency. Do not add company
+cash/capital again to a "wealth" total already including the company's shares
+without specifying the economic boundary and the double-counting adjustment.
+
+5. HOW NEW CURRENCY IS MADE
+
+A. Opening bank reserve — CURRENT, ONCE ONLY
+   Authorized issuance offset -> bank reserve: J$100,000.
+   M_all increases by J$100,000. Member market cash does not increase immediately.
+   The negative offset is an accounting counter-entry, not a member debt.
+
+B. Eligible member opening grant — IMPLEMENTED, CURRENTLY DISABLED LOCALLY
+   Authorized issuance offset -> reviewed new member: J$10,000 once.
+   M_all and member market cash increase by J$10,000.
+   This does not debit the J$100,000 reserve.
+
+   Existing balances/grants must be reconciled, not granted again. Logging in,
+   linking JoeAuth, switching websites or restoring a session must not issue money.
+   Identity uniqueness must be accompanied by enrollment review; a unique account
+   identifier alone does not prove that multiple accounts are different people.
+
+C. Demo/migration origins
+   The local Alice/Bob opening seed represents J$20,000 of earlier synthetic
+   issuance. A migration must preserve it, not repeat it as a new grant.
+   grant.reconcile records evidence; it does not make a second cash payment.
+
+D. Other issuance or burning — NOT AN OPEN-ENDED APPROVED FEATURE
+   Any future allowance, subsidy, bailout, reserve top-up or currency retirement
+   needs an explicit policy, amount, source/category and audit trail.
+   "The journal balances" is not authorization to mint against an offset.
+   No automatic daily allowance, loss compensation or asset-value cash-out is
+   approved by this document.
+
+For a fixed participant set with no new authorized issuance or retirement:
+  change in M_all = 0
+For all periods:
+  change in M_all = authorized new issuance - explicit currency retirement
+
+Routine price changes, transfers and repayments should not enter that equation.
+New share issuance creates ASSET UNITS, not J$ currency.
+
+6. HOW MONEY FLOWS FROM THE BANK TO MEMBERS
+
+A. Accepted loan
+   Reserve -> member transaction cash.
+   Record a matching principal receivable/member obligation.
+   M_all unchanged; market-book cash increases; R decreases.
+   Cash and debt arrive together, so borrowing does not create immediate net wealth.
+   An unaccepted offer moves no cash.
+
+   This project uses reserve-funded loans. It does not implement a system in
+   which every new loan independently creates a new deposit balance out of nothing.
+
+B. Redistribution
+   Reserve -> eligible member transaction accounts.
+   M_all unchanged; market-book cash increases; R decreases.
+   Current funding rules permit only received tax and received normal loan
+   interest, less prior distributions and protected refund obligations.
+   An approved budget, eligible identities and J$90,000 reserve protection are
+   required. Reserve principal is not automatically distributable income.
+   This route exists, but its current local budget is zero.
+
+C. Tax correction refund
+   Reserve -> original member after an attributed correction.
+   Existing cash returns; it is not another grant.
+   A legitimate refund obligation must not be concealed to make reserves look healthy.
+
+D. Future deposit interest
+   If later approved, reserve/funded bank income -> member savings or transaction
+   account under the accepted contract. This is an expense and cash transfer,
+   not bank revenue and not automatic issuance.
+   Accruing an obligation is different from actually paying it.
+
+E. Opening grant
+   Banking performs the payment, but its funding source is authorized issuance,
+   not the bank reserve. Keep this distinct from A–D.
+
+7. HOW MONEY FLOWS FROM MEMBERS TO THE BANK
+
+A. Tax actually collected
+   Available member transaction cash -> bank reserve.
+   M_all unchanged; member/company market cash falls; R rises.
+   An assessment alone moves nothing. Existing holds cannot fund collection;
+   insufficient funds leave unpaid tax rather than a negative available balance.
+
+B. Loan repayment
+   Available member cash -> reserve.
+   Received interest is applied first, then principal in the current engine.
+   The principal portion reduces principal debt/receivable; the interest portion
+   is actual bank income. Both return cash; neither is new issuance.
+   Accrued but unpaid interest does not refill reserves.
+
+C. Proposed overdue fee
+   Not currently active. If approved later, payment would transfer existing cash.
+   It must be recorded separately from principal and ordinary interest.
+   The current redistribution funding rule does not automatically include it.
+
+D. Future savings deposit
+   Moving transaction cash into a member-owned savings account does NOT give the
+   bank unrestricted ownership. Preserve the member's claim and withdrawal/maturity
+   obligations. Do not relabel deposits as reserve profit or count them twice.
+
+E. Trading fees are NOT currently a direct bank-reserve receipt
+   They go to joese-clearing along with other exchange proceeds. A fee is a
+   transfer from market participants into that bucket, not currency destruction
+   and not automatically distributable bank interest/tax.
+
+8. HOW MEMBERS AND COMPANIES PAY ONE ANOTHER
+
+A. Receiver-approved wire
+   At creation: reserve the sender's cash; posted money stays in the same account.
+   At acceptance: sender cash -> receiver cash.
+   At decline/cancel: release the hold; no second credit or new grant.
+   Current wire fee is zero. M_all and P are unchanged by a settled internal wire.
+
+B. Member-to-member ordinary stock/crypto fill
+   Buyer cash -> seller cash + exchange fees/spread in clearing.
+   Assets move seller -> buyer. The seller receives another participant's existing
+   J$, not newly printed "profit." M_all unchanged.
+   P falls only by the clearing charge, not by the entire purchase amount.
+
+C. Private frozen-share sale
+   Buyer cash -> named seller's cash + fees; exact shares -> buyer.
+   The buyer's acquired shares remain frozen. Company founding capital stays K.
+   A J$1,000 bundle with 0.25% fees per side:
+     buyer pays J$1,002.50;
+     seller receives J$997.50;
+     clearing receives J$5.00.
+   Total currency is conserved. The seller becomes more liquid because the buyer
+   gave up liquid cash. This does not increase everyone's liquidity simultaneously.
+
+D. Company service purchase/subscription
+   Member cash -> company operating cash C, after exact plan consent.
+   P decreases and C increases equally; M_market_book and M_all do not change.
+   Checkout links, expected renewals and access entitlements are not separate money.
+
+E. Employee payroll
+   Company operating cash -> consenting employee transaction cash.
+   C decreases and P increases equally. This returns company cash to members but
+   does not issue extra money. A funded closed-week payroll uses configured pool
+   and accepted allocation weights; founding capital cannot pay wages.
+
+F. Service refund
+   Company operating cash -> original payer, once, linked to the original payment.
+   No employee wage is automatically clawed back. An unfunded refund remains a
+   real pending obligation, not a completed payment.
+
+A company can retain revenue instead of paying it all out. That increases its
+cash/book assets, not every shareholder's personal cash. There is no automatic
+dividend or direct service-revenue-to-price credit. Current company cash has
+restricted spending paths, mainly payroll/refunds; it is not a complete treasury
+procurement system.
+
+9. TWO STOCK-MARKET FLOWS THAT REALLY DO REDUCE MEMBER CIRCULATION
+
+A. Founding a listing
+   Founder available cash -> locked founding capital K.
+   Founder receives the agreed frozen shares.
+   M_all unchanged; M_market_book falls by the contribution.
+   Minimum current contribution is J$5,000.
+
+   K is not the same as C. Registering company banking only attributes proven
+   capital and creates operating metadata; it does not unlock K.
+   Later share sales pay the shareholder selling, not the company and not the
+   bank. They do not reduce K. Current rules prohibit capital redemption.
+
+B. Buying finite issuer inventory
+   Member cash -> joese-clearing X; issuer asset units -> member.
+   The system issuer is a seller, not a buyer promising automatic redemption.
+   M_all unchanged; M_market_book falls by the FULL buyer debit.
+
+   Source-code finding: for an issuer sale there is no member seller credit.
+   The entire buyer payment enters clearing. For a secondary member sale, only
+   fees/settlement spread enter clearing and the seller gets the rest.
+
+   Therefore X is not simply "trading fee revenue." It also contains the full
+   proceeds of public-inventory sales. Current reporting must not imply otherwise.
+   Initial public float is finite; a share launch does not authorize infinite
+   extra float. Asset issuance and the destination/use of its cash need their
+   own explicit policies.
+
+As currently designed, there is no approved general recirculation route from
+locked capital or exchange clearing back into member cash. These are persistent
+cash drains from the member/company part of the economy, even with perfectly
+balanced journals.
+
+10. DOES A RISING SHARE PRICE MAKE MORE CURRENCY?
+
+No. A price tick writes prices/history and valuation inputs. It does not credit
+a member's bank account. News, company Posts and reference-price increases do
+not mint J$.
+
+Example: a member holds 100 shares valued at J$5 each. A new reference price of
+J$10 changes displayed value from J$500 to J$1,000. It creates no J$500 bank
+credit. To sell at that valuation, another buyer must provide actual available
+cash, including fees. If no buyer can afford it, the sale waits or does not happen.
+
+Not all holders can realize every displayed valuation at once from a small pool
+of remaining cash. Market capitalization need not equal available J$ or money
+ever paid into the company.
+
+A delisting can reduce share value to zero, but does not by itself destroy cash
+already paid to previous sellers/clearing/capital. Canceling an unfilled order
+releases holds rather than manufacturing a refund of completed trades.
+Locked founding cash does not automatically return after delisting.
+
+11. CAN ALL MONEY EVENTUALLY END UP "AS ASSETS"?
+
+Literal conversion of currency into a share is not what the ledger does.
+The buyer receives shares while the J$ moves to a seller or restricted bucket.
+
+If everyone only traded existing member holdings, purchase principal would
+circulate among members. One member's spending would become another's receipts,
+minus fees. Prices could change even while total J$ stayed fixed.
+
+The present system ALSO has issuer purchases, permanently locked capital,
+clearing charges, bank collections, retained company revenue and long-lived holds.
+With a fixed membership and no compensating outflows, liquid member cash can
+become very small, concentrated or unusable. Many members can be asset-rich on
+screen and unable to make a small payment.
+
+Employee pay alone cannot guarantee a cure. It needs company receipts first.
+If cash is trapped in K or X, a company cannot use that money for payroll under
+the present rules. A high retained share/unconfigured pool can also keep cash in C.
+
+Taxes alone do not cure the shortage: collection moves cash out of members.
+Redistribution helps only when enabled, funded and actually posted. It currently
+cannot recycle X or K. Reserve-funded loans provide temporary liquidity but also
+create repayment obligations; they are not a sustainable substitute for every
+missing nondebt return flow.
+
+A fixed currency stock does not make interest mathematically impossible: the same
+J$ can circulate and be used in multiple payments over time. But hoarding bank
+receipts while permanently sequestering other cash can make actual repayment
+economically difficult. Do not solve that by requiring new borrowing to pay old
+interest or by guaranteeing that stock prices will keep rising.
+
+The realistic long-term failure to guard against is a liquidity freeze/inequality
+problem, not a guaranteed moment when every last recorded J$ disappears into a
+number labeled Assets.
+
+12. WILL THE STOCK MARKET CAUSE MONEY-SUPPLY EXPANSION OR HYPERINFLATION?
+
+Separate three questions.
+
+A. Currency quantity
+   Connected matching and price ticks do not expand M_all by themselves.
+   Money grows when separately authorized issuance occurs, such as new member
+   grants. With unchanged rules, each genuinely new eligible member adds J$10,000;
+   this is not a fixed-total-supply economy over a growing population.
+
+B. Asset-price inflation
+   The programmed engine can produce rising reference prices without cash growth
+   or actual buying at those prices. Ordinary drift, mood, demand and news feed
+   the model. Hourly/daily caps limit short-term moves, not lifetime appreciation.
+
+   A hypothetical constant 1% price increase per day produces about 37.8 times
+   the starting price after 365 days. This is arithmetic, NOT a forecast of this
+   engine, which includes volatility, downward moves, caps and changing inputs.
+   It illustrates why a daily cap alone is not a long-term stability rule.
+
+   Price growth can make holdings look richer and new purchases unaffordable.
+   It can also produce taxable realized gains if a buyer eventually pays. It is
+   still not a currency credit.
+
+C. General service-price inflation
+   A broad, sustained rise in prices of comparable in-universe services is
+   different from a share-price rally. Service prices are currently set in plan
+   terms; their changes do not automatically follow the stock index.
+   More spendable J$ relative to available services can put upward pressure on
+   negotiated/new-plan prices, but population, activity, available services,
+   willingness to spend and pricing rules all matter.
+
+Nothing about being fictional makes hyperinflation inevitable. It becomes a
+design risk if unlimited grants, duplicate payments, free bailouts, unfunded
+guaranteed returns, currency issued for paper gains or automatic reserve top-ups
+are allowed. Arbitrarily forcing all stock prices upward can also create extreme
+asset valuations even when the cash ledger stays sound.
+
+Do not use the J$10,000 average-asset target as an automatic reason to mint,
+raise/lower prices, confiscate assets or compensate losses. Monitor it alongside
+liquid cash, inequality, actual service prices and transaction activity.
+
+13. LOANS, RESERVE SHORTAGES AND FUTURE DEPOSITS
+
+Current loan engine:
+- requires an approved product, exact acceptance, initialized reserve and budget;
+- transfers reserve cash to the borrower and records debt;
+- uses simple interest on outstanding principal, with fixed/variable rules;
+- returns actually repaid principal/interest to reserves;
+- does not automatically impose penalties or sell assets;
+- is unavailable for new loans under the current empty catalog/zero budget.
+
+At the current configuration, a published 1.000% base rate does not itself pay
+members or earn bank cash: there are no active loans and no funded deposit product.
+Large idle reserves can therefore coexist with a member cash shortage. Enabling
+the rate display is not the same thing as enabling a complete circulation loop.
+
+The separate UNAPPROVED loan proposal adds:
+- protected J$90,000 new-lending floor;
+- offer capacity reservations and a proposed J$10,000 outstanding-principal budget;
+- J$100–J$1,000 loans, one outstanding loan per member, 2/4-week terms;
+- weekly principal installments and exact accepted schedules;
+- seven-day grace, a temporary restriction on new borrowing and a single capped
+  late fee, plus hardship/recovery review.
+
+Its capacity model must count existing cash commitments and other offers once:
+  capacity = max(0, min(R - protected floor - commitments - reserved offers,
+                       lending budget - outstanding principal - reserved offers))
+
+Release this offer's own reservation in the acceptance calculation, then commit
+its disbursement/reservation transition atomically. No hard floor or penalty in
+that proposal is approved by merely describing it here.
+
+A low R should pause NEW lending where the approved rule requires it, not seize
+member cash, raid K/C, forgive debts automatically or block repayment. A refund
+already owed remains an obligation. If cash is unavailable, disclose/reconcile
+that funding problem instead of posting pretend cash.
+
+Do not treat all loans as a circulation solution irrespective of purpose.
+Borrowing short-term cash to fund permanently locked capital can remove the
+repayment source again. Application review should distinguish productive funded
+service activity from a plan depending entirely on a speculative resale.
+
+Future deposits need a separate complete funding policy. Deposited principal is
+member-owned restricted cash/claim, not bank profit. Interest must be funded from
+real reserve/income cash, with maturities and refunds covered before discretionary
+lending or redistribution.
+
+Weekly rates are substantial recurring obligations. As a hypothetical illustration,
+1% compounded weekly for 52 weeks is about 67.8%, unlike current simple loan
+interest. Repeating the 8-week preview's 2.250% weekly compounding on J$10,000
+would owe about J$1,948.31 interest over those eight weeks. The preview is not
+an active contract. Do not enable such promises without a stress-tested funding
+source; "the bank can mint the interest" is a different issuance policy.
+
+14. LOCAL ACCOUNTING EXAMPLE OBSERVED DURING THIS REVIEW
+
+Read-only Banking observation: November 26, 2026, approximately 10:57 PM New York.
+These are local synthetic test records, not a production total or a permanent
+claim about future balances. All monetary buckets below come from Banking;
+no independently captured stock quote is presented as a reconciled cash cutoff.
+
+  Member posted transaction cash P         J$  4,691.04
+    of which available                    J$  4,565.48
+    of which held                         J$    125.56
+  Company operating cash C                J$      0.00
+  Bank reserve R                          J$100,000.00
+  Locked founding capital K               J$ 13,000.00
+  Exchange clearing X                     J$  2,308.96
+  Savings balances D                      J$      0.00
+                                          ------------
+  Accounted cash stock M_all              J$120,000.00
+
+Origin: J$20,000 of original local demo grants plus J$100,000 of reserve issuance.
+Negative offset balances total J$120,000 and make the signed ledger sum zero.
+That zero is balanced accounting, not proof that the economy contains no J$.
+
+The console/member-company market cash is only J$4,691.04, not J$120,000.
+Cash outside P/C has not all been destroyed; much is restricted or bank-owned.
+X includes issuer proceeds as well as charges; its full J$2,308.96 is not proven
+"fee income" merely because a metric uses the phrase fee clearing.
+
+An immediate consequence: combined member posted cash is already below the
+J$5,000 minimum founding contribution. Even releasing all holds and pooling those
+members' cash cannot fund another J$5,000 listing from member cash alone at this
+observation. This is a concrete liquidity limit, not a stock-price shortage.
+New funding would need an authorized source; do not reset accounts to fix it.
+
+This sample does not itself demonstrate hyperinflation. It demonstrates the
+difference between total accounted units, bank reserves and cash members can use.
+
+15. CONFIRMED GAPS AND PROPOSED CORRECTIONS — NO CODE CHANGED
+
+A. HIGH PRIORITY: mixed clearing proceeds and no return policy
+   Evidence: matchConnected computes clearing as the full buyer debit when the
+   seller is usr-joese-issuer; Banking credits null recipients to joese-clearing.
+   bankComponent labels the aggregate feeClearingCents.
+   Risk: primary sale receipts are mistaken for fees, and member cash accumulates
+   in a bucket with no approved recirculation mechanism.
+   Proposed fix: classify actual issuer proceeds, buyer/seller fees and spread
+   separately, with ownership and permitted uses. Attribute historical receipts
+   from existing trades/journals without re-crediting any cash. Any later funded
+   spending or transfer requires explicit policy and balanced postings.
+
+B. HIGH PRIORITY: permanent capital can exhaust circulation
+   Evidence: founding cash enters joese-capital; the posting guard prohibits
+   capital debits, and new service operating cash is separate.
+   Risk: more launches permanently sequester member money; share resale cannot
+   release K. Founding funds cannot currently pay for company activity.
+   Proposed fix preserving current rules: monitor aggregate capital lockups and
+   available market cash; require a liquidity review before additional launches.
+   Configure any launch budget/threshold only after approval.
+   Alternative requiring a substantive policy revision: permit specific audited
+   company uses of part of founding capital with notices and versioned terms.
+   This is not automatic founder redemption and cannot bypass the current lock.
+   Do not quietly adopt that alternative or return old capital as free refunds.
+
+C. HIGH PRIORITY: the member-income return loop is not fully enabled
+   Evidence: redistribution budget is zero and the local eligibility table has
+   no reviewed members; company wages require funded revenue and configured,
+   accepted employee allocations.
+   Risk: tax/interest receipts accumulate at the bank while C/K/X trap other cash.
+   Loans alone can increase indebtedness without solving the structural drain.
+   Proposed fix: review eligibility, grant history, employee agreements, funded
+   payroll and a sustainable redistribution budget before describing the economy
+   as self-sustaining. Give circulation mechanisms operators, dates and budgets.
+   Do not fabricate JoeAuth identities or reissue old grants to make a demo work.
+
+D. HIGH PRIORITY: pending company refunds do not reserve future cash
+   Evidence: payment.refund records an underfunded pending operation, but payroll
+   checks company available cash and posted revenue/refunds; a pending refund
+   does not establish a company cash hold in that path.
+   Risk: later receipts may fund payroll while earlier approved refunds remain
+   unfunded. Already paid employee wages cannot simply be clawed back.
+   Proposed fix: record refund encumbrances/priority and subtract committed refunds
+   from payroll/spending headroom; define a refund buffer and review late refunds
+   against the original revenue week. Pay each receipt once; never mint a refund.
+
+E. HIGH PRIORITY: canceled orders can still influence reference prices
+   Evidence: demandPressureForAsset sums submitted order quantities in a time
+   window without filtering status or limiting input to executed activity.
+   Risk inferred from that query: place/cancel/repeat can amplify the demand
+   signal while cash is repeatedly released; this can inflate/manipulate displayed
+   prices without creating currency.
+   Proposed fix: approve a manipulation-resistant input, such as signed executed
+   liquidity-taking flow with appropriate normalization/caps, or time-weighted
+   funded firm depth. Count each economic event once and discount cancellations.
+   Simply summing both sides of every matched trade as "net demand" is not a
+   sufficient redesign: every trade has both a buyer and a seller.
+   Add explicit repeated-cancellation/wash-activity tests before enabling a new
+   model. No exploit was performed against working data during this review.
+
+F. MEDIUM/HIGH PRIORITY: missed older payroll/tax periods lack general catch-up
+   Evidence: runEconomyJobs derives lastWeek and automatically selects that week
+   for payroll and initial assessments. Queue rotation fixes item starvation,
+   not periods skipped once the calendar advances again.
+   Risk: a long outage or prolonged funding failure can leave older weeks awaiting
+   manual action indefinitely. Corrections can also leave stale bills awaiting review.
+   Proposed fix: persist due company/member-period jobs, enumerate older unsettled
+   periods fairly with bounded batches, notify operators about blocked/stale
+   evidence, and preserve actual wage-payment time for tax. Do not backdate wages
+   or stack missed subscription charges as an accidental form of catch-up.
+
+G. MEDIUM PRIORITY: cash-supply reporting can change without a monetary event
+   Evidence: bankComponent restricts member metrics to active transaction accounts;
+   it omits savings and restricted/system buckets from marketPostedMoneyCents.
+   Loan receivable/obligation accounts use generic internal account creation.
+   Risk: a freeze looks like money destruction; a naive positive-balance sum counts
+   noncash receivables as currency; mixed clearing looks like fee income.
+   Proposed fix: add an exhaustive account-purpose chart and an all-status supply
+   reconciliation, then separately label active spending capacity and market cash.
+   Keep exclusions, unknown classifications, issuance offsets and noncash pairs
+   visible. An unavailable classification must not silently become zero.
+
+H. MEDIUM PRIORITY: missing member cancellation UI prolongs cash lockups
+   Evidence: ordinary-order cancellation exists in the authenticated API but has
+   no current member order-history/cancel panel. Pending wire cancellation exists.
+   Risk: members cannot easily release unnecessary buy holds; recorded P remains
+   positive while spendable cash falls.
+   Proposed fix: build an attributed order/hold history and cancel-unfilled control.
+   Review expiry rules separately; do not silently expire accepted contracts or
+   delete financial records. Pending outgoing wires currently have no automatic
+   expiry, so any expiry change also needs a published policy.
+
+I. MEDIUM PRIORITY: contracts can promise outflows beyond real reserve capacity
+   Evidence: the existing loan engine checks a budget/nonnegative reserve but
+   does not implement the draft's J$90,000 offer-capacity floor; deposits are
+   intentionally unavailable.
+   Risk: simply enabling a catalog or high-rate savings could consume liquidity
+   reserved for refunds, other offers or maturities.
+   Proposed fix: approve and implement a common commitment-aware reserve policy
+   before enabling those products. Offer reservations, refunds, accrued obligations
+   and maturity cash must not promise the same headroom to different users.
+
+J. MEDIUM PRIORITY: short-term price caps are not a lifetime valuation policy
+   Evidence: price-engine ordinary drift/mood/news/demand feed repeated price
+   updates, with daily opening references reset and no general long-term anchor.
+   Risk: persistent unrealistic price growth/decline, thin-liquidity valuations
+   and eventual numeric precision problems, even with conserved currency.
+   Proposed fix: replay long seeded scenarios; review drift/volatility and any
+   mean-reversion/fundamental signal as a versioned model. Show liquidity/valuation
+   warnings instead of cash guarantees. Check finite/safe integer ranges for
+   prices, quantities, aggregates and quantity-times-price calculations.
+   Do not force prices toward J$10,000 average assets or guarantee positive returns.
+
+K. POLICY REVIEW: tax cliffs and payment classification
+   The owner's whole-income brackets remain current. At J$2,000, tax is J$40;
+   at J$2,000.01, the 3% bracket rounds to about J$60. Net income can fall when
+   gross income rises slightly. This is an explicit cliff, not a multiplication bug.
+   Proposed optional change: review marginal bands or a transition rebate. It is
+   not authorized here and must not be silently substituted for Dev_Note's rule.
+   Separately, wages disguised as generic wires can undermine the intended tax
+   base. Use explicit economic categories, controlled company payout routes and
+   attributed review; do not label every personal wire taxable automatically.
+
+L. DOCUMENT CONSISTENCY
+   Several older banners still say the initial rate/policy is unconfigured, some
+   plans describe old APR/bankruptcy mechanisms, and older texts imply service
+   revenue directly becomes a stock-price increase or forbid all internal transfers.
+   This file resolves those statements using the newer owner decisions and
+   implemented connected flows. A later documentation cleanup should mark or
+   replace those obsolete statements; no source file was rewritten in this task.
+
+16. A COMPLETE RETURN-OF-CASH DESIGN STILL NEEDS APPROVAL
+
+There are three distinct decisions, not one automatic "print more money" switch.
+
+A. Enable existing funded loops responsibly
+   Approve the employee arrangements and a real redistribution budget/eligibility
+   process. Pay actual collected cash back within obligations and reserve limits.
+   This improves circulation without increasing M_all.
+
+B. Decide what X and K may fund
+   Choose who owns primary issuance proceeds and fee/spread income. A possible
+   return path is a capped, audited budget for genuine in-universe services/work,
+   funded from those existing receipts; recipients then have spendable J$.
+   Another possible route is an explicitly approved transfer of appropriate
+   exchange income into a separately budgeted distribution fund.
+   Neither is currently approved. This is not an automatic allowance or a reason
+   to count gross issuer proceeds as bank profit.
+   K remains locked unless a separate versioned capital-use policy changes that.
+
+C. Decide whether net issuance should ever occur beyond new-member grants
+   If the owner wants an ongoing liquidity supplement, first publish its cap,
+   trigger, recipients, period, review process and inflation indicators.
+   Prefer explaining/reusing genuinely available existing funds before proposing
+   new issuance. Log any authorized new J$ separately from income transfers.
+   No automatic stock-loss bailout, endless loan rollover, mark-to-market payout
+   or reserve reset is an acceptable hidden funding source.
+
+A low-cash warning should prompt an operator review of holds, issuer sales,
+capital lockups, active membership and funded return flows. It should not execute
+an unapproved monetary policy or retroactively change everyone's balances.
+
+17. MONITORING AND FUTURE VALIDATION
+
+Recommended daily/weekly reports, with an explicit common cutoff:
+- Authorized issuance and any retirement, cumulative and per period.
+- All monetary buckets P/C/R/K/X/D/O, their movements and exclusions.
+- Active available cash, holds, frozen/inactive cash and cash concentration.
+- Issuer-sale proceeds separately from secondary fees and settlement spread.
+- Company gross/net revenue, refunds owed/paid, payroll due/paid and retained cash.
+- Bank actual receipts, principal outstanding, unpaid interest, refunds and
+  other commitments, unexpired offer reservations and usable lending capacity.
+- Actual posted tax/redistribution, eligibility, collection arrears and corrections.
+- Member asset valuations and average portfolios, separately from money.
+- Executed volume, cancellations, market depth/liquidity and a comparable
+  service-price index where enough unchanged-quality transactions exist.
+
+Do not claim stability from one number such as reserves, total market cap,
+average assets or the sum of all signed ledger lines.
+
+Future validation proposals; these were NOT run as code changes in this task:
+1. Every transfer moves equal cash between classified buckets; only explicitly
+   authorized issuance/retirement changes M_all.
+2. Duplicate logins, migrations, seeds, webhooks, receipts and recovery cannot
+   duplicate a grant, disbursement, sale, wage, refund or distribution.
+3. Price changes/delistings change asset value but not monetary cash totals.
+4. Secondary sales remove only exact clearing charges from P; issuer purchases
+   move the entire buyer debit to X. Canceling unfilled holds does not mint cash.
+5. Long fixed-membership scenarios combine public-float purchases, repeated
+   launches, fees, payroll, tax and redistribution. Explain any declining active
+   cash, instead of hiding it with new money or forced price changes.
+6. Refund commitments remain funded before new company payouts; older blocked
+   payroll/assessment periods remain discoverable after several week rollovers.
+7. Concurrent loans, offers, refunds and distributions cannot spend the same
+   reserve headroom. Old contracts retain accepted terms; writeoffs do not refill R.
+8. Future deposits cover principal/maturity and interest without duplicate backing
+   or automatic issuance. Stress-test low bank income and large savings balances.
+9. Repeated canceled orders cannot manufacture price demand. Price/valuation
+   arithmetic remains within supported precision over long simulation runs.
+10. Freezing/reactivating an account reclassifies available activity, not total
+    issued units; all-status monetary reconciliation remains exact.
+
+18. ONE-PAGE OVERVIEW OF THE COMPLETE FLOW
+
+AUTHORIZED ISSUANCE
+  |-- once-only opening reserve ------------------------------> BANK R
+  '-- reviewed once-only new-member grant --------------------> MEMBER P
+
+BANK R
+  |-- accepted, funded loan + matching debt -------------------> MEMBER P
+  |-- funded approved redistribution / tax refund -------------> MEMBER P
+  '-- future funded deposit interest -------------------------> MEMBER P/D
+
+MEMBER P
+  |-- accepted wire ------------------------------------------> OTHER MEMBER P
+  |-- secondary asset trade -----------------------> SELLER P + CLEARING X
+  |-- private frozen-share offer ------------------> SELLER P + CLEARING X
+  |-- issuer inventory purchase ------------------------------> CLEARING X
+  |-- confirmed company founding -----------------------------> LOCKED CAPITAL K
+  |-- consented service purchase / renewal --------------------> COMPANY C
+  |-- collected tax / loan repayment --------------------------> BANK R
+  '-- future savings transfer --------------------------------> MEMBER-OWNED D
+
+COMPANY C
+  |-- funded employee payroll --------------------------------> MEMBER P
+  |-- funded original-payment refund -------------------------> MEMBER P
+  '-- retained balance ---------------------------------------> STAYS IN C
+
+CURRENTLY NO GENERAL APPROVED RETURN ROUTE:
+  CLEARING X -> member/company circulation
+  LOCKED K   -> member/company circulation
+These missing/limited paths need explicit policy; they are not permission to
+release funds or print replacement currency.
+
+ASSET SIDE — SEPARATE FROM THE CASH ARROWS
+  Issuer/member -> stock/crypto/frozen units -> another holder.
+  Tick/news/demand -> reference price -> displayed asset valuation.
+  Neither arrow is a currency credit. A sale needs a funded counterparty.
+
+For M_market_book = P + C, a simplified flow reconciliation is:
+  increases: new member issuance + reserve-funded loans + approved bank payments
+             into P/C + net withdrawals from member savings;
+  decreases: new locked capital + full issuer-purchase debits + secondary
+             clearing charges + collected tax + loan principal/interest repaid.
+  Member wires, company purchases and wages shuffle money within P/C.
+  Count issuer charges once: the full issuer debit already includes its fees.
+
+For M_all, those transfers cancel across buckets. Only approved issuance or
+explicit retirement changes the accounted currency stock.
+
+THE RESULTING DESIGN PRINCIPLE
+Keep currency creation scarce, explicit and auditable; keep ordinary cash
+circulation active through funded return paths; and let asset valuations remain
+separate estimates. A sustainable fictional market needs all three. Raising
+stock prices cannot replace missing member cash, and more debt cannot by itself
+repair a permanent leak into locked capital or unspent system proceeds.
+
+19. SOURCE MAP AND EVIDENCE
+
+Owner authority and integration:
+  Dev_Note.txt
+  HANDOFF_NEXT_SESSION.txt
+  Universe/staged_dev_note.txt
+  STAGE_1_REPORT_AND_STAGE_2_HANDOFF.txt
+  STAGE_2_REPORT_AND_STAGE_3_HANDOFF.txt
+  STAGE_3_REPORT_AND_TEST_GUIDE.txt
+  REVIEW_FIXES_REPORT.txt
+  README.md
+  DEVELOPMENT_PLAN.md
+Historical stage reports remain records of their own dates, not proof that their
+"not initialized/not implemented" wording describes the latest local state.
+
+Mechanism/design references:
+  Universe/joe-banking/docs/circulation-and-company-billing.md
+  Universe/joe-banking/docs/accounts-ledger-and-joese.md
+  Universe/joe-banking/docs/deposits-and-loans.md
+  Universe/joe-banking/docs/loan-system-proposal.md (UNAPPROVED)
+  Universe/joe-banking/docs/interest-policy-and-news.md
+  Universe/joe-banking/docs/data-model-and-api.md
+  Universe/joe-stock-exchange/docs/connected-economy.md
+  Universe/joe-stock-exchange/docs/market-rules.md
+  Universe/joe-stock-exchange/docs/joe-wire-events.md
+  Universe/joe-stock-exchange/docs/stage-1/DECISIONS.md
+  Universe/joe-stock-exchange/docs/stage-1/SERVICE_CONTRACTS.md
+  Universe/joe-stock-exchange/docs/stage-2/README.md
+  Universe/joe-stock-exchange/docs/stage-2/ACCOUNTING.md
+  Universe/joe-stock-exchange/docs/stage-2/API.md
+  Universe/joe-stock-exchange/docs/stage-2/STAGE_3.md
+  Universe/joe-stock-exchange/apps/exchange-web/src/features/guide/MemberGuide.tsx
+
+Static implementation evidence:
+  Banking src/economy/treasury.ts:
+    reserve.initialize, grant.issue/reconcile, loan.accept/repay/accrue.
+  Banking src/economy/circulation.ts:
+    tax collection/refund, redistribution.run, bankComponent.
+  Banking src/economy/commerce.ts:
+    charge, payment.refund, payroll.run, companyRevenue.
+  Banking src/economy/routes.ts:
+    runEconomyJobs and previous-week selection.
+  Banking src/economy/core.ts; database/migrations/0003_economy.sql:
+    posting guards, purpose metadata, capital locks and immutable records.
+  Banking src/exchange.ts:
+    settlement credit destinations joese-capital/joese-clearing.
+  Exchange workers/exchange-api/src/routes/connected.ts:
+    matchConnected and issuer-versus-member seller cash allocation.
+  Exchange workers/market-engine/src/demand-pressure.ts:
+    raw submitted-order demand query.
+  Exchange workers/market-engine/src/price-engine.ts and scheduled-tick.ts;
+    packages/market-rules/src/index.ts:
+    simulated returns, price caps and tick/delisting behavior.
+  Both projects' numbered migrations and local seed records:
+    ledger origins and the separation of synthetic grants from normal trading.
+
+Numbers in Section 14 were obtained through read-only local Banking queries.
+Arithmetic illustrations were checked independently. Risk inferences and proposed
+remedies are labeled; none is represented as an already implemented correction.
+

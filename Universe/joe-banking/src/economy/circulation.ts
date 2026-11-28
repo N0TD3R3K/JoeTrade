@@ -62,7 +62,7 @@ export async function circulationAction(
     if (evidence?.bankOperationId) {
       const settlement = await one(
         e,
-        "SELECT t.created_at,SUM(l.amount_cents) AS proceeds FROM ledger_transactions t JOIN ledger_lines l ON l.transaction_id=t.id JOIN bank_accounts a ON a.id=l.account_id WHERE t.id=? AND t.state='posted' AND t.transaction_type IN ('exchange_settlement','exchange_payment') AND a.customer_id=? GROUP BY t.id",
+        "SELECT t.created_at,SUM(l.amount_cents) AS proceeds FROM ledger_transactions t JOIN ledger_lines l ON l.transaction_id=t.id JOIN bank_accounts a ON a.id=l.account_id WHERE t.id=? AND t.state='posted' AND t.transaction_type IN ('exchange_settlement','exchange_payment','economy_company_acquisition') AND a.customer_id=? GROUP BY t.id",
         str(evidence.bankOperationId),
         customer,
       );
@@ -484,6 +484,10 @@ export async function circulationAction(
       fail(
         "Outstanding tax corrections must remain funded before redistribution.",
       );
+    if (await (await import("./governance")).v2Installed(e)) {
+      const capacity = await (await import("./fiscal")).fiscalCapacity({ e });
+      if (amount > Math.min(capacity.headroomCents, capacity.eligibleCents)) fail("New fiscal budgets and correction obligations must stay funded before another distribution.");
+    }
     // Only collected tax and loan interest, after refund obligations, is distributable.
     if (amount > received!.amount)
       fail("Received tax and bank interest do not fund this distribution.");
@@ -554,7 +558,7 @@ export async function netTaxPaid(
 export async function bankComponent(e: Context["e"], now: number) {
   const accounts = await all(
       e,
-      "SELECT a.*,c.role,c.status,el.customer_id AS eligible FROM account_balances a LEFT JOIN bank_customers c ON c.id=a.customer_id LEFT JOIN economy_member_eligibility el ON el.customer_id=c.id ORDER BY a.id",
+      "SELECT a.*,ea.purpose,c.role,c.status,el.customer_id AS eligible FROM account_balances a LEFT JOIN economy_accounts ea ON ea.account_id=a.id LEFT JOIN bank_customers c ON c.id=a.customer_id LEFT JOIN economy_member_eligibility el ON el.customer_id=c.id ORDER BY a.id",
     ),
     journal = await one(
       e,
@@ -598,10 +602,25 @@ export async function bankComponent(e: Context["e"], now: number) {
  FROM ledger_transactions t JOIN ledger_lines l ON l.transaction_id=t.id WHERE t.state='posted' AND t.created_at>=?`,
     start,
   );
+  const allMembers = accounts.filter((a) => a.role === "member" && a.account_kind === "transaction"), deposits = accounts.filter((a) => a.account_kind === "flexible_deposit");
+  const nonCashLoans = await all(e, "SELECT id FROM bank_loan_contracts");
+  const excluded = new Set(["demo-opening-clearing", "economy-issuance", ...nonCashLoans.flatMap((l) => [`${l.id}:receivable`, `${l.id}:obligation`])]);
+  const classified = new Set([...allMembers, ...company, ...deposits].map((a) => a.id));
+  for (const id of ["economy-reserve", "joese-capital", "joese-clearing"]) classified.add(id);
+  const other = accounts.filter((a) => a.role !== "member" && a.customer_id && !classified.has(a.id));
+  for (const a of other) classified.add(a.id);
+  const unknown = accounts.filter((a) => !classified.has(a.id) && !excluded.has(a.id) && a.purpose !== "issuance" && a.purpose !== "loan_receivable" && a.posted_cents !== 0);
+  const buckets = { P: sum(allMembers, "posted_cents"), C: sum(company, "posted_cents"), R: reserve?.posted_cents ?? null,
+    K: accounts.find((a) => a.id === "joese-capital")?.posted_cents ?? 0, X: accounts.find((a) => a.id === "joese-clearing")?.posted_cents ?? 0,
+    D: sum(deposits, "posted_cents"), O: sum(other, "posted_cents") };
+  const totalCurrency = unknown.length || buckets.R == null ? null : Object.values(buckets).reduce<number>((n,v) => n + (v ?? 0), 0);
   const metrics = {
+    globalCurrencyCents: totalCurrency, classificationState: unknown.length ? "review_required" : buckets.R == null ? "reserve_uninitialized" : "complete",
+    unknownMonetaryAccountCount: unknown.length, allMemberPostedCents: buckets.P, otherMonetaryCents: buckets.O, depositPrincipalCents: buckets.D,
+    activeMemberPostedCents: sum(members, "posted_cents"),
     memberCount: members.length,
     marketPostedMoneyCents:
-      sum(members, "posted_cents") + sum(company, "posted_cents"),
+      sum(allMembers, "posted_cents") + sum(company, "posted_cents"),
     weeklyTaxRefundedCents: flows!.tax_refunds,
     weeklyServiceRefundedCents: flows!.service_refunds,
     weeklyRedistributedCents: flows!.redistribution,
@@ -624,6 +643,8 @@ export async function bankComponent(e: Context["e"], now: number) {
   };
   return {
     asOf: now,
+    monetaryBuckets: buckets,
+    classificationReview: unknown.map((a) => ({ id: a.id, amountCents: a.posted_cents })),
     checkpoint: await sha256(JSON.stringify({ accounts, journal, metrics })),
     accountFingerprint: JSON.stringify(
       accounts.map((a) => [

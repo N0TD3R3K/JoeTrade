@@ -8,6 +8,7 @@ import {
   weekBounds,
 } from "../../../shared/economy/runtime";
 import { sha256 } from "../http";
+import { companyPaymentAuthority, paymentExceptions } from "./restrictions";
 import {
   account,
   add,
@@ -31,6 +32,7 @@ export async function registerCompany(c: Context, b: Input) {
   const id = str(b.assetId),
     owner = await account(c.e, str(b.ownerId)),
     name = str(b.name, "company name", 180);
+  await (await import("./enforcement")).assertNotRestricted(c, "member", owner.customer_id, "corporate");
   const existing = await one(
     c.e,
     "SELECT * FROM economy_companies WHERE exchange_asset_id=?",
@@ -315,7 +317,8 @@ export async function commerceAction(
       str(b.id),
     );
     if (!original) fail("Select a settled payment.");
-    await requireManager(c, original!.company_id);
+    await companyPaymentAuthority(c, original!.company_id, `${original!.id}:refund`);
+    await (await import("./enforcement")).assertRefundRecoverable(c, original!.ledger_transaction_id);
     const refund = await one(
       e,
       "SELECT * FROM commerce_operations WHERE original_operation_id=? AND kind='refund'",
@@ -328,7 +331,8 @@ export async function commerceAction(
         `company:${original!.company_id}:operating`,
       ),
       id = refund?.id ?? `${original!.id}:refund`,
-      a = await account(e, original!.customer_id);
+      a = await one(e,
+        "SELECT a.*,m.status AS customer_status FROM bank_accounts a JOIN bank_customers m ON m.id=a.customer_id WHERE a.customer_id=? AND a.account_kind='transaction' AND m.role='member'", original!.customer_id);
     if (!refund)
       add(
         c,
@@ -339,6 +343,11 @@ export async function commerceAction(
         original!.id,
         await sha256(original!.id),
       );
+    add(c,
+      "INSERT OR IGNORE INTO company_cash_commitments(id,company_id,kind,source_reference,amount_cents,created_at) VALUES(?,?,'refund',?,?,?)",
+      `refund:${id}`, original!.company_id, id, original!.amount_cents, c.now);
+    if (!a || a.customer_status !== "active")
+      return { id, state: "pending", reason: "The original recipient is unavailable. The refund remains owed and its company cash commitment is preserved for review." };
     if (cash!.available_cents < original!.amount_cents)
       return {
         id,
@@ -346,6 +355,8 @@ export async function commerceAction(
         reason:
           "The company needs sufficient operating funds; no employee wage is clawed back.",
       };
+    const exceptions = await paymentExceptions(c, original!.company_id, id, original!.amount_cents);
+    if (!exceptions) return { id, state: "pending", reason: "The refund remains owed. An exact supervised payment exception is required by the active restriction." };
     const ledger = post(
       c,
       "refund",
@@ -355,6 +366,9 @@ export async function commerceAction(
         { account: cash!.id, amount: -original!.amount_cents },
         { account: a.id, amount: original!.amount_cents },
       ],
+      `refund:${id}`,
+      undefined,
+      exceptions,
     );
     add(
       c,
@@ -506,7 +520,7 @@ export async function commerceAction(
       fail("This revenue week already has a payroll run.");
     const employees = await all(
       e,
-      "SELECT a.*,b.id AS account_id FROM company_employee_agreements a JOIN bank_accounts b ON b.customer_id=a.employee_id AND b.account_kind='transaction' JOIN bank_customers m ON m.id=a.employee_id WHERE a.company_id=? AND a.state='accepted' AND m.status='active'",
+      "SELECT a.*,b.id AS account_id,m.status AS employee_status FROM company_employee_agreements a JOIN bank_accounts b ON b.customer_id=a.employee_id AND b.account_kind='transaction' JOIN bank_customers m ON m.id=a.employee_id WHERE a.company_id=? AND a.state='accepted'",
       companyId,
     );
     if (
@@ -516,6 +530,8 @@ export async function commerceAction(
       fail(
         "Accepted employee weights must total 100%; configure the employee pool.",
       );
+    if (employees.some((a) => a.employee_status !== "active"))
+      fail("An employee is temporarily unavailable. Their allocation is preserved; payroll needs review before payment.", "PAYROLL_REVIEW_REQUIRED");
     const revenue = await companyRevenue(e, companyId, start, end),
       lifetime = await companyRevenue(e, companyId),
       prior = (await one(
@@ -525,16 +541,16 @@ export async function commerceAction(
       ))!.amount;
     const budget = Math.min(
         roundRatio(Math.max(0, revenue.net), company!.employee_pool_bps, 10000),
-        Math.max(0, lifetime.net - prior),
+        Math.max(0, lifetime.net - prior - (await (await import("./governance")).v2Installed(e) ? (await one(e, "SELECT COALESCE(SUM(amount_cents),0) AS n FROM company_work_agreements WHERE company_id=? AND source_type='revenue' AND state IN ('accepted','paid')", companyId))!.n : 0)),
       ),
       cash = await one(
         e,
-        "SELECT * FROM account_balances WHERE id=?",
+        "SELECT * FROM company_spending_balances WHERE id=?",
         `company:${companyId}:operating`,
       );
-    if (cash!.available_cents < budget)
+    if (cash!.spendable_cents < budget)
       fail(
-        "The company cannot currently fund its employee allocation.",
+        "The company cannot fund this allocation after outstanding refunds and other commitments.",
         "INSUFFICIENT_FUNDS",
       );
     add(
@@ -647,19 +663,5 @@ export async function companyRevenue(
   start = 0,
   end = Number.MAX_SAFE_INTEGER,
 ) {
-  const rows = await all(
-    e,
-    `SELECT o.kind,p.amount_cents,t.created_at,original_t.created_at AS original_at FROM commerce_operations o JOIN checkout_authorizations a ON a.id=o.authorization_id JOIN company_plan_versions p ON p.id=a.plan_version_id JOIN company_services s ON s.id=p.service_id JOIN ledger_transactions t ON t.id=o.ledger_transaction_id LEFT JOIN commerce_operations original ON original.id=o.original_operation_id LEFT JOIN ledger_transactions original_t ON original_t.id=original.ledger_transaction_id WHERE s.company_id=? AND o.state='posted'`,
-    companyId,
-  );
-  let gross = 0,
-    refunds = 0;
-  for (const r of rows) {
-    const at = r.kind === "refund" ? r.original_at : r.created_at;
-    if (at >= start && at < end) {
-      if (r.kind === "refund") refunds += r.amount_cents;
-      else gross += r.amount_cents;
-    }
-  }
-  return { gross, refunds, net: gross - refunds };
+  return (await import("./business")).businessRevenue({ e }, companyId, start, end);
 }

@@ -8,14 +8,13 @@ import {
 } from "../../apps/exchange-web/src/features/workspace/routes";
 
 describe("Stage 1 member routes and isolated exchange draft", () => {
-  it("preserves six shareable destinations, overview root alias and explicit unknown routes", () => {
+  it("preserves five exchange destinations and the moved company address", () => {
     expect(MEMBER_DESTINATIONS.map((x) => x.label)).toEqual([
       "Account Overview",
       "Stock Listings",
       "News",
       "Posts",
       "Discussion",
-      "My Company",
     ]);
     for (const destination of MEMBER_DESTINATIONS) {
       expect(memberPageForPath(destination.path + "/")).toBe(destination.page);
@@ -23,6 +22,8 @@ describe("Stage 1 member routes and isolated exchange draft", () => {
     }
     expect(memberPageForPath("/")).toBe("account");
     expect(memberPageForPath("/settings")).toBe("settings");
+    expect(memberPageForPath("/company/")).toBe("company");
+    expect(memberPath("company")).toBe("/company");
     expect(memberPageForPath("/does-not-exist")).toBe("not-found");
   });
   it("promotes the additive schema and preserves existing market data", () => {

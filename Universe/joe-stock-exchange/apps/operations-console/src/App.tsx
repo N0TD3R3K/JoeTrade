@@ -1,4 +1,5 @@
 import { BankEconomyDesk } from "./features/joe-bank/BankEconomyDesk";
+import { GovernanceDesk } from "./features/joe-bank/GovernanceDesk";
 import type {
   Asset,
   ConsoleLoan,
@@ -62,6 +63,7 @@ type Page =
   | "members"
   | "invitations"
   | "bank"
+  | "governance"
   | "audit";
 interface ConsoleData {
   assets: Asset[];
@@ -84,6 +86,7 @@ const navigation: Array<[Page, string, typeof Activity]> = [
   ["members", "Members", UsersRound],
   ["invitations", "Invitations", TicketCheck],
   ["bank", "Joe Bank", Landmark],
+  ["governance", "Rules & cases", FileClock],
   ["audit", "Audit log", FileClock],
 ];
 
@@ -396,6 +399,7 @@ export function App() {
             />
           )}
           {page === "audit" && <AuditLog rows={data.audit} />}
+          {page === "governance" && (centralMode && !demoMode ? <GovernanceDesk /> : <p>Governance requires the connected Banking service and separately reviewed staff access.</p>)}
         </div>
       </main>
       {launchOpen && (

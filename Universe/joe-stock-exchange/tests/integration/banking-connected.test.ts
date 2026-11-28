@@ -1,3 +1,4 @@
+import { demandPressureForAsset } from "../../workers/market-engine/src/demand-pressure";
 import { captureDueEconomySnapshot } from "../../workers/exchange-api/src/lib/economy-snapshot";
 import {
   syncEconomy,
@@ -20,6 +21,8 @@ import { reconciliation } from "../../../joe-banking/src/banking";
 import { runScheduledTick } from "../../workers/market-engine/src/scheduled-tick";
 import type { Env } from "../../workers/exchange-api/src/env";
 import type { Env as BankEnv } from "../../../joe-banking/src/env";
+import { createSession as createBankSession } from "../../../joe-banking/src/auth";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
 class ExchangeDB extends TestD1 {
   constructor() {
     super();
@@ -59,6 +62,7 @@ describe("JoeTrade connected economy", () => {
       ...bankDB.env(),
       JOESE_LOCAL_SERVICE_SECRET:
         "a-local-test-service-secret-of-at-least-32-characters",
+      JOESE_API_URL: "http://127.0.0.1:8787",
     };
     env = {
       DB: db as unknown as D1Database,
@@ -82,6 +86,8 @@ describe("JoeTrade connected economy", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         if (offline) throw new Error("offline");
+        if (new URL(String(input)).port === "8787")
+          return exchangeWorker.fetch(new Request(input, init), env);
         const response = await bankWorker.fetch(new Request(input, init), be);
         if (
           lostResponse &&
@@ -826,6 +832,62 @@ describe("JoeTrade connected economy", () => {
     db.db.prepare("UPDATE holdings SET quantity=0 WHERE user_id='demo-bob' AND holding_kind='stock'").run();
     expect((await call(bob, "/posts/companies")).data).toEqual([]);
   });
+  it("serves My Company through the native Banking session without granting ordinary investors reports", async () => {
+    await policyV2();
+    const asset = (await launch()).listing.id;
+    const cookie = (await createBankSession(be, "demo-alice", "demo")).split(";")[0];
+    const state = await bankWorker.fetch(new Request(`${be.APP_ORIGIN}/v1/auth/session`, { headers: { cookie } }), be);
+    const csrf = ((await state.json()) as any).data.csrf_token;
+    const registerRequest = () => new Request(`${be.APP_ORIGIN}/v1/economy/companies/register`, {
+      method: "POST", headers: { cookie, origin: be.APP_ORIGIN, "content-type": "application/json", "x-csrf-token": csrf, "idempotency-key": "bank-native-register" },
+      body: JSON.stringify({ companyId: asset, ownerId: "demo-bob" }),
+    });
+    const cashBefore = bankDB.db.prepare("SELECT id,posted_cents FROM bank_accounts ORDER BY id").all();
+    expect((await bankWorker.fetch(registerRequest(), be)).status).toBe(200);
+    expect((await bankWorker.fetch(registerRequest(), be)).status).toBe(200);
+    const request = new Request(`${be.APP_ORIGIN}/v1/economy/companies?customerId=demo-bob`, { headers: { cookie } });
+    const reports = await bankWorker.fetch(request, be);
+    expect(reports.status).toBe(200);
+    const data = ((await reports.json()) as any).data;
+    expect(data).toHaveLength(1);
+    expect(data[0]).toMatchObject({ id: asset, canManage: true, bank: { manager: true, lockedCapitalCents: 500000, committedCents: 0, spendableCents: 0 } });
+    const cashAfter = bankDB.db.prepare("SELECT id,posted_cents FROM bank_accounts ORDER BY id").all();
+    for (const account of cashBefore) expect(cashAfter.find((a) => a.id === account.id)).toEqual(account);
+    expect(cashAfter.filter((a) => !cashBefore.some((b) => b.id === a.id))).toEqual([{ id: `company:${asset}:operating`, posted_cents: 0 }]);
+    expect((await call(bob, "/orders", { ticker: "JAI", side: "buy", quantity: 1 })).status).toBe(201);
+    const bobCookie = (await createBankSession(be, "demo-bob", "demo")).split(";")[0];
+    const denied = await bankWorker.fetch(new Request(`${be.APP_ORIGIN}/v1/economy/companies?customerId=demo-alice`, { headers: { cookie: bobCookie } }), be);
+    expect(((await denied.json()) as any).data).toEqual([]);
+    expect((await call(bob, "/posts/companies")).data).toHaveLength(1);
+    const publicRequest = await bankWorker.fetch(new Request(`${be.APP_ORIGIN}/v1/economy/companies`), be);
+    expect(publicRequest.status).toBe(401);
+  });
+  it("rejects browser impersonation, wrong services and mismatched JoeAuth subjects at the company bridge", async () => {
+    const url = "http://127.0.0.1:8787/internal/banking/companies?customerId=demo-alice";
+    const headers = { "x-local-service-secret": env.LOCAL_SERVICE_SECRET! };
+    expect((await exchangeWorker.fetch(new Request(url, { headers: { ...headers, origin: env.APP_ORIGIN! } }), env)).status).toBe(403);
+    expect((await exchangeWorker.fetch(new Request(url, { headers: { "x-local-service-secret": "wrong" } }), env)).status).not.toBe(200);
+    expect((await exchangeWorker.fetch(new Request(url + "&subject=another-person", { headers }), env)).status).toBe(403);
+    expect((await exchangeWorker.fetch(new Request(url, { headers }), { ...env, ENVIRONMENT: "production", LOCAL_DEMO: "false" })).status).not.toBe(200);
+    expect((await exchangeWorker.fetch(new Request(url, { method: "POST", headers }), env)).status).toBe(404);
+  });
+  it("accepts only the configured Banking app token and matching linked subject in production", async () => {
+    const issuer = "https://banking-bridge-auth.example.test", pair = await generateKeyPair("EdDSA"),
+      jwk = { ...await exportJWK(pair.publicKey), kid: "banking-bridge-key", alg: "EdDSA", use: "sig" };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ keys: [jwk] }), { headers: { "content-type": "application/json" } })));
+    db.db.exec("UPDATE users SET joe_auth_user_id='alice-joeauth-subject' WHERE id='demo-alice'");
+    const production = { ...env, ENVIRONMENT: "production", LOCAL_DEMO: "false", JOEAUTH_ISSUER: issuer, BANKING_CLIENT_ID: "banking-service", BANKING_APP_ID: "banking-app" };
+    const token = (overrides: Record<string, string> = {}) => new SignJWT({ token_type: "app", client_id: "banking-service", app_id: "banking-app", ...overrides })
+      .setProtectedHeader({ alg: "EdDSA", kid: "banking-bridge-key" }).setIssuer(issuer).setAudience(issuer)
+      .setSubject("banking-service").setIssuedAt().setExpirationTime("5m").setJti(crypto.randomUUID()).sign(pair.privateKey);
+    const url = "https://stock-api.joe-univer.se/internal/banking/companies?customerId=demo-alice&subject=alice-joeauth-subject";
+    const allowed = await exchangeWorker.fetch(new Request(url, { headers: { authorization: `Bearer ${await token()}` } }), production);
+    expect(allowed.status).toBe(200);
+    const wrongApp = await exchangeWorker.fetch(new Request(url, { headers: { authorization: `Bearer ${await token({ app_id: "unrelated-app" })}` } }), production);
+    expect(wrongApp.status).toBe(401);
+    const wrongSubject = await exchangeWorker.fetch(new Request(url.replace("alice-joeauth-subject", "someone-else"), { headers: { authorization: `Bearer ${await token()}` } }), production);
+    expect(wrongSubject.status).toBe(403);
+  });
   it("supports operator moderation and scopes company revenue/payment data to managers", async () => {
     await policyV2();
     const launched = await launch(),
@@ -1197,4 +1259,72 @@ describe("JoeTrade connected economy", () => {
       vi.useRealTimers();
     }
   });
+  function approvedV2Fixture() {
+    // Isolated test authorization only; no working database is touched.
+    const now = Math.floor(Date.now()/1000);
+    const config = {features:{formation:true,acquisitions:true},acquisitionConsent:"all_owners",acquisitionQuoteMaximumSeconds:3600};
+    bankDB.db.prepare("INSERT INTO rule_versions(id,layer,version,title,content,terms_hash,config_json,created_by,created_at,state,approved_by,approved_at,published_by,published_at,effective_at,public_location) VALUES('fixture_juep','JUEP',1,'Explicit test policy','Test-only accepted terms','fixture_hash',?,'test_editor',?,'published','test_reviewer',?,'test_publisher',?,?, 'https://example.test/rules')").run(JSON.stringify(config),now-10,now-9,now-8,now-8);
+  }
+  it("T01/T02 recovers V2 formation after a lost bank response without a second contribution or share issue",async()=>{
+    approvedV2Fixture();
+    const p=await call(operator,"/console/listing-proposals",{ticker:"NEW",name:"New Company",description:"Explicit V2 test company",projectUrl:"https://example.test/project",developerUserId:"demo-alice",contributionCents:500000,shares:1000});
+    expect(p.status).toBe(201);
+    expect((await call(alice,`/listing-proposals/${p.data.id}/launch`,{})).status).toBe(409);
+    const key=crypto.randomUUID();lostResponse=true;
+    const body={consent:true,termsHash:"fixture_hash"};
+    const missed=await call(alice,`/listing-proposals/${p.data.id}/launch`,body,key);
+    expect(missed.status,JSON.stringify(missed)).toBe(503);await recover(env);
+    const result=await call(alice,`/listing-proposals/${p.data.id}/launch`,body,key);
+    expect(result.status,JSON.stringify(result)).toBe(200);expect(balance("demo-alice")).toBe(500000);
+    expect(bankDB.db.prepare("SELECT posted_cents FROM bank_accounts WHERE id=?").get(`company:${result.data.id}:operating`)?.posted_cents).toBe(400000);
+    expect(bankDB.db.prepare("SELECT SUM(locked_cents) AS n FROM v2_formation_receipts").get()?.n).toBe(100000);
+    expect(db.db.prepare("SELECT SUM(quantity) AS n FROM holdings WHERE asset_id=? AND user_id='demo-alice'").get(result.data.id)?.n).toBe(1000);
+  });
+  it("T09 requires all acquisition consents, re-quotes changes and recovers payment/ownership exactly once",async()=>{
+    const listing=await launch("ACQ");approvedV2Fixture();
+    const companyId=listing.listing.id;
+    expect((await call(alice,"/companies/register",{companyId})).status).toBe(200);
+    const proposal=await call(alice,"/acquisitions",{companyId,buyer:"bob",expiresAt:Math.floor(Date.now()/1000)+1800});
+    expect(proposal.status,JSON.stringify(proposal)).toBe(200);
+    const terms={termsHash:proposal.data.termsHash,consent:true};
+    expect((await call(bob,`/acquisitions/${proposal.data.id}/settle`,terms)).status).toBe(409);
+    await call(alice,`/acquisitions/${proposal.data.id}/consent`,terms);await call(bob,`/acquisitions/${proposal.data.id}/consent`,terms);
+    const a=balance("demo-alice"),b=balance("demo-bob"),key=crypto.randomUUID();lostResponse=true;
+    expect((await call(bob,`/acquisitions/${proposal.data.id}/settle`,terms,key)).status).toBe(503);await recover(env);
+    expect((await call(bob,`/acquisitions/${proposal.data.id}/settle`,terms,key)).status).toBe(200);
+    expect(balance("demo-alice")).toBe(a+500000);expect(balance("demo-bob")).toBe(b-500000);
+    expect(db.db.prepare("SELECT developer_user_id FROM assets WHERE id=?").get(companyId)?.developer_user_id).toBe("demo-bob");
+    expect(bankDB.db.prepare("SELECT customer_id FROM economy_company_roles WHERE company_id=?").get(companyId)?.customer_id).toBe("demo-bob");
+    expect(db.db.prepare("SELECT SUM(quantity) AS n FROM holdings WHERE asset_id=? AND user_id='demo-bob'").get(companyId)?.n).toBe(1000);
+    expect(bankDB.db.prepare("SELECT COUNT(*) AS n FROM company_acquisition_receipts").get()?.n).toBe(1);
+  });
+  it("T23 canceled unfilled orders contribute no demand pressure and report actual filled quantity",async()=>{
+    const asset=db.db.prepare("SELECT id,ticker FROM assets WHERE ticker='JOE'").get()!;
+    const order=await call(alice,"/orders",{ticker:asset.ticker,side:"buy",quantity:1,limitPriceCents:1});
+    expect(order.status).toBe(201);await call(alice,`/orders/${order.data.id}/cancel`,{});
+    const orders=await call(alice,"/orders");const original=orders.data.find((o:any)=>o.id===order.data.id);
+    expect(original.status).toBe("cancelled");expect(original.filled_quantity).toBe(0);
+    const demand=await demandPressureForAsset(env.DB,String(asset.id),"stock",new Date(Date.now()+5*60*1000));
+    expect(demand).toEqual({pressure:0,buyQuantity:0,sellQuantity:0});
+  });
+
+  it("T19 restricts the named instrument while allowing cancellation and unrelated trading",async()=>{
+    const asset=db.db.prepare("SELECT id,ticker FROM assets WHERE ticker='JOE'").get()!;
+    const existing=await call(alice,"/orders",{ticker:asset.ticker,side:"buy",quantity:1,limitPriceCents:1});expect(existing.status).toBe(201);
+    approvedV2Fixture();const now=Math.floor(Date.now()/1000);
+    bankDB.db.prepare("INSERT INTO financial_cases(id,respondent_type,respondent_id,article,investigator_id,conduct_reference,conduct_at,allegations,evidence_summary,counter_evidence,rule_id,opened_at,state) VALUES('isolated_case','member','demo-alice','2.01','independent_fixture','canonical_trade',?,'Test-only protective restriction','No finding of guilt','','fixture_juep',?,'open')").run(now,now);
+    bankDB.db.prepare("INSERT INTO financial_restrictions(id,case_id,subject_type,subject_id,kind,scope,asset_id,starts_at,expires_at,reasons,imposed_by) VALUES('isolated_hold','isolated_case','member','demo-alice','investigatory','trading',?,?,?,'Test exact scope','independent_fixture')").run(String(asset.id),now-1,now+3600);
+    expect((await call(alice,"/orders",{ticker:asset.ticker,side:"buy",quantity:1,limitPriceCents:1})).status).toBe(423);
+    expect((await call(alice,`/orders/${existing.data.id}/cancel`,{})).status).toBe(200);
+    expect((await call(alice,"/orders",{ticker:"JAI",side:"buy",quantity:1,limitPriceCents:1})).status).toBe(201);
+    expect((await call(bob,"/orders",{ticker:asset.ticker,side:"buy",quantity:1,limitPriceCents:1})).status).toBe(201);
+  });
+  it("T23 counts one executed aggressor side rather than both sides of a match",async()=>{
+    const asset=db.db.prepare("SELECT id,ticker,current_price_cents FROM assets WHERE ticker='JOE'").get()!;
+    const order=await call(alice,"/orders",{ticker:asset.ticker,side:"buy",quantity:1,limitPriceCents:Number(asset.current_price_cents)+100});expect(order.status).toBe(201);
+    const trades=db.db.prepare("SELECT COUNT(*) AS n FROM trades WHERE asset_id=?").get(String(asset.id))!.n;
+    expect(Number(trades)).toBeGreaterThan(0);
+    const demand=await demandPressureForAsset(env.DB,String(asset.id),"stock",new Date(Date.now()+5*60*1000));expect(demand.buyQuantity+demand.sellQuantity).toBe(Number(trades));expect(demand.buyQuantity).toBe(1);expect(demand.pressure).toBe(.03);
+  });
+
 });

@@ -1,4 +1,9 @@
 import { BankProducts, BankRate } from "./EconomyProducts";
+import { MyCompany } from "./CompanyWorkspace";
+import { RulesReader } from "./RulesReader";
+import { MemberGovernance } from "./MemberGovernance";
+import { DirectPayments, PublicPaymentSummary } from "./ReceivingPayments";
+import { bankPageForPath, bankPagePath, type BankPage as Page } from "./routes";
 import { stockAccountUrl } from "../../shared/economy/links";
 import {
   useCallback,
@@ -9,6 +14,7 @@ import {
 } from "react";
 import {
   Activity as ActivityIcon,
+  Building2,
   Bell,
   Check,
   CheckCircle2,
@@ -42,16 +48,13 @@ import {
   type Wire,
 } from "./api";
 
-type Page =
-  | "Account Balance"
-  | "Transaction"
-  | "Interest Rate"
-  | "Deposits"
-  | "Loans"
-  | "Inbox";
 const navigation: Array<{ title: Page; icon: LucideIcon }> = [
   { title: "Account Balance", icon: Wallet },
   { title: "Transaction", icon: Send },
+  { title: "My Company", icon: Building2 },
+  { title: "Notices & Agreements", icon: ShieldCheck },
+  { title: "Tax Bills", icon: ActivityIcon },
+  { title: "Assistance", icon: Coins },
   { title: "Interest Rate", icon: TrendingUp },
   { title: "Deposits", icon: Coins },
   { title: "Loans", icon: Landmark },
@@ -64,11 +67,16 @@ const labels: Record<Wire["status"], string> = {
 };
 
 export default function App() {
+  if (window.location.pathname.replace(/\/+$/, "") === "/rules") return <RulesReader />;
+  return <BankApp />;
+}
+
+function BankApp() {
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [balance, setBalance] = useState<Summary | null>(null);
   const [history, setHistory] = useState<Activity[]>([]);
   const [wireList, setWireList] = useState<Wire[]>([]);
-  const [page, setPage] = useState<Page>("Account Balance");
+  const [page, setPage] = useState<Page>(() => bankPageForPath(window.location.pathname));
   const [menu, setMenu] = useState(false);
   const [profile, setProfile] = useState(false);
   const [error, setError] = useState("");
@@ -77,6 +85,11 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const actionKeys = useRef(new Map<string, string>());
   const initialLoad = useRef<Promise<void> | null>(null);
+  useEffect(() => {
+    const pop = () => { setPage(bankPageForPath(window.location.pathname)); setMenu(false); setError(""); setNotice(""); };
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
 
   const load = useCallback(async () => {
     const session = await api<AuthState>("/auth/session");
@@ -134,12 +147,15 @@ export default function App() {
     setNotice("");
     try {
       await api("/dev/session", { body: { customer_id: id } });
+      const url = new URL(window.location.href);
+      url.searchParams.set("member", id === "demo-bob" ? "bob" : "alice");
+      window.history.replaceState({}, "", url);
       // Discard the previous member's views before loading another identity.
       setBalance(null);
       setHistory([]);
       setWireList([]);
       setProfile(false);
-      setPage("Account Balance");
+      actionKeys.current.clear();
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -195,6 +211,9 @@ export default function App() {
   }
 
   function navigate(next: Page) {
+    const url = new URL(window.location.href);
+    url.pathname = bankPagePath(next);
+    window.history.pushState({}, "", url);
     setPage(next);
     setMenu(false);
     setError("");
@@ -280,9 +299,11 @@ export default function App() {
             </div>
             <h2>Welcome to Joe Banking</h2>
             <p>Your account, at home in the Joe Universe.</p>
+            <p><a href="/rules">Read the public rules & policies draft</a></p>
             {banners}
+            {page === "Company payment" && <PublicPaymentSummary id={window.location.pathname.split("/")[2] ?? "invalid"}/>}
             {auth?.joeauth_configured ? (
-              <a className="button primary wide" href="/v1/auth/login">
+              <a className="button primary wide" href={`/v1/auth/login?returnTo=${encodeURIComponent(window.location.pathname)}`}>
                 <LockKeyhole size={17} /> Continue with JoeAuth
               </a>
             ) : (
@@ -358,6 +379,7 @@ export default function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
+          <a className="rules-nav-link" href="/rules">Rules & policies</a>
           <div className="universe-card">
             <div className="mini-mark">J</div>
             <p>
@@ -460,7 +482,7 @@ export default function App() {
             </div>
           )}
           {banners}
-          {!balance ? (
+          {!balance && !["Notices & Agreements", "Tax Bills"].includes(page) ? (
             <div className="empty-state">
               <Clock3 />
               <h2>Loading your account</h2>
@@ -494,12 +516,19 @@ export default function App() {
                       ? "A clear view of your corner of the Joe Universe."
                       : page === "Transaction"
                         ? "A little Joe, sent with intention."
+                        : page === "Company payment"
+                          ? "Review the company, service and receiving account before paying."
                         : page === "Inbox"
                           ? "Your next move starts here."
                           : page === "Interest Rate"
                             ? "Understand what makes your Joellars grow."
                             : page === "Deposits"
                               ? "A place for the Joellars you're setting aside."
+                              : page === "My Company"
+                                ? "Your companies, their money and the people building them."
+                              : page === "Notices & Agreements" ? "Your work offers, ownership requests and private case notices."
+                              : page === "Tax Bills" ? "Understand your tax, penalty and original-party recovery records."
+                              : page === "Assistance" ? "Reviewed benefits, clear commitments and funded support."
                               : "Room for your next chapter."}
                   </p>
                 </div>
@@ -518,7 +547,7 @@ export default function App() {
                   are unavailable.
                 </div>
               )}
-              {page === "Account Balance" && (
+              {page === "Account Balance" && balance && (
                 <>
                   <div className="balance-grid">
                     <section className="available-card">
@@ -543,6 +572,7 @@ export default function App() {
                       </span>
                       <p>Held balance</p>
                       <strong>{money(balance.held_cents)}</strong>
+                      {!!balance.restricted_cents && <p>Restricted cash: {money(balance.restricted_cents)}. Read your <a href="/cases">case notice</a> for scope, expiry and review.</p>}
                       <span className="muted small">
                         Reserved, still yours.
                       </span>
@@ -644,7 +674,9 @@ export default function App() {
                   </section>
                 </>
               )}
-              {page === "Transaction" && (
+              {page === "Company payment" && balance && <DirectPayments key={`${member.id}:${window.location.pathname}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} linkId={window.location.pathname.split("/")[2] ?? "invalid"} onChanged={load} />}
+              {page === "Transaction" && balance && <DirectPayments key={`receiving:${member.id}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} onChanged={load} />}
+              {page === "Transaction" && balance && (
                 <div className="transaction-grid">
                   <SendForm
                     key={member.id}
@@ -754,6 +786,8 @@ export default function App() {
                   onChanged={load}
                 />
               )}
+              {page === "My Company" && <MyCompany available={balance?.available_cents ?? 0} key={member.id} memberId={member.id} csrf={auth?.csrf_token ?? null} onChanged={load} />}
+              {["Notices & Agreements", "Tax Bills", "Assistance"].includes(page) && <MemberGovernance role={member.role} key={`${member.id}:${page}`} memberId={member.id} csrf={auth?.csrf_token ?? null} section={page === "Tax Bills" ? "bills" : page === "Assistance" ? "assistance" : "cases"} />}
             </>
           )}
           <footer className="content-footer">

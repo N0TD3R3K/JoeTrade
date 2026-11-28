@@ -1,0 +1,70 @@
+import { useState } from "react";
+import { money, date, parseCents } from "./api";
+import { useV2, V2Form, Field, Consent, Outcome, WorkTerms, amount, instant, type View } from "./V2Workspace";
+
+export function CompanyBusiness({ companyId, csrf, memberId }: { companyId: string; csrf: string | null; memberId: string }) {
+  const v = useV2(`/economy/companies/${encodeURIComponent(companyId)}/workspace`, csrf), acq = useV2(companyId.startsWith("private_") ? null : "/economy/acquisitions", csrf);
+  const [tab, setTab] = useState("Work agreements"), data = v.data;
+  const policy = data?.effectiveRules.find((r: View) => r.layer === "JUEP"), features = policy?.config.features ?? {};
+  return <section className="workspace-card v2-company">
+    <h2>Company operations</h2><p>Keep company spending, work agreements and ownership decisions together. Company money remains separate from your personal balance.</p>
+    <nav className="v2-tabs" aria-label="Company operations">{(companyId.startsWith("private_") ? ["Work agreements", "Contracts & invoices"] : ["Work agreements", "Contracts & invoices", "Ownership & acquisition"]).map((name) => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}</nav>
+    <Outcome error={v.error || acq.error} notice={v.notice || acq.notice} />
+    {!data ? <p>Loading company operations…</p> : <>
+      {tab === "Work agreements" && <>
+        <p>These are fixed payments for a defined work period, separate from the existing employee revenue pool. An independent reviewer approves the budget, then the employee accepts its exact terms.</p>
+        {!features.capitalPayroll && <p className="v2-pending">New work agreements await an effective payroll policy, including its cap and owner-pay approval rules. Existing revenue-allocation controls remain below.</p>}
+        <V2Form title="Offer a work agreement" disabled={v.busy || !features.capitalPayroll} button="Offer for independent review" onSubmit={(d) => v.run("work.offer", { companyId, employeeId: d.get("employee"), amountCents: amount(d), sourceType: d.get("source"), startsAt: instant(d, "start"), endsAt: instant(d, "end"), dueAt: instant(d, "due"), description: d.get("description") })}>
+          <Field name="employee" title="Employee Banking username or member ID" />
+          <Field name="amount" title="Fixed wage (J$)" type="number" />
+          <label>Funding source<select name="source"><option value="operating_capital">{companyId.startsWith("private_")?"Verified owner operating contributions":"Initial operating capital"}</option><option value="revenue">Unallocated service revenue</option></select></label>
+          <Field name="start" title="Work starts (New York)" type="datetime-local" /><Field name="end" title="Work ends (New York)" type="datetime-local" /><Field name="due" title="Payment due (New York)" type="datetime-local" />
+          <Field name="description" title="Genuine work, evidence requirements and payment terms" type="textarea" />
+        </V2Form>
+        <V2Form title="Offer a weighted fixed-work pool" disabled={v.busy || !features.capitalPayroll} button="Create exact employee offers for independent review" onSubmit={(d) => v.run("work.pool",{companyId,amountCents:amount(d),sourceType:d.get("source"),startsAt:instant(d,"start"),endsAt:instant(d,"end"),dueAt:instant(d,"due"),description:d.get("description")})}><p>Uses the existing accepted employee weights below; they must total exactly 100%. Each employee still receives an independently reviewed exact offer to accept.</p><Field name="amount" title="Complete fixed-work pool (J$)" type="number" /><label>Funding source<select name="source"><option value="operating_capital">{companyId.startsWith("private_")?"Verified owner operating contributions":"Verified initial operating capital"}</option><option value="revenue">Actual unallocated revenue</option></select></label><Field name="start" title="Work starts (New York)" type="datetime-local" /><Field name="end" title="Work ends (New York)" type="datetime-local" /><Field name="due" title="Payment due (New York)" type="datetime-local" /><Field name="description" title="Genuine work and complete pool terms" type="textarea" /><Consent /></V2Form>
+        {!data.work.length && <p>No fixed-work agreements yet.</p>}
+        {data.work.map((w: View) => <article className="v2-record" key={w.id}><h3>{w.employee_name}</h3><WorkTerms w={w} />{w.state === "accepted" && w.due_at*1000<Date.now() && <p className="v2-pending">Payment is overdue. The accepted wage remains owed.</p>}{w.state === "accepted" && <V2Form title="Pay completed work" disabled={v.busy} button="Pay the accepted wage" onSubmit={(d) => v.run("work.pay", { id: w.id, evidence: d.get("evidence") })}><Field name="evidence" title="Work completion evidence" type="textarea" /></V2Form>}<small>Reference: {w.id}</small></article>)}
+      </>}
+      {tab === "Contracts & invoices" && <>
+        {!features.b2b && <p className="v2-pending">New B2B contracts await effective policy. Accepted obligations and original-payment refunds remain visible here.</p>}
+        <V2Form title="Offer a company service contract" disabled={v.busy || !features.b2b} button="Offer exact terms" onSubmit={(d) => {
+          const side = String(d.get("side")), other = String(d.get("other"));
+          return v.run("contract.offer", { buyerCompanyId: side === "buyer" ? companyId : other, sellerCompanyId: side === "seller" ? companyId : other, side, title: d.get("title"), terms: d.get("terms"), amountCents: amount(d), kind: d.get("kind"), intervalDays: Number(d.get("interval")), startsAt: instant(d, "start"), endsAt: instant(d, "end"), milestones: String(d.get("kind")) === "milestone" ? String(d.get("milestones") ?? "").split("\n").filter((line) => line.trim()).map((line) => { const split=line.lastIndexOf(":"); const amountCents=parseCents(line.slice(split+1).trim()); if (split<1 || amountCents==null) throw new Error("Use one milestone per line: design: 100.00"); return {key:line.slice(0,split).trim(),amountCents}; }) : [] });
+        }}><label>Your company is the<select name="side"><option value="seller">Seller</option><option value="buyer">Buyer</option></select></label>
+          <label>Other company<select name="other" required>{data.counterparties.filter((c: View) => c.id !== companyId).map((c: View) => <option key={c.id} value={c.id}>{c.display_name}</option>)}</select></label>
+          <Field name="title" title="Service / project" /><Field name="amount" title="Price per agreed payment (J$)" type="number" />
+          <label>Payment type<select name="kind"><option value="one_time">One-time service</option><option value="milestone">Agreed milestones</option><option value="subscription">Subscription, invoiced by current period</option></select></label>
+          <Field name="milestones" title="For milestones: one key and J$ amount per line (design: 100.00); total must equal contract price" type="textarea" required={false} />
+          <Field name="interval" title="Subscription interval in calendar days" type="number" required={false} />
+          <Field name="start" title="Service starts (New York)" type="datetime-local" /><Field name="end" title="Service ends (New York)" type="datetime-local" />
+          <Field name="terms" title="Scope, delivery, acceptance, refund and termination terms; related interests" type="textarea" /><Consent />
+        </V2Form>
+        {data.contracts.map((contract: View) => { const side = contract.buyer_company_id === companyId ? "buyer" : "seller"; return <article className="v2-record" key={contract.id}>
+          <h3>{contract.title}</h3><p>{contract.buyer_name} buys from {contract.seller_name}. {money(contract.amount_cents)} · {contract.kind.replaceAll("_", " ")} · {contract.state}</p><p>{contract.terms}</p>
+          {contract.state === "offered" && !contract[`${side}_accepted_by`] && <V2Form title="Review and accept this contract" disabled={v.busy} button="Accept contract" onSubmit={() => v.run("contract.accept", { id: contract.id, side, termsHash: contract.terms_hash, consent: true })}><Consent /></V2Form>}
+          {contract.state === "active" && side === "seller" && <V2Form title="Issue invoice for delivered service" disabled={v.busy} button="Issue invoice" onSubmit={(d) => v.run("invoice.issue", { contractId: contract.id, dueAt: instant(d, "due"), periodKey: d.get("milestone"), evidence: d.get("evidence") })}><Field name="due" title="Due (New York)" type="datetime-local" />{contract.kind === "milestone" && <Field name="milestone" title="Agreed milestone key" />}<Field name="evidence" title="Delivery evidence and line items" type="textarea" /></V2Form>}
+          {contract.state !== "terminated" && <V2Form title="Terminate future service" disabled={v.busy} button="Stop new invoices" onSubmit={() => v.run("contract.terminate", { id: contract.id, side, termsHash: contract.terms_hash, consent: true })}><p>Accepted invoices, earned wages and refund obligations survive termination.</p><Consent title="I confirm termination under the accepted contract terms." /></V2Form>}
+          <small>Reference: {contract.id}</small></article>; })}
+        {!!data.procurement?.length && <><h3>Bank procurement receipts</h3>{data.procurement.map((b:View) => <article className="v2-record" key={b.id}><p>{b.program_key} · {money(b.amount_cents)} · {b.state}</p>{b.state === "paid" && b.refund_state !== "paid" && <V2Form title="Refund original bank procurement" disabled={v.busy} button="Issue or retry original refund" onSubmit={(d) => v.run("fiscal.refund",{id:b.id,reason:d.get("reason")})}><Field name="reason" title="Why the original project payment is being refunded" type="textarea" /></V2Form>}{b.refund_state && <p>Refund {b.refund_state}</p>}</article>)}</>}
+        {!data.contracts.length && <p>No company contracts yet.</p>}
+        {data.invoices.map((invoice: View) => <article className="v2-record" key={invoice.id}><h3>{invoice.title} · Invoice</h3><p>{money(invoice.amount_cents)} · {invoice.state} · Due {date(invoice.due_at)}</p><p>{invoice.delivery_evidence}</p>
+          {invoice.buyer_company_id === companyId && invoice.state === "issued" && <V2Form title="Accept invoice and delivery" disabled={v.busy} button="Record company payment obligation" onSubmit={() => v.run("invoice.accept", { id: invoice.id, termsHash: invoice.terms_hash, consent: true })}><Consent /></V2Form>}
+          {invoice.buyer_company_id === companyId && invoice.state === "accepted" && <button disabled={v.busy} onClick={() => void v.run("invoice.pay", { id: invoice.id })}>Pay accepted invoice</button>}
+          {invoice.seller_company_id === companyId && invoice.state === "paid" && invoice.refund_state !== "paid" && <V2Form title="Refund original buyer company" disabled={v.busy} button="Issue or retry full refund" onSubmit={(d) => v.run("invoice.refund", { id: invoice.id, reason: d.get("reason") })}><Field name="reason" title="Refund reason" type="textarea" /></V2Form>}
+          {invoice.refund_state && <p>Refund: {invoice.refund_state}</p>}<small>Reference: {invoice.id}</small></article>)}
+      </>}
+      {tab === "Ownership & acquisition" && <>
+        <p>A whole-company sale transfers ownership. Buyer consideration goes to the entitled sellers; the company's cash, capital and obligations stay with it.</p>
+        {!features.acquisitions && <p className="v2-pending">Quotes and settlement need an effective ownership-consent and valuation policy. Existing private frozen-share offers remain in JoeSE.</p>}
+        <V2Form title="Propose a whole-company acquisition" disabled={acq.busy || !features.acquisitions} button="Create a disclosed quote" onSubmit={(d) => acq.send("/economy/acquisitions", { companyId, buyer: d.get("buyer"), expiresAt: instant(d, "expires") })}><Field name="buyer" title="External buyer's JoeSE username" /><Field name="expires" title="Quote expires (New York)" type="datetime-local" /><p>Resolve outstanding orders/share reservations first. Every actual owner and the buyer must consent; other governance models require their own approved terms.</p></V2Form>
+        {acq.data && Array.isArray(acq.data) && acq.data.filter((q: View) => q.asset_id === companyId).map((q: View) => <AcquisitionOffer key={q.id} q={q} memberId={memberId} send={acq.send} busy={acq.busy} />)}
+      </>}
+    </>}
+  </section>;
+}
+export function AcquisitionOffer({ q, send, busy, memberId }: { q: View; send: (url: string, body: unknown) => Promise<unknown>; busy: boolean; memberId: string }) {
+  const buyer = q.snapshot.buyer.bank_customer_id === memberId, seller = q.snapshot.holdings.some((h: View) => h.bank_customer_id === memberId), proposer = q.snapshot.proposerBankCustomerId === memberId;
+  return <article className="v2-record"><h3>{q.snapshot.asset.name} · Acquisition offer</h3><p>Buyer: {q.snapshot.buyer.username} · {money(q.snapshot.priceCents)} · {q.state}</p><p>Capital {money(q.snapshot.lockedCapitalCents)}, operating cash {money(q.snapshot.operatingCents)}, confirmed liabilities {money(q.snapshot.liabilitiesCents)}, contingent assessments under review {money(q.snapshot.contingentLiabilitiesCents)}. Expires {date(q.expires_at)}.</p><p>{q.consents.length} parties have consented. Company cash will remain in the company. Acquired shares become frozen company shareholdings; a later cash sale requires an accepted private share offer, and Banking does not redeem them.</p>
+    {q.state === "quoted" && q.expires_at * 1000 > Date.now() && <>{(buyer || seller) && <V2Form title="Review and consent" disabled={busy} button="Consent to exact quote" onSubmit={() => send(`/economy/acquisitions/${q.id}/consent`, { termsHash: q.terms_hash, consent: true })}><Consent /></V2Form>}{buyer && <button disabled={busy} onClick={() => void send(`/economy/acquisitions/${q.id}/settle`, { consent: true, termsHash: q.terms_hash })}>Confirm funded acquisition</button>}{(buyer || proposer) && <button disabled={busy} onClick={() => void send(`/economy/acquisitions/${q.id}/cancel`, {})}>Withdraw offer</button>}</>}
+  </article>;
+}

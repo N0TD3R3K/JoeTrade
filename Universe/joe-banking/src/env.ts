@@ -14,6 +14,9 @@ export interface Env {
   JOESE_LOCAL_SERVICE_SECRET?: string;
   JOESE_CLIENT_ID?: string;
   JOESE_APP_ID?: string;
+  JOESE_API_URL?: string;
+  JOEAUTH_SERVICE_CLIENT_ID?: string;
+  JOEAUTH_SERVICE_CLIENT_SECRET?: string;
 }
 
 export interface Customer {

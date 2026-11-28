@@ -10,16 +10,21 @@ export function BankRate() {
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
   useEffect(() => {
-    void Promise.all([
-      api<{ weekly_rate_ppm: number | null }>("/rates/current"),
-      api<typeof history>("/rates/history"),
-    ])
-      .then(([r, h]) => {
-        setRate(r.weekly_rate_ppm);
-        setHistory(h);
-      })
-      .catch((e) => setError((e as Error).message))
-      .finally(() => setLoading(false));
+    let mounted = true, inFlight = false;
+    const refresh = async () => {
+      if (inFlight || document.visibilityState !== "visible") return;
+      inFlight = true;
+      try {
+        const [r,h] = await Promise.all([api<{weekly_rate_ppm:number|null}>("/rates/current"),api<typeof history>("/rates/history")]);
+        if (mounted) { setRate(r.weekly_rate_ppm); setHistory(h); setError(""); }
+      } catch (e) { if (mounted) setError((e as Error).message); }
+      finally { inFlight=false; if (mounted) setLoading(false); }
+    };
+    void refresh();
+    const timer=window.setInterval(() => void refresh(),15000), focus=()=>void refresh();
+    window.addEventListener("focus",focus);
+    document.addEventListener("visibilitychange",focus);
+    return ()=>{mounted=false;window.clearInterval(timer);window.removeEventListener("focus",focus);document.removeEventListener("visibilitychange",focus);};
   }, []);
   return (
     <section className="panel banking-products">
@@ -36,7 +41,7 @@ export function BankRate() {
       <p>
         Rate changes affect prospective variable interest. Accepted fixed loan
         terms keep their rate. At most two adjustments take effect each New York
-        week.
+        week. This page refreshes automatically; scheduled changes enter history only after they are applied.
       </p>
       {error && <p role="alert">{error}</p>}
       <div>
