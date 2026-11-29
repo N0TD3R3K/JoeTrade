@@ -9,7 +9,7 @@
     "ENVIRONMENT": "production",
     "ALLOWED_EMAIL_DOMAINS": "sstx.org,hamdenhall.org",
     "ALLOWED_ORIGINS": "https://stock.joe-univer.se,https://stock-console.joe-univer.se",
-    "REQUIRE_INVITE": "true",
+    "REQUIRE_INVITE": "false",
     "ENFORCE_TRADING_SCHEDULE": "true",
     "RESEND_FROM_EMAIL": "JOESE <noreply@joe-univer.se>",
     "EMAIL_VERIFICATION_TTL_MINUTES": "1440",

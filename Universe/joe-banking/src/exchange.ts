@@ -9,7 +9,8 @@ import {
   textField,
 } from "./http";
 import { createWire, recipient, resolveWire, summary, wires } from "./banking";
-import { demoEnabled } from "./auth";
+import { demoEnabled, liveIdentity } from "./auth";
+import { ensureJoeAuthMember } from "./membership";
 import { handleEconomyService, settleEconomyDelivery } from "./economy/routes";
 import { economyCommand } from "./economy/routes";
 const keys = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
@@ -88,6 +89,12 @@ export async function handleExchange(
   const u = new URL(r.url);
   if (!u.pathname.startsWith("/internal/joese/")) return null;
   await authorize(r, e);
+  if(u.pathname==="/internal/joese/members/enroll" && r.method==="POST") {
+    const body=await readBody(r);
+    const profile=await liveIdentity(textField(body.access_token,"JoeAuth access token",16384),e);
+    const member=await ensureJoeAuthMember(e,profile);
+    return json({customer_id:member.id,subject:member.joe_auth_user_id,username:member.username,email:profile.email,name:profile.name??member.display_name,role:member.role,status:member.status});
+  }
   if (u.pathname.startsWith("/internal/joese/economy/"))
     return handleEconomyService(r, e);
   const m =

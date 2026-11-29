@@ -9,7 +9,7 @@ import type { Env } from "../env";
 import type { SessionUser } from "./auth";
 import { HttpError, json, readJson } from "./http";
 import { digest } from "./financial-operations";
-import { bankBalance } from "./banking-client";
+import { bank, bankBalance } from "./banking-client";
 type Surface = "member" | "console";
 const keysets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 const seconds = () => Math.floor(Date.now() / 1000);
@@ -431,21 +431,30 @@ export async function handleCentralAuth(
     const profile = await live(tokens.access_token, e);
     if (profile.sub !== id.sub)
       throw new HttpError(401, "INVALID_IDENTITY", "Identity mismatch.");
-    const member = await e.DB.prepare(
-      "SELECT id,role,bank_customer_id FROM users WHERE joe_auth_user_id=? AND status='active'",
+    let member = await e.DB.prepare(
+      "SELECT id,role,status,bank_customer_id FROM users WHERE joe_auth_user_id=?",
     )
       .bind(id.sub)
-      .first<{ id: string; role: string; bank_customer_id: string }>();
+      .first<{ id: string; role: string; status:string; bank_customer_id: string|null }>();
+    if(surf==="member" && (!member || (member.status==="active" && member.role==="member"))) {
+      const linked=await bank<{customer_id:string;subject:string;username:string;email:string;name:string;role:string;status:string}>(e,"/members/enroll",{access_token:tokens.access_token});
+      if(linked.subject!==id.sub || linked.role!=="member" || linked.status!=="active" || (member?.bank_customer_id && member.bank_customer_id!==linked.customer_id))
+        throw new HttpError(403,"BANK_LINK_REQUIRED","The banking identity link is unavailable.");
+      await e.DB.prepare("INSERT INTO users(id,joe_auth_user_id,bank_customer_id,email,username,password_hash,password_salt,role,status,verified_at) VALUES(?,?,?,?,?,'NO_PASSWORD_LOGIN','NO_PASSWORD_LOGIN','member','active',CURRENT_TIMESTAMP) ON CONFLICT(joe_auth_user_id) WHERE joe_auth_user_id IS NOT NULL DO NOTHING")
+        .bind(linked.customer_id,id.sub,linked.customer_id,linked.email,linked.username).run();
+      await e.DB.prepare("UPDATE users SET bank_customer_id=? WHERE joe_auth_user_id=? AND role='member' AND status='active' AND bank_customer_id IS NULL").bind(linked.customer_id,id.sub).run();
+      member=await e.DB.prepare("SELECT id,role,status,bank_customer_id FROM users WHERE joe_auth_user_id=?").bind(id.sub).first();
+    }
     if (
-      !member ||
+      !member || member.status!=="active" ||
       (surf === "member"
         ? member.role !== "member"
         : !["operator", "administrator"].includes(member.role))
     )
       throw new HttpError(
         403,
-        "MEMBERSHIP_REQUIRED",
-        "Your verified JoeAuth account needs the appropriate product membership.",
+        "ACCESS_DENIED",
+        surf==="console"?"Console access requires a staff role.":"This account is unavailable for member trading.",
       );
     if (surf === "member") {
       if (

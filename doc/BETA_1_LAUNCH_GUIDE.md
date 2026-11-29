@@ -71,7 +71,7 @@ Banking and Exchange check the exact trusted client/app IDs for settlement and
 ownership operations. New cross-app member delegation is a separate permission.
 
 Copy `launch/settings.example.json` to `launch/settings.local.json`. Fill in
-Cloudflare IDs, all app identifiers and a reviewed `members` list. Do not put
+Cloudflare IDs, all app identifiers and a reviewed staff `members` list. Do not put
 secrets in this file. Each member record has this shape:
 
 ```json
@@ -84,8 +84,10 @@ secrets in this file. Each member record has this shape:
 }
 ```
 
-Roles are `member`, `operator` or `administrator`. At least one reviewed
-`administrator` is required. Use actual verified JoeAuth subject IDs, never an
+Regular users now join automatically after verified JoeAuth sign-in to Banking or JoeSE; they do not need an invitation or pre-created membership. Accounts are linked by immutable JoeAuth subject and start at zero balance.
+
+The initial roster is required only to establish staff access. Roles are `member`, `operator` or `administrator`; optionally pre-provisioned member records remain supported. At least one reviewed
+`administrator` is required for Console administration. Use actual verified JoeAuth subject IDs, never an
 email address as the identity key. Members receive separate zero-balance bank
 accounts and linked Exchange identities. Staff receive the appropriate linked
 staff role, not a trading balance. No usable password or demo operator is added.
@@ -161,7 +163,7 @@ Banking validates EdDSA signature/key, issuer, target client/registered slug,
 dedicated token type, subject, source actor, scopes and expiry. It also calls
 JoeAuth delegation introspection on every delegated request, checking current
 revocation/user/target/blacklist state. Revocation or an unavailable authorization
-check does not grant access. A JoeAuth user still needs an active Banking membership.
+check does not grant access. Web sign-in automatically creates a linked Banking membership. Existing suspensions and account restrictions remain enforced.
 
 Available server endpoints under `https://bank.joe-univer.se/v1/delegated`:
 
@@ -207,7 +209,7 @@ then the engine. No live deployment was performed during release preparation.
 
 Initial production data has J$100,000 bank reserves, a 1.000% weekly rate, the
 12 reference listings and issuer inventory, no customer trades, no newly created
-companies and no test identities. New reviewed members start with zero cash.
+companies and no test identities. New members automatically registered through JoeAuth sign-in start with zero cash.
 Opening grants, loan products/budgets, new fiscal programs and JUTL/JUEP approval
 are not enabled by software installation. If members should receive the existing
 planned J$10,000 opening grant, explicitly review/approve that banking policy and

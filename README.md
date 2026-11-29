@@ -21,7 +21,7 @@ scoped balance/receipt reads and member-confirmed payment requests.
 
 Read **[the beta launch guide](doc/BETA_1_LAUNCH_GUIDE.md)** before deploying.
 Cloudflare IDs, JoeAuth registrations/secrets and reviewed member/admin identities
-must be supplied by the deployment owner. No cloud deployment has been performed.
+must be supplied by the deployment owner. Regular users automatically become linked members when signing in with JoeAuth; only staff access needs explicit provisioning. No cloud deployment has been performed.
 
 The **[release report](doc/BETA_1_RELEASE_REPORT.txt)** records validation, the
 requested data reset and remaining launch setup. Historical plans and handoffs

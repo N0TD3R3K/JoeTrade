@@ -119,9 +119,9 @@ describe("JoeAuth integration", () => {
     ).rejects.toMatchObject({ code: "LOGIN_EXPIRED" });
   });
 
-  it("returns to the exact company payment page after a linked JoeAuth callback without creating money or authorizing a payment", async () => {
+  it.each([true,false])("returns to checkout after JoeAuth sign-in (already linked: %s), without creating money", async (linked) => {
     const { issue, publicJwk } = await identity();
-    d1.db.exec(
+    if(linked)d1.db.exec(
       "UPDATE bank_customers SET joe_auth_user_id = 'auth-alice' WHERE id = 'demo-alice'",
     );
     const login = await startLogin(
@@ -154,7 +154,7 @@ describe("JoeAuth integration", () => {
         return Response.json({
           sub: "auth-alice",
           name: "Alice Joe",
-          email: "alice@example.test",
+          email: linked?"alice@example.test":"new-alice@example.test",
           email_verified: true,
         });
       }),
@@ -177,7 +177,9 @@ describe("JoeAuth integration", () => {
       new Request(env.APP_ORIGIN, { headers: { cookie: sessionCookie } }),
       env,
     );
-    expect(session?.customer.id).toBe("demo-alice");
+    expect(session?.customer.joe_auth_user_id).toBe("auth-alice");
+    if(linked)expect(session?.customer.id).toBe("demo-alice");
+    else expect(session?.customer.id).toMatch(/^member_/);
     expect(session?.kind).toBe("joeauth");
     const stored = d1.db
       .prepare("SELECT access_token_cipher, token_hash FROM sessions")
@@ -186,7 +188,7 @@ describe("JoeAuth integration", () => {
     expect(stored.token_hash).not.toBe(sessionCookie.split("=")[1]);
     expect(
       d1.db.prepare("SELECT COUNT(*) AS count FROM bank_customers").get(),
-    ).toMatchObject({ count: 2 });
+    ).toMatchObject({ count: linked?2:3 });
     expect(
       d1.db.prepare("SELECT COUNT(*) AS count FROM ledger_transactions").get(),
     ).toMatchObject({ count: 2 });

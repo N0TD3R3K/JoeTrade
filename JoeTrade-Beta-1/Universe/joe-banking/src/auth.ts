@@ -114,7 +114,7 @@ export async function validateClaims(
   return payload;
 }
 
-async function liveIdentity(
+export async function liveIdentity(
   accessToken: string,
   env: Env,
 ): Promise<{
@@ -412,17 +412,7 @@ export async function completeLogin(request: Request, env: Env) {
       "IDENTITY_MISMATCH",
       "JoeAuth identity could not be verified.",
     );
-  const customer = await env.DB.prepare(
-    "SELECT id FROM bank_customers WHERE joe_auth_user_id = ? AND status IN ('active', 'frozen')",
-  )
-    .bind(identity.sub)
-    .first<{ id: string }>();
-  if (!customer)
-    throw new ApiError(
-      403,
-      "MEMBERSHIP_REQUIRED",
-      "Your JoeAuth account is not linked to a banking membership yet. Contact the Joe team.",
-    );
+  const customer = await (await import("./membership")).ensureJoeAuthMember(env,profile);
   const ttl = Math.min(900, Number(access.exp) - now());
   if (ttl <= 0)
     throw new ApiError(401, "LOGIN_EXPIRED", "Start sign-in again.");

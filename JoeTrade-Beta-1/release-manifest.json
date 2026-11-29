@@ -20,7 +20,8 @@
     "referenceListings": 12,
     "testAccountsIncluded": false,
     "customerTransactionsIncluded": false,
-    "policyPublicationAutomatic": false
+    "policyPublicationAutomatic": false,
+    "automaticJoeAuthMembership": true
   },
   "launchCommands": [
     "npm run beta:install",
@@ -36,11 +37,11 @@
     "Cloudflare account and two NEW D1 databases",
     "five approved confidential JoeAuth app identities and exact callbacks",
     "Worker secrets and lifecycle webhooks",
-    "reviewed linked administrator/member roster",
+    "reviewed linked administrator/staff roster",
     "Banking delegation opt-in and target scopes",
     "live sign-in, payment, role and scheduler smoke testing before invitations"
   ],
-  "fileBytes": 4270499,
+  "fileBytes": 4282981,
   "files": {
     ".gitignore": "80a51edd1a753b25de7deae116a86901829f7fe3d4284a614d25e75210e07791",
     "LICENSE": "0c6804aa0f31539625ff1ed3bedef879b4d1cfab001fed255c683a6234c575c0",
@@ -60,13 +61,13 @@
     "Universe/joe-banking/dist/client/assets/index-Ryk2AAov.js": "45f31b6f4f5a64385fe691dd77cafc7b57200079c61506e7b80444b7b1a52450",
     "Universe/joe-banking/dist/client/assets/index-rP0_3otl.css": "2179dfb4d5fb5cd579a3e62ddc4bb698d8dc6be9ac2789117492adfef73be298",
     "Universe/joe-banking/dist/client/index.html": "32fd1032f19fcd545234668517b4f6e3f5946e1be84a9f1132f9d5104be5c4b3",
-    "Universe/joe-banking/dist/worker/index.js": "55fca0bc492b7dcebdd371e414edc1dca836caba09ba02cc55a3cb39cac34a09",
+    "Universe/joe-banking/dist/worker/index.js": "e9dd064c80e63f1027dbf948de7b4114b5b2274e49b6f5cc01c4d72118d2b9fc",
     "Universe/joe-banking/dist/worker-production/index.js": "ca9a1f81e48ca043d57c0ea4e0bd8ef5962ac8169e0d39b94339f83acac41acb",
     "Universe/joe-banking/index.html": "dcd1c8d97f54c4291b99991c6f57551f4d820d2910ac81b3cd306056440fabcc",
     "Universe/joe-banking/package-lock.json": "01f2c6fa87600a1639fe9254f452e2d2d2ede440ca7c58e9d1a18577e12b3411",
     "Universe/joe-banking/package.json": "1b7d19a37d96d82e7357fd6b555d527d063ea50d7cabcdf65bf66c28558dfac4",
     "Universe/joe-banking/public/_headers": "1f2153148a867b0f0f55e1bafa2822735e428059fb4407ee8ad9a62925e1ebb8",
-    "Universe/joe-banking/src/auth.ts": "69393d9e36ed7c18bde9b7fe5176a3de5cc2fb9b7b88c1b58244a824fdd14505",
+    "Universe/joe-banking/src/auth.ts": "935b268c75ec548fdbcdec80d65e2c81ee6199cff275b20e26851d014326e3f0",
     "Universe/joe-banking/src/banking.ts": "070f789faba7e7c01432e4fcd7fe875ed09f78f2a5cf62310bc0b04039b15e0b",
     "Universe/joe-banking/src/delegation.ts": "a8132dbf18f21f3b59804cd4f08c6608e0684457401c2c7eabeaf3462862bd9a",
     "Universe/joe-banking/src/economy/business.ts": "44333930e8b21d094c399145bdbae466954d6e084f11d24f9740d261ded56fc3",
@@ -89,7 +90,7 @@
     "Universe/joe-banking/src/economy/v2-views.ts": "c57a8b1513cb2a0b8c7228a570637790cfbe72eb96a1a97a8082d6c1a635c551",
     "Universe/joe-banking/src/economy-foundation.ts": "e7f17af73b01cd33845ca2064f4ebfe307411273680de568db2ae278c313f4a0",
     "Universe/joe-banking/src/env.ts": "e5ef0bcab5eab5c0401a839999fb607fea88bc280a1afbbcf4cc2fe6ee8a995f",
-    "Universe/joe-banking/src/exchange.ts": "8d03b63bfac0024da8e629095b5c0cd250326557e0281845bc98e640ed786f56",
+    "Universe/joe-banking/src/exchange.ts": "66a2807c44ef6fc9aa2dfd7e198e8519d4847a38d4078a8b5e119f475c58510c",
     "Universe/joe-banking/src/http.ts": "029879ca24128701536cc8e597c494dac5e1ea027e9f378ba5b5b1fe2a8fedc3",
     "Universe/joe-banking/src/index.ts": "0a692757c8082a8cbe11ca8089a1b0533a88feef5102376b4a9a2bc5e1daa805",
     "Universe/joe-banking/tsconfig.json": "17bc7ce3835a7515e0666baa591eadb7bebea658f9b4f8ad8aeed8b31aac26a4",
@@ -221,7 +222,7 @@
     "Universe/joe-stock-exchange/workers/exchange-api/src/lib/auth.ts": "d0a92e579245d0fc56c578234b0cc1b36b4aa505796b17aac1a89d84832bd2ef",
     "Universe/joe-stock-exchange/workers/exchange-api/src/lib/banking-client.ts": "5768c2feb37395ec0edb016574b5611dd65ed23ed323d82668e1f83786a52b35",
     "Universe/joe-stock-exchange/workers/exchange-api/src/lib/banking-service.ts": "4bf66b22178c2cff00c477bfc740e70137fb0044c00a18e2bd9639eed663f371",
-    "Universe/joe-stock-exchange/workers/exchange-api/src/lib/central-auth.ts": "12310bc1b13cf54f8149c025fd9581a31dd45059a84c3e7c67d92a0d7f3c7a30",
+    "Universe/joe-stock-exchange/workers/exchange-api/src/lib/central-auth.ts": "977f792a438495cc5c45ad6411c7b9c9cb7cbc8c470f30e8057910ea3d215b19",
     "Universe/joe-stock-exchange/workers/exchange-api/src/lib/cost-basis.ts": "79a78212e3b21b6556aceacbf5a0933cd6b953347444c45a629ca304ed44c0a4",
     "Universe/joe-stock-exchange/workers/exchange-api/src/lib/crypto.ts": "9d17989738cd04b478a633ebaba6ac857292aa481e16dbd6a68a977abda78a51",
     "Universe/joe-stock-exchange/workers/exchange-api/src/lib/economy-delivery.ts": "197c47feae079c3c513656dcfbdebae8a8d80f48550022f4801ee97ebaa4f6d4",
@@ -275,6 +276,8 @@
     "Universe/shared/governance/transition.ts": "fbcbe952dac80acbc1a18bd2bb054ce5b41a9c6a5da0fec8f92816127efc6750",
     "integrations/joeauth-bank-client.mjs": "c78ecc0d6070a1cf2a96c9f09f3df9809a8dca677300e8f8f36a69ad9102d170",
     "launch/beta.mjs": "544be21ffc404cd8c761f8712e9c0f5f249a2082583a4597fb733300b6616049",
-    "package.json": "a2c5b2585d8cc59222c5b535d57bc0ef4f834782ec0091334df301094540cca6"
-  }
+    "package.json": "a2c5b2585d8cc59222c5b535d57bc0ef4f834782ec0091334df301094540cca6",
+    "Universe/joe-banking/src/membership.ts": "01cb6cd17e268654225db5ff90ef08b3f75ea5238dc5c4e7cc71b68241c7aec1"
+  },
+  "membershipUpdate": "Verified JoeAuth web sign-in automatically creates linked member accounts. Console staff roles remain explicit."
 }

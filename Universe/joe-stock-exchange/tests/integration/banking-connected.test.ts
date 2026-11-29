@@ -1327,4 +1327,40 @@ describe("JoeTrade connected economy", () => {
     const demand=await demandPressureForAsset(env.DB,String(asset.id),"stock",new Date(Date.now()+1000));expect(demand.buyQuantity+demand.sellQuantity).toBe(Number(trades));expect(demand.buyQuantity).toBe(1);expect(demand.pressure).toBe(.03/60);
   });
 
+  it("automatically links a new JoeAuth member and Bank account on sign-in, while keeping Console staff-only",async()=>{
+    const upstreamFetch=globalThis.fetch,issuer=`https://signup-${crypto.randomUUID()}.example.test`;
+    env.JOEAUTH_ISSUER=issuer;be.JOEAUTH_ISSUER=issuer;
+    env.JOEAUTH_CLIENT_ID="signup-member-client";env.JOEAUTH_CLIENT_SECRET="synthetic-member-secret";
+    env.JOEAUTH_CONSOLE_CLIENT_ID="signup-console-client";env.JOEAUTH_CONSOLE_CLIENT_SECRET="synthetic-console-secret";
+    const keys=await generateKeyPair("EdDSA"),jwk={...await exportJWK(keys.publicKey),kid:"signup-key",alg:"EdDSA"};
+    let nonce="";
+    const sign=(claims:Record<string,unknown>,aud:string)=>new SignJWT(claims).setProtectedHeader({alg:"EdDSA",kid:"signup-key"}).setIssuer(issuer).setAudience(aud).setSubject("new-joeauth-subject").setIssuedAt().setExpirationTime("15m").sign(keys.privateKey);
+    vi.stubGlobal("fetch",vi.fn(async(input:RequestInfo|URL,init?:RequestInit)=>{
+      const url=String(input);
+      if(url.startsWith(issuer)){
+        if(url.endsWith("jwks.json"))return Response.json({keys:[jwk]});
+        if(url.endsWith("/token")){const aud=new URLSearchParams(String(init?.body)).get("client_id")!;return Response.json({id_token:await sign({nonce,email_verified:true},aud),access_token:await sign({token_type:"user",client_id:aud,scope:"openid profile email"},aud)});}
+        return Response.json({sub:"new-joeauth-subject",email:"new-joeauth-member@example.test",email_verified:true,name:"New Joe member",role:"administrator"});
+      }
+      return upstreamFetch(input,init);
+    }));
+    const signin=async(surface:"member"|"console")=>{
+      const origin=surface==="member"?env.APP_ORIGIN!:env.CONSOLE_ORIGIN!;
+      const login=await exchangeWorker.fetch(new Request(`${origin}/v1/sso/${surface}/login`),env);
+      const target=new URL(login.headers.get("location")!);nonce=target.searchParams.get("nonce")!;
+      return exchangeWorker.fetch(new Request(`${origin}/v1/sso/${surface}/callback?code=synthetic-code&state=${target.searchParams.get("state")}`,{headers:{cookie:login.headers.get("set-cookie")!.split(";")[0]}}),env);
+    };
+    const journals=bankDB.db.prepare("SELECT COUNT(*) AS n FROM ledger_transactions").get()!.n;
+    expect((await signin("member")).status).toBe(302);
+    const member=db.db.prepare("SELECT * FROM users WHERE joe_auth_user_id='new-joeauth-subject'").get()!;
+    const bankMember=bankDB.db.prepare("SELECT * FROM bank_customers WHERE joe_auth_user_id='new-joeauth-subject'").get()!;
+    expect(member.role).toBe("member");expect(bankMember.role).toBe("member");expect(member.bank_customer_id).toBe(bankMember.id);
+    expect(bankDB.db.prepare("SELECT COUNT(*) AS n,SUM(posted_cents) AS balance FROM bank_accounts WHERE customer_id=?").get(String(bankMember.id))).toMatchObject({n:2,balance:0});
+    expect((await signin("member")).status).toBe(302);
+    expect(db.db.prepare("SELECT COUNT(*) AS n FROM users WHERE joe_auth_user_id='new-joeauth-subject'").get()?.n).toBe(1);
+    expect(bankDB.db.prepare("SELECT COUNT(*) AS n FROM ledger_transactions").get()?.n).toBe(journals);
+    expect((await signin("console")).status).toBe(403);
+    db.db.prepare("UPDATE users SET status='suspended' WHERE id=?").run(String(member.id));expect((await signin("member")).status).toBe(403);
+  });
+
 });
