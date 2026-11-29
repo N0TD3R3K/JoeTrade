@@ -7,6 +7,7 @@ export interface Env {
   JOEAUTH_ISSUER: string;
   JOEAUTH_CLIENT_ID?: string;
   JOEAUTH_APP_ID?: string;
+  JOEAUTH_APP_SLUG?: string;
   JOEAUTH_CLIENT_SECRET?: string;
   JOEAUTH_WEBHOOK_SECRET?: string;
   SESSION_SECRET?: string;

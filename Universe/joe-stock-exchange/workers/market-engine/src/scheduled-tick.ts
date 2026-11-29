@@ -1,5 +1,6 @@
 import {
   newYorkMarketParts,
+  isScheduledMarketTick,
   nextBelowOneCloseCount,
   quoteForPrice,
   shouldDelistStock,
@@ -29,6 +30,9 @@ interface AssetRow extends Record<string, unknown> {
   hourly_cap: number;
   daily_cap: number;
   below_one_close_count: number;
+  tick_hour_key: string | null;
+  tick_hour_open_cents: number | null;
+  market_session_date: string | null;
 }
 
 export interface TickOutcome {
@@ -43,12 +47,14 @@ export async function runScheduledTick(
   force = false,
 ): Promise<TickOutcome> {
   const parts = newYorkMarketParts(scheduledAt);
-  const tickKey = `${parts.dateKey}T${String(parts.hour).padStart(2, "0")}:00:00[America/New_York]`;
-  if (!force && (parts.minute !== 0 || parts.hour < 14 || parts.hour > 22)) {
+  const hourKey = `${parts.dateKey}T${String(parts.hour).padStart(2, "0")}`;
+  const tickKey = `${hourKey}:${String(parts.minute).padStart(2,"0")}:00[America/New_York]`;
+  if (!force && !isScheduledMarketTick(scheduledAt)) {
     return { status: "ignored", tickKey, assetCount: 0 };
   }
   const marketHour =
-    force && (parts.hour < 14 || parts.hour > 22) ? 14 : parts.hour;
+    force && !isScheduledMarketTick(scheduledAt) ? 14 : parts.hour;
+  const closing = marketHour === 22 && parts.minute === 0;
   const mood = deterministicMarketMood(tickKey);
   const proposedTickId = `tick_${crypto.randomUUID().replaceAll("-", "")}`;
   if (env.BANKING_MODE === "connected")
@@ -80,7 +86,7 @@ export async function runScheduledTick(
     await env.DB.prepare(
       `UPDATE news_events
           SET status = 'published', published_at = COALESCE(published_at, CURRENT_TIMESTAMP), updated_at = CURRENT_TIMESTAMP
-        WHERE status = 'scheduled' AND publish_at <= ?`,
+        WHERE status = 'scheduled' AND unixepoch(publish_at) <= unixepoch(?)`,
     )
       .bind(scheduledAt.toISOString())
       .run();
@@ -93,8 +99,9 @@ export async function runScheduledTick(
 
     for (const asset of assets.results) {
       const currentPrice = Number(asset.current_price_cents);
-      const openingPrice =
-        marketHour === 14 ? currentPrice : Number(asset.open_price_cents);
+      const opening = asset.market_session_date !== parts.dateKey;
+      const openingPrice = opening ? currentPrice : Number(asset.open_price_cents);
+      const hourOpening = asset.tick_hour_key !== hourKey ? currentPrice : Number(asset.tick_hour_open_cents ?? currentPrice);
       const news = await newsImpactForAsset(env.DB, asset.ticker, scheduledAt);
       const demand = await demandPressureForAsset(
         env.DB,
@@ -116,12 +123,13 @@ export async function runScheduledTick(
         newsImpact: news.total,
         demandPressure: demand.pressure,
         hourlyCap: Number(asset.hourly_cap),
+        hourOpeningPriceCents: hourOpening,
         dailyCap: Number(asset.daily_cap),
       });
       let belowCount = Number(asset.below_one_close_count);
       let delisted = false;
       let finalPrice = result.nextPriceCents;
-      if (marketHour === 22 && asset.asset_type === "stock") {
+      if (closing && asset.asset_type === "stock") {
         belowCount = nextBelowOneCloseCount(belowCount, result.nextPriceCents);
         delisted = shouldDelistStock(belowCount);
         if (delisted) finalPrice = 0;
@@ -137,35 +145,36 @@ export async function runScheduledTick(
       }
       const high = Math.max(Number(asset.high_price_cents), finalPrice);
       const low =
-        marketHour === 14
-          ? finalPrice
+        opening
+          ? Math.min(currentPrice,finalPrice)
           : Math.min(Number(asset.low_price_cents), finalPrice);
       tickStatements.push(
         env.DB.prepare(
           `UPDATE assets SET
              current_price_cents = ?,
-             open_price_cents = CASE WHEN ? = 14 THEN ? ELSE open_price_cents END,
-             high_price_cents = CASE WHEN ? = 14 THEN ? ELSE ? END,
-             low_price_cents = CASE WHEN ? = 14 THEN ? ELSE ? END,
-             close_price_cents = CASE WHEN ? = 22 THEN ? ELSE close_price_cents END,
-             previous_close_cents = CASE WHEN ? = 14 THEN close_price_cents ELSE previous_close_cents END,
-             below_one_close_count = ?, active = ?, updated_at = CURRENT_TIMESTAMP
+             open_price_cents = CASE WHEN ? = 1 THEN ? ELSE open_price_cents END,
+             high_price_cents = CASE WHEN ? = 1 THEN ? ELSE ? END,
+             low_price_cents = CASE WHEN ? = 1 THEN ? ELSE ? END,
+             close_price_cents = CASE WHEN ? = 1 THEN ? ELSE close_price_cents END,
+             previous_close_cents = CASE WHEN ? = 1 THEN close_price_cents ELSE previous_close_cents END,
+             below_one_close_count = ?, active = ?, tick_hour_key=?, tick_hour_open_cents=?, market_session_date=?, updated_at = CURRENT_TIMESTAMP
            WHERE id = ?`,
         ).bind(
           finalPrice,
-          marketHour,
+          opening ? 1 : 0,
           currentPrice,
-          marketHour,
-          finalPrice,
+          opening ? 1 : 0,
+          Math.max(currentPrice,finalPrice),
           high,
-          marketHour,
-          finalPrice,
+          opening ? 1 : 0,
+          Math.min(currentPrice,finalPrice),
           low,
-          marketHour,
+          closing ? 1 : 0,
           finalPrice,
-          marketHour,
+          opening ? 1 : 0,
           belowCount,
           delisted ? 0 : 1,
+          hourKey, hourOpening, parts.dateKey,
           asset.id,
         ),
         env.DB.prepare(
@@ -195,7 +204,7 @@ export async function runScheduledTick(
         delisted,
       };
     }
-    if (marketHour === 22 && env.BANKING_MODE !== "connected") {
+    if (closing && env.BANKING_MODE !== "connected") {
       const loanInterest = await loanInterestStatements(env.DB, parts.dateKey);
       tickStatements.push(...loanInterest.statements);
       explanations.joeBank = {
@@ -205,7 +214,7 @@ export async function runScheduledTick(
     }
     tickStatements.push(
       env.DB.prepare(
-        "UPDATE rate_market_event_links SET consumed_tick_id=? WHERE consumed_tick_id IS NULL AND news_event_id IN (SELECT id FROM news_events WHERE status='published' AND published_at<=?)",
+        "UPDATE rate_market_event_links SET consumed_tick_id=? WHERE consumed_tick_id IS NULL AND news_event_id IN (SELECT id FROM news_events WHERE status='published' AND unixepoch(published_at)<=unixepoch(?))",
       ).bind(tickId, scheduledAt.toISOString()),
     );
     tickStatements.push(

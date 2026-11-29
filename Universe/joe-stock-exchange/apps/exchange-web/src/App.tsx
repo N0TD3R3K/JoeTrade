@@ -9,7 +9,7 @@ import type {
   PortfolioSnapshot,
   UserPreferences,
 } from "@joese/contracts";
-import { formatJoellars, formatQuantity } from "@joese/ui";
+import { formatJoellars, formatQuantity, formatMarketTime } from "@joese/ui";
 import {
   BookOpen,
   ChevronLeft,
@@ -265,10 +265,7 @@ export function App() {
               </strong>
               <span>
                 <Clock3 size={14} /> Next tick{" "}
-                {new Date(market.nextTickAt).toLocaleTimeString([], {
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
+                {formatMarketTime(market.nextTickAt)}
               </span>
             </>
           ) : (

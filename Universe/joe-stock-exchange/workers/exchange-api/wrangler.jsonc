@@ -5,12 +5,6 @@
   "compatibility_date": "2026-11-11",
   "upload_source_maps": true,
   "workers_dev": false,
-  "routes": [
-    {
-      "pattern": "stock-api.joe-univer.se",
-      "custom_domain": true,
-    },
-  ],
   "vars": {
     "ENVIRONMENT": "production",
     "ALLOWED_EMAIL_DOMAINS": "sstx.org,hamdenhall.org",
@@ -41,6 +35,6 @@
     "enabled": true,
   },
   "triggers": {
-    "crons": ["*/5 * * * *"],
+    "crons": ["* * * * *"],
   },
 }

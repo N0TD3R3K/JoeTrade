@@ -1,5 +1,5 @@
 import type { PricePoint } from "@joese/contracts";
-import { formatJoellars } from "@joese/ui";
+import { formatJoellars, formatMarketTime } from "@joese/ui";
 import { useId, useMemo, useState } from "react";
 
 interface Props {
@@ -43,7 +43,7 @@ export function PriceChart({ points, positive, growthColor, fallColor }: Props) 
       {active && (
         <div className="chart-tooltip" style={{ left: `${(active.x / width) * 100}%`, top: `${(active.y / height) * 100}%` }}>
           <strong>{formatJoellars(active.point.priceCents)}</strong>
-          <span>{new Date(active.point.recordedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric" })}</span>
+          <span>{formatMarketTime(active.point.recordedAt,true)}</span>
         </div>
       )}
       <svg className="price-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Price fluctuation chart" onMouseLeave={() => setHovered(null)}>

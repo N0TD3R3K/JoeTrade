@@ -1324,7 +1324,7 @@ describe("JoeTrade connected economy", () => {
     const order=await call(alice,"/orders",{ticker:asset.ticker,side:"buy",quantity:1,limitPriceCents:Number(asset.current_price_cents)+100});expect(order.status).toBe(201);
     const trades=db.db.prepare("SELECT COUNT(*) AS n FROM trades WHERE asset_id=?").get(String(asset.id))!.n;
     expect(Number(trades)).toBeGreaterThan(0);
-    const demand=await demandPressureForAsset(env.DB,String(asset.id),"stock",new Date(Date.now()+5*60*1000));expect(demand.buyQuantity+demand.sellQuantity).toBe(Number(trades));expect(demand.buyQuantity).toBe(1);expect(demand.pressure).toBe(.03);
+    const demand=await demandPressureForAsset(env.DB,String(asset.id),"stock",new Date(Date.now()+1000));expect(demand.buyQuantity+demand.sellQuantity).toBe(Number(trades));expect(demand.buyQuantity).toBe(1);expect(demand.pressure).toBe(.03/60);
   });
 
 });

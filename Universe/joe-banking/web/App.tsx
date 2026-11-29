@@ -301,7 +301,8 @@ function BankApp() {
             <p>Your account, at home in the Joe Universe.</p>
             <p><a href="/rules">Read the public rules & policies draft</a></p>
             {banners}
-            {page === "Company payment" && <PublicPaymentSummary id={window.location.pathname.split("/")[2] ?? "invalid"}/>}
+            {page === "Company payment" && window.location.pathname.startsWith("/pay/request/") && <p>Sign in to review the payment request intended for your Banking account. No payment is made by opening this page.</p>}
+            {page === "Company payment" && !window.location.pathname.startsWith("/pay/request/") && <PublicPaymentSummary id={window.location.pathname.split("/")[2] ?? "invalid"}/>}
             {auth?.joeauth_configured ? (
               <a className="button primary wide" href={`/v1/auth/login?returnTo=${encodeURIComponent(window.location.pathname)}`}>
                 <LockKeyhole size={17} /> Continue with JoeAuth
@@ -674,7 +675,7 @@ function BankApp() {
                   </section>
                 </>
               )}
-              {page === "Company payment" && balance && <DirectPayments key={`${member.id}:${window.location.pathname}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} linkId={window.location.pathname.split("/")[2] ?? "invalid"} onChanged={load} />}
+              {page === "Company payment" && balance && <DirectPayments key={`${member.id}:${window.location.pathname}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} linkId={window.location.pathname.startsWith("/pay/request/")?undefined:window.location.pathname.split("/")[2] ?? "invalid"} requestId={window.location.pathname.startsWith("/pay/request/")?window.location.pathname.split("/")[3]??"invalid":undefined} onChanged={load} />}
               {page === "Transaction" && balance && <DirectPayments key={`receiving:${member.id}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} onChanged={load} />}
               {page === "Transaction" && balance && (
                 <div className="transaction-grid">

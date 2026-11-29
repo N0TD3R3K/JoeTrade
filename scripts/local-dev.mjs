@@ -98,8 +98,8 @@ writeFileSync(
       main: path.join(exchange, "workers/market-engine/src/index.ts"),
       compatibility_date: "2026-11-11",
       workers_dev: false,
-      vars: { BANKING_MODE: "connected" },
-      triggers: { crons: ["0 * * * *"] },
+      vars: { BANKING_MODE: "connected", ENVIRONMENT: "local" },
+      triggers: { crons: ["* * * * *"] },
       d1_databases: [
         {
           binding: "DB",
@@ -288,8 +288,8 @@ async function jobs() {
           `Local scheduled work on ${port} will retry (${response.status}).`,
         );
     }
-    const hour = new Date(
-      Math.floor(Date.now() / 3600000) * 3600000,
+    const minute = new Date(
+      Math.floor(Date.now() / 60000) * 60000,
     ).toISOString();
     const response = await fetch("http://127.0.0.1:8791/run", {
       method: "POST",
@@ -297,7 +297,7 @@ async function jobs() {
         "content-type": "application/json",
         "x-internal-api-key": secret,
       },
-      body: JSON.stringify({ scheduledAt: hour, force: false }),
+      body: JSON.stringify({ scheduledAt: minute, force: false }),
       signal: AbortSignal.timeout(12000),
     });
     if (!response.ok)

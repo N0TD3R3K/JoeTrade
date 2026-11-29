@@ -29,19 +29,21 @@ export async function newsImpactForAsset(
       `SELECT n.id, n.headline, n.direction, n.severity, n.duration_ticks, n.published_at, n.category, l.consumed_tick_id
        FROM news_events n LEFT JOIN rate_market_event_links l ON l.news_event_id=n.id
       WHERE status = 'published' AND published_at IS NOT NULL
-        AND published_at <= ? AND affected_tickers_json LIKE ?
-        AND (category='monetary_policy' OR published_at >= datetime(?, '-4 hours'))
+        AND unixepoch(published_at) <= unixepoch(?) AND affected_tickers_json LIKE ?
+        AND (category='monetary_policy' OR unixepoch(published_at) >= unixepoch(?) - 240)
       ORDER BY published_at ASC`,
     )
     .bind(scheduledAt.toISOString(), `%"${ticker}"%`, scheduledAt.toISOString())
     .all<Record<string, unknown>>();
   const events: AppliedNews[] = [];
   for (const row of rows.results) {
-    const ageHours = Math.max(
+    const stamp=String(row.published_at).replace(" ","T");
+    const publishedAt=new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(stamp)?stamp:stamp+"Z");
+    const ageMinutes = Math.max(
       0,
       Math.floor(
-        (scheduledAt.getTime() - new Date(String(row.published_at)).getTime()) /
-          3_600_000,
+        (scheduledAt.getTime() - publishedAt.getTime()) /
+          60_000,
       ),
     );
     const duration = Number(row.duration_ticks);
@@ -57,11 +59,11 @@ export async function newsImpactForAsset(
       });
       continue;
     }
-    if (ageHours >= duration || ageHours >= decay.length) continue;
+    if (ageMinutes >= duration || ageMinutes >= decay.length) continue;
     const impact =
       (directionMultiplier[String(row.direction)] ?? 0) *
       (severityImpact[String(row.severity)] ?? 0) *
-      decay[ageHours];
+      decay[ageMinutes];
     events.push({ id: String(row.id), headline: String(row.headline), impact });
   }
   return {

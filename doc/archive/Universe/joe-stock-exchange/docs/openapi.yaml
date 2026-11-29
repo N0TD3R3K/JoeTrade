@@ -6,7 +6,7 @@ info:
   version: 0.1.0
   description: Role-protected API for the closed fictional JOESE market and operations console.
 servers:
-  - url: https://stock-api.joe-univer.se/v1
+  - url: https://stock.joe-univer.se/v1
   - url: http://127.0.0.1:8787/v1
 paths:
   /health:

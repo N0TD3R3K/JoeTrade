@@ -1,4 +1,5 @@
 import { receivingAction, lookupReceivers, previewDirectPayment, receivingMemberView, receivingCompanyView, bankIncomingView } from "./receiving";
+import { paymentRequestView } from "../delegation";
 import { catchUpPeriods } from "./catch-up";
 import { dueItems, attemptJob } from "./jobs";
 import type { Customer, Env } from "../env";
@@ -493,6 +494,8 @@ export async function handleEconomyMember(
 ): Promise<Response | null> {
   const u = new URL(r.url);
   if (!u.pathname.startsWith("/v1/economy")) return null;
+  const paymentRequest=/^\/v1\/economy\/receiving\/requests\/([a-f0-9]{32})$/.exec(u.pathname);
+  if(r.method==="GET" && paymentRequest){const view=await paymentRequestView(e,actor,paymentRequest[1]);return json(view.paidReceiptId||view.expired?{id:view.id,paidReceiptId:view.paidReceiptId,expired:view.expired}:await previewDirectPayment(e,actor,{requestId:view.id}));}
   if (r.method === "GET" && u.pathname === "/v1/economy/company-workspace") return json(await companyWorkspaceIndex(e,actor,companyReport));
   if (r.method === "GET" && u.pathname === "/v1/economy/receiving/lookup") return json(await lookupReceivers(e,u.searchParams.get("query") ?? ""));
   if (r.method === "GET" && u.pathname === "/v1/economy/receiving/me") return json(await receivingMemberView(e,actor));

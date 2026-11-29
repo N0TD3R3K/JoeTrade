@@ -1,0 +1,20 @@
+{
+  "name": "joetrade-beta-1",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "beta:install": "node launch/beta.mjs install",
+    "beta:configure": "node launch/beta.mjs configure",
+    "beta:build": "node launch/beta.mjs build",
+    "beta:verify": "node launch/beta.mjs verify",
+    "beta:secrets": "node launch/beta.mjs secrets",
+    "beta:preflight": "node launch/beta.mjs preflight",
+    "beta:migrate": "node launch/beta.mjs migrate",
+    "beta:bootstrap": "node launch/beta.mjs bootstrap",
+    "beta:deploy": "node launch/beta.mjs deploy"
+  }
+}

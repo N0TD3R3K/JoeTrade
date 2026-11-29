@@ -1,0 +1,192 @@
+JOETRADE BETA 1 — RELEASE PREPARATION REPORT
+November 29, 2026, America/New_York
+
+DELIVERY
+
+The self-contained release folder is JoeTrade-Beta-1/ at the JoeTrade root.
+Compress that folder to distribute the beta. It contains 243 files, about
+4.3 MB before compression: three built websites, five Worker configurations,
+backend/shared source, dependency locks, all required migrations, clean beta
+initialization seeds, deployment tools and a server-side delegation helper.
+The manifest verifies 234 immutable files; configuration remains editable.
+
+No credentials, saved databases, personal member roster, local state, node_modules,
+Git history, test seed, historic planning documents or source maps are bundled.
+Real IDs and secrets have not been supplied or invented. The launch preflight
+correctly refuses to deploy this unconfigured copy.
+
+The release is prepared for owner configuration and launch smoke testing. It
+has NOT been deployed to Cloudflare and is not a claim that live SSO is tested.
+The detailed launch procedure is doc/BETA_1_LAUNCH_GUIDE.md, outside the beta.
+
+DOMAINS AND CONNECTIONS
+
+Banking: https://bank.joe-univer.se
+JoeSE:   https://stock.joe-univer.se
+Console: https://stock-console.joe-univer.se
+JoeAuth: https://auth.joe-univer.se
+
+The two stock/console website Workers proxy their same-origin APIs through the
+internal joese-exchange-api service binding. No separate stock-api hostname is
+required. Banking's protected ownership requests route through the stock domain.
+The API still verifies Banking's server identity; knowing the route grants no
+access. Banking remains authoritative for all liquid J$ and financial postings.
+
+Production settings disable both server and frontend demo access, preserve
+JoeAuth-only sign-in, enforce the trading schedule and use actual HTTPS website
+origins for generated payment URLs and authentication callbacks. The package
+scan found no old derekli.dev/stock-api URLs or machine-specific home paths.
+
+MINUTE MARKET
+
+Market prices now tick once per minute, every calendar day. The session uses
+America/New_York and automatically follows daylight-saving changes:
+  Order entry opens at 14:00 and closes at 22:00.
+  Price ticks run 14:00, 14:01, ... 21:59, plus one closing tick at 22:00.
+  22:01 and later are outside the session.
+
+Removed the old two-minute timed blackout around hourly updates. The existing
+database mutex now protects the actual active tick while trades remain available
+between ticks. Retaining that hourly blackout for minute ticks would prevent
+normal trading. Ticks have unique minute keys, so duplicate deliveries do not
+apply prices or the daily close twice.
+
+Opening/high/low reset once per session, not every minute of the 14:00 hour.
+Close and sub-J$1 delisting counters execute once daily. Persisted hourly anchors
+keep the existing hourly cap cumulative, and the daily cap remains cumulative.
+Drift is divided by 60, noise/mood scaled by sqrt(60), and executed demand uses
+the preceding minute once with a scaled pressure cap. Ordinary news decays over
+minute ticks; monetary-policy events remain once-only. UTC SQLite timestamps
+are handled explicitly. User-facing tick/hover times show minutes in New York.
+Production manual timing/force overrides are disabled; the manual endpoint
+also refuses a missing or short engine key. Cloudflare cron is once per minute.
+
+JOEAUTH TOKEN DISTRIBUTION
+
+The supplied old wiki redirects to Histar4522/joe-auth-wiki. Reviewed the current
+Cross-App Delegation documentation and JoeAuth's minting/introspection/verifier
+implementation. Reference commits:
+  JoeAuth source: 1bbe6a85e71e5ddba4a4a34e8b241f770f16b786
+  Documentation: b38f64e55120496ab85f5408c6355d06eeb2d69d
+
+Reference documentation:
+  https://github.com/Histar4522/joe-auth-wiki/blob/main/Cross-App-Delegation.md
+  https://github.com/Histar4522/joe-auth-wiki/blob/main/OAuth-OIDC-Reference.md
+
+Banking supports dedicated delegated+jwt / token_type=delegated tokens, verifies
+EdDSA/JWKS, issuer, target client/registered slug, member subject, source actor,
+scope, lifetime and required claims, and rechecks live authorization through
+JoeAuth introspection. Revoked grants, inactive memberships and authorization
+outages fail closed. Ordinary OAuth/app tokens cannot impersonate delegated ones.
+
+Target scopes:
+  bank:balance:read   — own member balance only
+  bank:receipts:read  — own receiving-account receipts only
+  bank:payments:request — public receiver lookup and fixed checkout preparation
+
+A source service can prepare a ten-minute payment request and receive an actual
+Bank-hosted checkout URL. Creating/opening that URL never moves money. The intended
+member must sign in to Banking, review the exact source, recipient, amount and
+purpose, and confirm. Changed/expired/wrong-member requests fail. A request cannot
+be paid twice, converted into owner funding, or used to obtain staff/Exchange
+settlement powers. The source app can poll only its own member-bound request;
+paid/refunded state is visible. Request retries use stable idempotency keys.
+
+The original PKCE JoeAuth sign-in, signed lifecycle handling and strictly scoped
+trusted server bridges remain. Configuring public delegation and its registered
+scopes in the Banking app is still a required JoeAuth launch step. Other services
+need request_delegation plus their user's consent; they do not gain global access
+merely by being registered with JoeAuth.
+
+DATA RESET
+
+Stopped the owned local websites before the requested reset. Saved a consistent
+paired Banking/Exchange backup, plus the original database/journal files, under:
+  .wrangler/backups/beta-1-prereset-20261129T215701Z/
+
+Rebuilt the local stores from the current migrations and clean beta seeds:
+  Bank reserves: J$100,000.00
+  Weekly Joe Rate: 1.000%, rate version 1
+  Newly created/private companies: 0
+  Member-created listings, including earlier DRK/TST fixtures: removed
+  Customer trades, wires, service receipts, subscriptions, loans and holds: 0
+  Scheduled/applied test rate operations and test news: 0
+  Locked founding capital and exchange clearing cash: J$0.00
+
+Restored the 12 original stock/crypto reference listings to their seed prices.
+Their open/high/low/close/reference prices agree, so they start without stale
+historical daily changes. Issuer inventory is initialized; no customer owns it.
+No prior price-tick history or previously created company survives the reset.
+
+The DEVELOPMENT stores retain Alice and Bob with clean J$10,000 synthetic opening
+balances for future local testing, plus the separate local operator. Only three
+initialization journals remain: the bank reserve and two demo opening balances.
+No customer transaction history remains. The PRODUCTION beta seed contains no
+demo members or demo cash: only the reserve initialization journal, disabled
+system audit/issuer identities and reference inventory. Reviewed real members
+are provisioned separately with zero balances. Opening grants and new programs
+still require their explicit policy/eligibility decisions.
+
+All schema foreign-key/integrity checks and posted-journal reconciliation passed.
+The isolated browser payment test did not change the freshly reset stores.
+Local previews and the isolated QA Worker are stopped, preserving the baseline.
+No cloud database, public deployment or DNS entry was reset or modified.
+
+DOCUMENT ORGANIZATION
+
+Moved 60 original non-runtime documents, notes, blueprints and handoffs into
+doc/archive/, preserving their previous relative directory structure and text.
+The owner's Dev_Note and all older plans remain available there. New launch
+instructions and this report are in doc/, outside the release folder.
+
+The three rule TXT files in Universe/shared/governance remain in runtime source
+and in the beta because Banking/Console display them. They are review drafts;
+packaging does not approve or activate law, fiscal programs, UBI, loans, new
+issuance or capital conversions. LICENSE files are retained.
+
+VALIDATION
+
+200 automated tests passed: Banking 137, Exchange 63. New coverage includes:
+  - Dedicated delegation token types/targets/scopes, live revocation, role and
+    subject boundaries, callback return paths and no delegated debit authority.
+  - Stable checkout preparation, intended-member confirmation, single payment,
+    changed/expired requests, original-source polling and refund status.
+  - All eligible minute boundaries, daylight-saving changes, 60 consecutive ticks,
+    cumulative caps, duplicate minute delivery, once-only close/delisting counters,
+    minute news decay, UTC time parsing and protected manual engine execution.
+  - The three-domain API/service proxy wiring and fresh seed safety, including
+    refusing to initialize over an existing member ledger.
+
+All relevant type checks, three production website builds and five Worker
+deployment dry runs passed. No dry run published a site. A separately copied
+release installed both locked dependency sets, passed type checks and rebuilt
+all sites/workers independently. That check caught and corrected a missing Bank
+entry file. Fixture configuration and generated member-link SQL also passed
+cross-database identity, zero-opening-cash and foreign-key checks.
+
+An isolated browser test used the packaged Banking assets: the unauthenticated
+request disclosed no private details, Alice reviewed and confirmed a fixed
+J$10 checkout, received its receipt, and reloading showed it was already paid
+with further confirmation disabled. The saved clean stores still have zero
+created companies, direct payments, trades, ticks, news and held funds.
+
+Final release verification checked file hashes, production flags, exact domain
+wiring, cron cadence and absence of bundled secrets/databases/history. Final
+source whitespace/syntax checks passed. Local validation evidence is retained
+under .wrangler/local/ and is excluded from the release.
+
+REMAINING OWNER SETUP BEFORE GOING LIVE
+
+Supply the Cloudflare account and two real D1 IDs; approved JoeAuth login and
+service app IDs; actual client/webhook/session/delivery/engine secrets; and a
+reviewed real administrator/member roster. Enable Banking target delegation and
+its scopes in JoeAuth, and register exact callbacks and lifecycle webhooks.
+
+Then initialize NEW empty cloud databases, build, run the guarded preflight and
+deploy in the documented order. Verify hosted TLS, real member/staff sign-in,
+account links, trusted service calls, delegated consent/revocation, a payment and
+refund, and background ticks/rate jobs before inviting members. Credential values
+and live hosted SSO cannot be proven by local tests or dry runs alone.
+
+Start with doc/BETA_1_LAUNCH_GUIDE.md. Keep the clean release separate from later
+private configuration and never send the local stores or backup folder in its ZIP.

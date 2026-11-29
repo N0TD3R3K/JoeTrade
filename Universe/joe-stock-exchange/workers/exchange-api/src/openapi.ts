@@ -7,8 +7,7 @@ export const openApiDocument = {
       "API for the closed, fictional JOESE member exchange and its role-protected operations console.",
   },
   servers: [
-    { url: "https://stock-api.joe-univer.se/v1", description: "Production" },
-    { url: "http://127.0.0.1:8787/v1", description: "Local Wrangler" },
+    { url: "https://stock.joe-univer.se/v1", description: "Production" },
   ],
   tags: [
     { name: "Auth" },

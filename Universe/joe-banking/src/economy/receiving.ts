@@ -29,6 +29,14 @@ export async function publicPaymentLink(e:Env,id:string,now=seconds()) {
 }
 export async function previewDirectPayment(e:Env,actor:Customer,b:Input,now=seconds()) {
   await account(e,actor.id);
+  let request:Row|null=null;
+  if(b.requestId!=null){
+    request=await one(e,"SELECT * FROM delegated_payment_requests WHERE id=? AND customer_id=?",str(b.requestId),actor.id);
+    if(!request || request.expires_at<=now)fail("This payment request is expired or unavailable for your account.","PAYMENT_REQUEST_UNAVAILABLE",404);
+    if(await one(e,"SELECT 1 FROM direct_payments WHERE delegated_request_id=?",request.id))fail("This payment request has already been paid. Keep the original receipt.","PAYMENT_REQUEST_PAID");
+    if(b.linkId || b.kind==="owner_funding" || (b.receivingId!=null&&b.receivingId!==request.receiving_id) || (b.amountCents!=null&&b.amountCents!==request.amount_cents) || (b.description!=null&&b.description!==request.description) || (b.reference!=null&&b.reference!==request.reference))fail("The source app's payment request cannot be changed.","TERMS_CHANGED");
+    b={receivingId:request.receiving_id,amountCents:request.amount_cents,description:request.description,reference:request.reference};
+  }
   let target:Row,amount:number,description:string,terms="",linkId:string|null=null;
   if(b.reference!=null && (typeof b.reference!=="string" || b.reference.trim().length>180))fail("Keep the original order or bank reference within 180 characters.","INVALID_FIELD",400);
   const reference=typeof b.reference === "string" ? b.reference.trim() : "";
@@ -48,8 +56,10 @@ export async function previewDirectPayment(e:Env,actor:Customer,b:Input,now=seco
     if(!reference) fail("Include the loan, tax, service or support reference for the bank's manual review.");
     if(!await one(e,"SELECT 1 FROM bank_reserve_initializations WHERE singleton=1")) fail("Bank receiving is unavailable until the reserve is initialized.","RESERVE_REQUIRED");
   }
-  const termsHash=await sha256(JSON.stringify({payer:actor.id,receiver:publicReceiver(target),amount,description,reference,kind,linkId,terms}));
-  return {receiver:publicReceiver(target),amountCents:amount,description,reference,kind,linkId,terms,termsHash,
+  const baseHash=await sha256(JSON.stringify({payer:actor.id,receiver:publicReceiver(target),amount,description,reference,kind,linkId,terms}));
+  if(request && request.terms_hash!==baseHash)fail("Receiving account details changed. Ask the source app for a new request.","TERMS_CHANGED");
+  const termsHash=request?await sha256(`${baseHash}:${request.id}`):baseHash;
+  return {receiver:publicReceiver(target),amountCents:amount,description,reference,kind,linkId,terms,termsHash,requestId:request?.id??null,sourceApp:request?.source_app??null,
     notice:target.kind === "bank" ? "Manual bank payment: money is reserved for review. This does not automatically settle a loan, tax bill or subscription. Keep the receipt." : kind === "owner_funding" ? "Your personal cash becomes company operating cash. It is not service revenue, a stock purchase or an automatic right to withdraw company funds." : "One-time company service payment. The company receives operating cash immediately; retain your receipt and agreed service/refund terms."};
 }
 export async function receivingAction(c:Context,action:string,b:Input):Promise<unknown> {
@@ -89,7 +99,7 @@ export async function receivingAction(c:Context,action:string,b:Input):Promise<u
     if(payer.available_cents<preview.amountCents) fail("Available cash does not cover this payment and existing holds.","INSUFFICIENT_FUNDS");
     const destination=preview.receiver.kind === "bank" ? "economy-reserve" : `company:${preview.receiver.companyId}:operating`;
     const ledger=post(c,"receiving-payment","receiving_payment",`${preview.receiver.name}: ${preview.description}`,[{account:payer.id,amount:-preview.amountCents},{account:destination,amount:preview.amountCents}]);
-    add(c,"INSERT INTO direct_payments(id,payer_id,receiving_id,company_id,kind,amount_cents,description,reference,terms_hash,payment_link_id,ledger_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",c.id,c.actor.id,preview.receiver.id,preview.receiver.companyId,preview.kind,preview.amountCents,preview.description,preview.reference,preview.termsHash,preview.linkId,ledger,c.now);
+    add(c,"INSERT INTO direct_payments(id,payer_id,receiving_id,company_id,kind,amount_cents,description,reference,terms_hash,payment_link_id,ledger_id,created_at,delegated_request_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",c.id,c.actor.id,preview.receiver.id,preview.receiver.companyId,preview.kind,preview.amountCents,preview.description,preview.reference,preview.termsHash,preview.linkId,ledger,c.now,preview.requestId);
     return {id:c.id,state:"paid",amountCents:preview.amountCents,accountNumber:preview.receiver.accountNumber,recipient:preview.receiver.name,kind:preview.kind,reason:preview.receiver.kind === "bank" ? "The bank received your payment for manual review. Your loan or bill is not automatically marked paid. Keep this receipt." : "Payment completed into the company's operating account. Keep this receipt."};
   }
   if(action === "direct.bank_review") {

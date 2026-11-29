@@ -543,5 +543,5 @@ export async function lifecycleWebhook(request: Request, env: Env) {
 }
 
 export function safeReturnPath(path:string|null|undefined) {
-  return path && (/^\/pay\/[a-f0-9]{32}$/.test(path) || /^\/(?:account|transactions|company|cases|tax-bills|assistance|rates|deposits|loans|inbox)$/.test(path)) ? path : "/";
+  return path && (/^\/pay\/(?:request\/)?[a-f0-9]{32}$/.test(path) || /^\/(?:account|transactions|company|cases|tax-bills|assistance|rates|deposits|loans|inbox)$/.test(path)) ? path : "/";
 }

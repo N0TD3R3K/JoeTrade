@@ -1,5 +1,5 @@
 import type { Asset, MarketComment, NewsEvent, PricePoint, UserPreferences } from "@joese/contracts";
-import { formatJoellars, formatPercent } from "@joese/ui";
+import { formatJoellars, formatPercent, formatMarketTime } from "@joese/ui";
 import { ArrowDownRight, ArrowUpRight, Building2, Clock3, ExternalLink, Info, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { NewsAndComments } from "../joe-wire/NewsAndComments";
@@ -58,7 +58,7 @@ export function MarketWorkspace({ asset, points, news, comments, preferences, ma
         </div>
         <div className="market-stat-strip">
           {stats.map(([label, value]) => <div key={label}><span>{label}</span><strong>{formatJoellars(value)}</strong></div>)}
-          <div><span>Last update</span><strong><Clock3 size={14} /> {new Date(asset.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</strong></div>
+          <div><span>Last update</span><strong><Clock3 size={14} /> {formatMarketTime(asset.updatedAt)}</strong></div>
         </div>
       </section>
 
@@ -68,7 +68,7 @@ export function MarketWorkspace({ asset, points, news, comments, preferences, ma
           <div className="segmented">{["1D", "1W", "1M", "ALL"].map((value) => <button key={value} className={range === value ? "active" : ""} onClick={() => setRange(value)}>{value}</button>)}</div>
         </div>
         <PriceChart points={points} positive={positive} growthColor={preferences.growthColor} fallColor={preferences.fallColor} />
-        <div className="chart-note"><Info size={15} /> Official prices update hourly. Trades influence the next eligible tick.</div>
+        <div className="chart-note"><Info size={15} /> Official prices update every minute during the 2–10 PM New York session. Trades influence the next eligible tick.</div>
       </section>
 
       <section className="trade-and-about">

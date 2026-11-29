@@ -11,6 +11,12 @@ export function formatPercent(value: number): string {
   return `${sign}${value.toFixed(2)}%`;
 }
 
+export function formatMarketTime(value: string, withDate = false): string {
+  const stamp=value.replace(" ","T");
+  const date=new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(stamp)?stamp:stamp+"Z");
+  return date.toLocaleString("en-US",{timeZone:"America/New_York",timeZoneName:"short",hour:"numeric",minute:"2-digit",...(withDate?{month:"short",day:"numeric"}:{})});
+}
+
 export function formatQuantity(value: number): string {
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 }

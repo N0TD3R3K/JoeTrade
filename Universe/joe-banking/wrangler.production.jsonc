@@ -17,7 +17,7 @@
     "ALLOW_LOCAL_DEMO": "false",
     "APP_ORIGIN": "https://bank.joe-univer.se",
     "JOEAUTH_ISSUER": "https://auth.joe-univer.se",
-    "JOESE_API_URL": "https://stock-api.joe-univer.se",
+    "JOESE_API_URL": "https://stock.joe-univer.se",
   },
   "d1_databases": [
     {

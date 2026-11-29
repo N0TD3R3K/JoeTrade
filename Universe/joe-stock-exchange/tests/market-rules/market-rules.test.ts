@@ -34,7 +34,7 @@ describe("JOESE market rules", () => {
     expect(result.dailyClamped).toBe(true);
   });
 
-  it("uses America/New_York for the hourly market window", () => {
+  it("uses America/New_York for the minute market window", () => {
     expect(isScheduledMarketTick(new Date("2026-11-11T19:00:00.000Z"))).toBe(true);
     expect(isScheduledMarketTick(new Date("2026-11-11T18:30:00.000Z"))).toBe(false);
   });
@@ -52,9 +52,9 @@ describe("JOESE market rules", () => {
     expect(isCryptoQuantityValid(1.234)).toBe(false);
   });
 
-  it("locks around hourly ticks and closes after the daily close", () => {
+  it("keeps minute trading available and closes exactly at 10 PM New York", () => {
     expect(marketTradingStatus(new Date("2026-11-11T19:30:00Z"))).toBe("open");
-    expect(marketTradingStatus(new Date("2026-11-11T19:59:00Z"))).toBe("locked");
+    expect(marketTradingStatus(new Date("2026-11-11T19:59:00Z"))).toBe("open");
     expect(marketTradingStatus(new Date("2026-11-12T03:03:00Z"))).toBe("closed");
     expect(nextScheduledMarketTick(new Date("2026-11-12T03:03:00Z")).toISOString()).toBe("2026-11-12T19:00:00.000Z");
   });

@@ -1,4 +1,5 @@
 import { publicPaymentLink } from "./economy/receiving";
+import { handleDelegated, delegationScopes } from "./delegation";
 import { publicGovernance } from "./economy/governance";
 import { governanceReadiness, sanctionCatalog } from "../../shared/governance/registry";
 import {
@@ -40,6 +41,9 @@ import { handleMerchant } from "./economy/services";
 import { bankingEconomyOpenApi } from "./economy/openapi";
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  const delegated = await handleDelegated(request,env);
+  if(delegated)return delegated;
+  if(request.method==="GET" && url.pathname==="/v1/delegation-scopes")return json({issuer:env.JOEAUTH_ISSUER,target:env.JOEAUTH_APP_SLUG??env.JOEAUTH_CLIENT_ID??null,scopes:delegationScopes});
   const merchant = await handleMerchant(request, env);
   if (merchant) return merchant;
   const exchange = await handleExchange(request, env);

@@ -1,0 +1,140 @@
+JOE UNIVERSE ECONOMIC POLICY — V2 REVIEW DRAFT
+Prepared November 28, 2026. Status: NOT EFFECTIVE.
+This complete review draft describes the supported policy framework. Parameters
+explicitly awaiting approval are not defaults and cannot authorize a payment.
+J$ is fictional, nonredeemable currency for community participation.
+
+Article E.01 — Authority and versions
+
+An authorized editor prepares an immutable version and its explicit parameters.
+A different authorized reviewer approves the exact text and content hash. Formal
+publication records a public location and a future or current effective time.
+The latest effective version governs new promises. Accepted obligations retain
+their terms. Operational rules cannot silently change taxes or create penalties.
+
+Article E.02 — Cash and assets
+
+P is posted member transaction cash, including unavailable members. C is company
+operating cash; R is bank reserves; K is locked founding capital; X is exchange
+clearing cash; D is deposit principal; O is other classified monetary cash.
+M_all = P+C+R+K+X+D+O. Holds and commitments are claims on these balances, not
+additional currency. Loan receivables, obligations and market-valued shares are
+not extra cash. Unclassified balances make the global total unavailable pending
+review. Asset prices and news never issue currency.
+
+Article E.03 — Formation
+
+If specifically enabled in an effective version, the standard contribution is
+J$5,000: the consenting founder's P decreases by 5,000, K increases by 1,000 and
+company C increases by 4,000. Shares issue once after bank settlement. C belongs
+to the company. Unsupported contribution amounts, liquidation rights, additional
+capital terms and legacy K conversions require separate approved provisions.
+Existing K is not released or converted through software installation.
+
+Private companies may instead be created in Banking with a separate zero-balance
+operating account and public receiving number, without a stock listing, shares,
+founding contribution or issuance. Owner contributions move existing P to C and
+are not revenue. Actual customer service payments move P to C as revenue. The
+same approved work, contract, refund and restriction rules govern their spending;
+private accounts do not authorize a withdrawal, dividend or listed acquisition.
+
+Article E.04 — Genuine work and compensation
+
+Revenue allocation remains governed by accepted employee weights and the approved
+company pool. Fixed work agreements separately identify employee, work, dates,
+due time, fixed compensation and either actual revenue or verified operating
+capital. Each needs independent review and employee acceptance. Owner and related
+party pay require a disinterested reviewer. The per-agreement cap remains pending
+until explicitly approved. The same revenue or capital budget cannot be promised
+twice. Capital-funded wages are wages, not company revenue. Employee restrictions
+or an outage do not transfer an innocent employee's earned allocation to others.
+
+Article E.05 — Company obligations and services
+
+Company C funds genuine approved wages, services, refunds and invoices. Pending
+original-payment refunds, accepted fixed wages and accepted invoices protect cash
+against new discretionary spending. Insufficient cash preserves an owed claim.
+B2B contracts require representatives of both companies, exact terms, delivery
+and acceptance evidence, and independent approval of related party agreements.
+Subscription invoices cover only the current accepted service period; outages do
+not create stacked new charges. Approved earned obligations survive termination.
+
+Article E.06 — Refunds
+
+A refund follows an actually paid original receipt back to its original member
+or company payer. Full refunds are once only; paid restitution and prior refunds
+must prevent duplicate recovery of the same loss. Unavailable funding or an
+active restriction records pending status; it never grants an overdraft, invents
+funding, or reports an unpaid refund as paid. Earned wages are not automatically
+clawed back to resolve a later company shortage.
+
+Fallback manual payments to the bank move P to R but remain reserved against
+the original receipt until resolved. They are not tax, interest, fiscal income,
+new currency or automatic debt settlement. A review note cannot release cash or
+alter a loan. A full original-payer refund releases that receipt's reservation
+atomically with its posted return; other obligations remain protected.
+
+Article E.07 — Acquisitions
+
+The baseline reference is V=K+0.5C, rounded once to a whole cent. K/C and company
+obligations remain with the company; buyer consideration goes to actual entitled
+sellers. It creates no separate bank buyback, extra payout or fee. A quote binds
+cash, obligations, liabilities, owners, policy and expiry. Every actual owner and
+an external buyer must consent under the supported whole-company template. That
+template itself requires separate approval before activation. Other control and
+minority-rights models are not inferred. An optional separately approved version
+may use K+0.5*max(0,C-L); baseline mode never silently subtracts L.
+
+Article E.08 — Tax, loans and deposits
+
+Existing whole-income weekly tax brackets remain unchanged. Weekly taxable wages
+and positive net realized gains are assessed together once; unrealized price
+appreciation is not income. J$1,600 gives J$32 tax. Loan principal is not income
+or bank profit. Loans require approved catalog terms, exact member acceptance
+and actual reserves; no new loan or savings product is activated by this draft.
+New loan penalties, deposit interest and corporate tax remain pending approval.
+
+Article E.09 — Fiscal funding
+
+Only actually received, unallocated net tax, ordinary loan interest and finally
+available collected fines are fiscal income. Principal repayments are not income.
+Protected refunds, appeals, deposit obligations and prior appropriations reduce
+capacity. New discretionary expenditure must preserve J$90,000 in reserves.
+Procurement pays a genuine delivered project; hardship needs published criteria
+and reviewed eligibility. No separate JCF institution or freely spendable bank
+reserve wallet is created. Staff cannot approve their own benefit or supplier.
+
+Article E.10 — Clearing ownership and specific returns
+
+Issuer proceeds, buyer fees, seller fees, settlement spreads, refundable claims
+and unknown ownership must be distinguished. Classification alone moves no cash.
+Issuer principal is not called a fee. An explicit, independently approved return
+can move only proven system-owned disposable X to R while retaining protected
+claims. Unknown ownership is never fiscal revenue. Other owners' claims remain
+protected; no automatic historical clearing sweep is authorized.
+
+Article E.11 — Optional assistance and allocation
+
+The proposed 40/30/20/10 distribution, J$50 weekly UBI and four-week prefunding
+remain unapproved. Any UBI version must explicitly select amount, funded weeks,
+eligibility criteria and supported exempt treatment, then approve each unique
+member entitlement. All promised weeks must be funded and encumbered in advance.
+The release of a due installment cannot silently issue money. New commitments
+stop when received fiscal income or protected reserve headroom is insufficient.
+
+Article E.12 — Issuance and liquidity
+
+Reserve-funded loans, wages, refunds, trades and procurement circulate existing
+currency. Only separately approved issuance could increase M_all. The proposed
+J$25 cap is not authority to issue. Activation is blocked until indicators,
+thresholds, approval roles, eligible population, maximum budgets, review periods
+and exit conditions are specified and implemented. Rising prices cannot be used
+to conceal liquidity shortages. Negative balances, forced loans, forced stock
+sales and automatic bank redemption are not remedies under this framework.
+
+Article E.13 — Review and transition
+
+Exact journal reconciliation and private access controls are release conditions.
+Passing tests does not approve policy. Legacy capital, outstanding restrictions,
+contract changes and rights need attributed transition proposals and independent
+approval; they are never rewritten as a side effect of deployment.

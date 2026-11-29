@@ -39,11 +39,17 @@ export const bankingEconomyOpenApi = {
   openapi: "3.1.0",
   info: {
     title: "Joe Banking economy API",
-    version: "0.3.0",
+    version: "0.4.0-beta.1",
     description:
       "Fictional nonredeemable J$ only. Versioned approved terms and explicit member consent are required.",
   },
   paths: {
+    "/delegation-scopes": {get:{summary:"Public JoeAuth target scopes; delegation requires member consent",responses:{200:{description:"Banking target and supported scope definitions"}}}},
+    "/delegated/balance": {get:read("JoeAuth delegated bank:balance:read; own active linked member only; live grant introspection")},
+    "/delegated/receipts": {get:read("JoeAuth delegated bank:receipts:read; own receiving-account receipts only")},
+    "/delegated/receivers": {get:{...read("JoeAuth delegated bank:payments:request; public receiving-account lookup"),parameters:[{in:"query",name:"query",required:true,schema:{type:"string"}}]}},
+    "/delegated/payment-requests": {post:{summary:"Prepare fixed, idempotent checkout using delegated bank:payments:request; cannot debit cash",parameters:[{in:"header",name:"Idempotency-Key",required:true,schema:{type:"string",minLength:8}}],requestBody:{required:true,content:{"application/json":{schema:{type:"object",required:["receivingId","amountCents","description"],properties:{receivingId:{type:"integer"},amountCents:{type:"integer",minimum:1},description:{type:"string"},reference:{type:"string"}}}}}},responses:{201:{description:"Bank-hosted checkoutUrl; intended member must sign in and confirm"},401:{description:"Invalid/revoked delegated authorization"},403:{description:"Missing scope or membership"}}}},
+    "/delegated/payment-requests/{id}": {get:{...read("Original source app and member only; payment request status, not confirmation authority"),parameters:[{in:"path",name:"id",required:true,schema:{type:"string"}}]}},
     "/payment-links/{id}": {
       get: { summary: "Public fixed-price company payment details; never debits cash", parameters: [{in:"path",name:"id",required:true,schema:{type:"string",pattern:"^[a-f0-9]{32}$"}}], responses: {200:{description:"Public company, receiving number, service terms, price and expiry"},404:{description:"Expired, disabled or unavailable payment link"}} },
     },

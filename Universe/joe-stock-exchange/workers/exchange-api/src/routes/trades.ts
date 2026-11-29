@@ -34,7 +34,7 @@ async function requireTradingWindow(env: Env): Promise<void> {
       423,
       status === "locked" ? "MARKET_LOCKED" : "MARKET_CLOSED",
       status === "locked"
-        ? "Trading is briefly locked around the hourly price update."
+        ? "A price update is being applied. Please retry shortly."
         : "Trading is closed. The JOESE session runs from 2:00 PM through the 10:00 PM close in New York.",
     );
   }

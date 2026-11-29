@@ -1,0 +1,150 @@
+JOE UNIVERSE OPERATIONAL REGULATIONS — V2 REVIEW DRAFT
+Prepared November 28, 2026. Status: NOT EFFECTIVE.
+These procedures implement the effective JUTL and JUEP; this draft grants no
+spending, enforcement, issuance or publication authority.
+
+Article O.01 — Identity and permissions
+
+JoeAuth identifies each member across Banking, JoeSE and Console. Banking owns
+the cash ledger. A browser cannot choose a different actor or call service-only
+settlement routes. New rules, cases, holds, payroll review, fiscal review and
+clearing returns use explicit scoped grants. Grants and revocations need recorded
+approval evidence. An administrator role alone is not a new scoped permission.
+Sensitive evidence access is logged. Declare interests and recuse where required.
+
+Article O.02 — Rule lifecycle
+
+Retain exact text, parameters, version, hash and predecessor. Draft, approval,
+publication, effective time and retirement are separate facts. A different person
+approves the editor's draft. Public readers can inspect published text, the current
+effective version and archived versions without signing in. Future publication
+never activates a policy early. A rule cannot overwrite accepted old contracts.
+
+Article O.03 — Company access
+
+My Company lives in Joe Banking. Founders and settled frozen-share owners may
+read the applicable reports; only authorized managers may see private service,
+payroll and contract controls. An ordinary stock investment grants no company
+report access. JoeSE Posts has separate developer/shareholder publishing rules.
+An outage in the ownership service shows unavailable data, not invented zeroes.
+
+Native private-company accounts are created and managed in Banking without
+JoeSE ownership lookup. Only their authorized managers receive financial reports
+or customer receipts. Public company search and receiving numbers disclose the
+recipient's name and description, never its balance or private records. Native
+one-time payment links name immutable service terms and require signed-in payer
+review and confirmation. They need no external service-app registration; external
+merchant integrations and recurring plans retain their existing approvals.
+
+Article O.04 — Fixed work agreements
+
+Identify the actual employee and the company's funding source, amount, work
+period, due time and deliverable. Submit for disinterested budget review, then
+obtain the employee's acceptance of the exact terms hash. Acceptance creates a
+cash commitment. Pay after completed-work evidence, retaining actual receipt time
+and wage-income classification. A failed payment leaves the agreement owed.
+No manager substitutes an employee identity or reuses an accepted work period.
+
+Article O.05 — B2B delivery and invoicing
+
+Both company representatives accept the same immutable terms. Contracts disclose
+scope, total price, service period, termination, refund rights and any milestone
+keys/amounts. Milestones total exactly the price. Related party contracts need
+independent review before activation. Seller records delivery evidence and an
+invoice for one agreed period or milestone. Buyer acceptance creates an obligation;
+payment uses company C and credits supplier C. A unique invoice cannot be paid
+twice. Ending a contract stops new invoices while preserving accepted obligations.
+
+Article O.06 — Original-payment refunds
+
+Use the original posted receipt, original payer and its refundable cap. Cumulative
+refunds and attributed restitution cannot exceed the compensated loss. Pending
+refunds remain discoverable commitments; retries reuse stable operation identities.
+A company payer receives company cash back, never a manager's personal withdrawal.
+An unavailable recipient requires reviewed account succession, not substitution.
+
+Direct bank fallback receipts require a payer-supplied original reference. Staff
+record reconciliation notes and may return the full original payment. Notes do
+not automatically allocate money to a debt, suspend a due date or release the
+reserved receipt. Review the original product history to avoid duplicate payment.
+
+Article O.07 — Acquisition settlement
+
+Resolve open company orders and share reservations before quoting. Disclose K, C,
+commitments, liabilities, exact owners, policy, price and expiry. The supported
+template requires every actual owner plus an external buyer. Any relevant change
+requires a new quote and new consent. Bank payment and exchange ownership use a
+durable operation: bank commits once, exchange finalizes once, interrupted delivery
+recovers. Transfer management roles to the buyer and revoke former authority.
+Seller cost-basis evidence follows the exact consideration; unknown basis stays
+held for review and never silently becomes zero.
+
+Article O.08 — Reports and due process
+
+Reports, algorithmic alerts and provisional holds are not findings of guilt.
+Staff establish a canonical incident and applicable effective law, disclose the
+allegations and party-readable evidence, deliver notice and allow three full days
+to respond. A disinterested judge records offense elements, findings, intent, harm
+and proportionality. No punitive collection or restriction begins before decision
+notice and the seven-day appeal opportunity. An independent appeal reviewer may
+affirm, reduce, overturn or remand. Late evidence may justify an extension.
+The investigated party can read and answer their case even after an authority
+restriction. Private evidence is restricted to its authorized purpose.
+
+Article O.09 — Restrictions and legitimate obligations
+
+Use the already converted JUTL V2 asset-freezing durations; never halve them again.
+Other suspensions keep their own durations. Initial investigatory holds last at
+most 36 elapsed hours and cumulative protection for the same canonical incident
+is at most seven days, with independent extension review. Changing case ID cannot
+reset that limit. Expiry is enforced by current server time without a cleanup job.
+Credit the union of actual overlapping same-conduct protective time once against
+punitive asset freezing. Precise scope and instrument matter. Do not block unrelated
+assets, cancellation that releases a hold, case responses or appeals. Exact,
+expiring, once-only supervised exceptions can pay legitimate existing wages,
+refunds, invoices, loan repayments, final fines or restitution under a restriction.
+
+Article O.10 — Fine bills, restitution and corrections
+
+Financial penalty items identify case, article, severity, rule version and the
+actual responsible member or company. They remain separate from weekly tax.
+Collection respects notice, appeal stays, payment arrangements and available
+cash; unpaid fines remain owed without overdrafts or invented penalties.
+Restitution follows proven original loss to the actual victim and is not fiscal
+fine income. Reasoned appeal corrections create attributed refund obligations.
+An overturned paid restitution creates a return claim against its recipient;
+it does not silently pay from public reserves or erase an unfunded claim.
+
+Article O.11 — Fiscal and clearing reviews
+
+Record received fiscal sources, protected correction claims, prior budgets,
+reserve headroom, supplier/beneficiary, purpose, evidence and independent review.
+Approved budgets encumber actual R. Procurement release requires retained delivery
+acceptance; a return follows the original supplier receipt to R. Assistance
+requires approved eligibility. Optional UBI encumbers all accepted weekly lines
+before the first payment; later due releases do not create new promises.
+Clearing classification separately records source, actual owner and protected
+amount. A specific system-owned return needs a different reviewer and cannot
+reallocate unknown or refundable claims.
+
+Article O.12 — Schedulers, recovery and evidence
+
+Schedules use New York wall time where specified, and actual UTC execution time
+is recorded separately. A background check may execute after the requested time;
+the Console shows the latest completed check, errors and actual rate history.
+Canceled queued rate changes also cancel changes that depended on their sequence.
+Receipt scans discover missed weekly payroll and tax periods in bounded queues.
+Failures remain visible and rotate so another owed item can progress. Catch-up
+retains original earning periods and actual payment dates. Recurring new service
+charges never stack missed outage periods. Idempotency and balanced atomic posting
+prevent duplicate cash, shares, payments and income evidence.
+
+Article O.13 — Evidence retention and publication
+
+Before formal enforcement, approve a specific evidence retention and access policy,
+independent reviewers and effective date. Preserve original decisions and corrections,
+private access logs, command history and journal attribution. Public statistics are
+anonymized; reports, employee payroll, personal bills and case evidence are private.
+A favorable transition must preserve original restriction starts and time already
+served; legacy money and rights require separate attributed approval. Back up local
+data before migrations and verify balances afterward. Local review is not deployment.

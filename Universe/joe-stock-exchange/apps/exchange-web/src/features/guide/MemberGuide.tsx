@@ -192,8 +192,8 @@ export function MemberGuide() {
                 The same matching, cash holds, fees and cancellation rules apply.</p>
               <h3>Market timing and delisting</h3>
               <p>The normal order session is daily in the New York afternoon and evening, with brief
-                locks around hourly price updates. Follow the live market badge. Local testing may keep
-                order entry open while the price engine still follows its normal hourly session.</p>
+                database locks while a minute price tick is being applied. Follow the live market badge. Local testing may keep
+                order entry open while the price engine still follows its normal minute-tick session.</p>
               <p>Prices incorporate the market model, trades and eligible news within movement caps.
                 A stock closing below J$1 on three consecutive days is delisted: its shares have zero
                 market value and founding or purchase costs are not automatically refunded.</p>
@@ -302,6 +302,12 @@ export function MemberGuide() {
 
             <Chapter index={6}>
               <h3>Pay a company by name, receiving number or link</h3>
+              <p>Another JoeAuth service may ask for your permission to read specific Banking data or
+                prepare a payment request. A delegated request opens a fixed checkout in Banking; it
+                cannot debit your balance itself. Sign in as the intended member, check the source app,
+                company, amount and purpose, and confirm only a request you recognize. Review or revoke
+                service grants in your JoeAuth account. A service grant does not give staff powers or
+                replace confirmation of a payment.</p>
               <ol className="guide-steps"><li>Open Banking → Transaction. Choose <strong>Pay a company or Joe Banking</strong>.
                 Search its company name or @handle, or enter the full JBC receiving account number, then select
                 the correct result. A company's payment link opens the same review flow with its fixed price.</li>

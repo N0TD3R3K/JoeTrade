@@ -12,6 +12,7 @@ export interface PriceInputs {
   demandPressure: number;
   hourlyCap: number;
   dailyCap: number;
+  hourOpeningPriceCents?: number;
 }
 
 export interface PriceResult {
@@ -49,7 +50,9 @@ export function calculateNextPrice(inputs: PriceInputs): PriceResult {
     inputs.newsImpact +
     inputs.demandPressure;
   const hourlyReturn = clamp(rawReturn, -inputs.hourlyCap, inputs.hourlyCap);
-  const hourlyPrice = Math.max(1, roundMoney(inputs.currentPriceCents * (1 + hourlyReturn)));
+  const candidatePrice = Math.max(1, roundMoney(inputs.currentPriceCents * (1 + hourlyReturn)));
+  const anchor = inputs.hourOpeningPriceCents ?? inputs.currentPriceCents;
+  const hourlyPrice = clamp(candidatePrice, Math.max(1,roundMoney(anchor*(1-inputs.hourlyCap))), Math.max(1,roundMoney(anchor*(1+inputs.hourlyCap))));
   const lowerDailyPrice = roundMoney(inputs.openingPriceCents * (1 - inputs.dailyCap));
   const upperDailyPrice = roundMoney(inputs.openingPriceCents * (1 + inputs.dailyCap));
   const nextPriceCents = clamp(hourlyPrice, Math.max(1, lowerDailyPrice), Math.max(1, upperDailyPrice));
@@ -57,7 +60,7 @@ export function calculateNextPrice(inputs: PriceInputs): PriceResult {
     nextPriceCents,
     rawReturn,
     appliedReturn: nextPriceCents / inputs.currentPriceCents - 1,
-    hourlyClamped: rawReturn !== hourlyReturn,
+    hourlyClamped: rawReturn !== hourlyReturn || hourlyPrice !== candidatePrice,
     dailyClamped: nextPriceCents !== hourlyPrice,
   };
 }
@@ -82,31 +85,26 @@ export function newYorkMarketParts(date: Date): { dateKey: string; hour: number;
 
 export function isScheduledMarketTick(date: Date): boolean {
   const { hour, minute } = newYorkMarketParts(date);
-  return minute === 0 && hour >= 14 && hour <= 22;
+  return (hour >= 14 && hour < 22) || (hour === 22 && minute === 0);
 }
 
 export type MarketTradingStatus = "open" | "locked" | "closed";
 
 /**
- * Version 1 trades every calendar day. Each hourly tick is protected by a
- * two-minute lock on either side, and the 10 PM tick closes the session.
+ * Trades every calendar day, 14:00 inclusive to 22:00 exclusive in New York.
+ * The database mutex protects active minute ticks, without timed blackout windows.
  */
 export function marketTradingStatus(date: Date): MarketTradingStatus {
-  const { hour, minute } = newYorkMarketParts(date);
-  if (hour === 13 && minute >= 58) return "locked";
-  if (hour >= 14 && hour <= 21) {
-    return minute < 2 || minute >= 58 ? "locked" : "open";
-  }
-  if (hour === 22 && minute < 2) return "locked";
-  return "closed";
+  const { hour } = newYorkMarketParts(date);
+  return hour >= 14 && hour < 22 ? "open" : "closed";
 }
 
 export function nextScheduledMarketTick(date: Date): Date {
-  const hourMs = 3_600_000;
-  let candidate = new Date(Math.floor(date.getTime() / hourMs) * hourMs + hourMs);
-  for (let index = 0; index < 72; index += 1) {
+  const minuteMs = 60_000;
+  let candidate = new Date(Math.floor(date.getTime() / minuteMs) * minuteMs + minuteMs);
+  for (let index = 0; index < 60*49; index += 1) {
     if (isScheduledMarketTick(candidate)) return candidate;
-    candidate = new Date(candidate.getTime() + hourMs);
+    candidate = new Date(candidate.getTime() + minuteMs);
   }
   throw new Error("Unable to locate the next JOESE market tick.");
 }

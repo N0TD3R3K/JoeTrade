@@ -120,7 +120,7 @@ export function MarketMonitor({ assets, news, members, market }: Props) {
                     ? market.ticks.length
                       ? "Local tick recorded"
                       : "Waiting for a local tick"
-                    : "Hourly schedule",
+                    : "One-minute schedule",
                   Clock3,
                 ],
                 [
