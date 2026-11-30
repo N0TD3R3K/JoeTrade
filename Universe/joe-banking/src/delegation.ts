@@ -30,7 +30,7 @@ export async function delegatedActor(r:Request,e:Env,required:string) {
   if(!response.ok)throw new Error();live=await response.json();
  }catch{throw new ApiError(503,"DELEGATION_UNAVAILABLE","JoeAuth authorization could not be rechecked. No money was moved.");}
  if(live.active!==true || live.sub!==payload.sub || live.jti!==payload.jti)throw new ApiError(401,"DELEGATION_REVOKED","This delegated authorization is not active.");
- const actor=await one<Customer>(e,"SELECT * FROM bank_customers WHERE joe_auth_user_id=? AND role='member' AND status='active'",payload.sub);
+ const actor=await one<Customer>(e,"SELECT * FROM bank_customers WHERE joe_auth_user_id=? AND (role='member' OR joe_auth_user_id IS NOT NULL) AND status='active'",payload.sub);
  if(!actor)throw new ApiError(403,"MEMBERSHIP_REQUIRED","An active linked Banking membership is required.");
  const act=payload.act as {sub:string;client_id?:string};
  return {actor,sourceApp:act.sub,sourceClientId:act.client_id??act.sub};

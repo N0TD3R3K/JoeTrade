@@ -8,6 +8,7 @@ import {
 } from "jose";
 import type { Customer, Env, Session } from "./env";
 import { ApiError, cookie, json, sha256, token } from "./http";
+import { ensurePersonalAccounts } from "./membership";
 
 const loopback = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const jwks = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
@@ -225,6 +226,7 @@ export async function getSession(
       return null;
     }
   }
+  await ensurePersonalAccounts(env, record);
   return {
     id: record.session_id,
     kind: record.kind,

@@ -179,6 +179,7 @@ export interface EconomyStatus {
   loans: LoanOfferView[];
   assessments: TaxView[];
   members: { id: string; name: string }[];
+  openingMembers?: {id:string;name:string;state:"ready"|"initialized"|"unlinked"|"unavailable"|"review_required"}[];
   outboxPending: number;
 }
 export interface LoanOfferView {

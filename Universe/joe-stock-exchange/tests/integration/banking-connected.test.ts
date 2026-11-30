@@ -1360,6 +1360,36 @@ describe("JoeTrade connected economy", () => {
     expect(db.db.prepare("SELECT COUNT(*) AS n FROM users WHERE joe_auth_user_id='new-joeauth-subject'").get()?.n).toBe(1);
     expect(bankDB.db.prepare("SELECT COUNT(*) AS n FROM ledger_transactions").get()?.n).toBe(journals);
     expect((await signin("console")).status).toBe(403);
+    const draft=await call(operator,"/console/economy/commands",{action:"policy.draft",input:{rules:{designVersion:"economy-v2",initialRatePpm:10000,lendingBudgetCents:0,redistributionBudgetCents:0,openingGrantsEnabled:false,loans:[]}}});
+    expect(draft.status,JSON.stringify(draft)).toBe(200);
+    await call(operator,"/console/economy/commands",{action:"policy.approve",input:{id:draft.data.id}});
+    const before=await call(operator,"/console/economy");
+    expect((await call(operator,"/console/economy/commands",{action:"policy.opening-grants.enable",input:{policyVersion:before.data.policy.version}})).status).toBe(200);
+    expect((await call(operator,"/console/economy/commands",{action:"member.initialize",input:{customerId:bankMember.id}})).status).toBe(200);
+    expect(balance(String(bankMember.id))).toBe(1000000);
+    for (const role of ["operator","administrator"]) {
+      db.db.prepare("UPDATE users SET role=?,bank_customer_id=NULL WHERE id=?").run(role,String(member.id));
+      bankDB.db.prepare("UPDATE bank_customers SET role=? WHERE id=?").run(role,String(bankMember.id));
+      const callback=await signin("member");expect(callback.status).toBe(302);
+      const cookie=callback.headers.get("set-cookie")!.split(";")[0];
+      const state=await exchangeWorker.fetch(new Request(`${env.APP_ORIGIN}/v1/sso/session`,{headers:{cookie,"x-joese-surface":"member"}}),env);
+      expect(state.status).toBe(200);
+      const data=await state.json() as {data:{csrf:string}};
+      const staffMember:Actor={cookie,csrf:data.data.csrf,surface:"member"};
+      const personalBalance=balance(String(bankMember.id));
+      expect((await call(staffMember,"/me/portfolio")).data.summary.disposableBalanceCents).toBe(personalBalance);
+      const order=await call(staffMember,"/orders",{ticker:"JOE",side:"buy",quantity:1,limitPriceCents:1});
+      expect(order.status,JSON.stringify(order)).toBe(201);
+      expect((await call(staffMember,`/orders/${order.data.id}/cancel`,{})).status).toBe(200);
+      const purchase=await call(staffMember,"/orders",{ticker:"JAI",side:"buy",quantity:1});
+      expect(purchase.status,JSON.stringify(purchase)).toBe(201);expect(purchase.data.status).toBe("filled");
+      expect(balance(String(bankMember.id))).toBeLessThan(personalBalance);
+      expect((await signin("console")).status).toBe(302);
+      expect(db.db.prepare("SELECT role FROM users WHERE id=?").get(String(member.id))?.role).toBe(role);
+      expect(bankDB.db.prepare("SELECT role FROM bank_customers WHERE id=?").get(String(bankMember.id))?.role).toBe(role);
+    }
+    expect(bankDB.db.prepare("SELECT COUNT(*) AS n FROM economy_grants WHERE customer_id=?").get(String(bankMember.id))?.n).toBe(1);
+    expect(await reconciliation(be)).toEqual({unbalanced_transactions:0,projection_mismatches:0,negative_available_accounts:0});
     db.db.prepare("UPDATE users SET status='suspended' WHERE id=?").run(String(member.id));expect((await signin("member")).status).toBe(403);
   });
 

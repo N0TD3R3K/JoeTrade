@@ -18,6 +18,10 @@ export interface SessionUser {
   preferences: UserPreferences;
 }
 
+export function isTradingMember(user: SessionUser): boolean {
+  return user.role === "member" || Boolean(user.bankCustomerId);
+}
+
 function cookieValue(request: Request, name: string): string | null {
   const cookie = request.headers.get("cookie");
   if (!cookie) return null;

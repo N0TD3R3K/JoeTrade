@@ -326,8 +326,8 @@ async function restitution(c: Context, action: string, b: Input) {
   }
   if (action === "restitution.pay") {
     const r = await one(c.e, "SELECT r.*,d.state AS decision_state FROM restitution_orders r JOIN financial_decisions d ON d.id=r.decision_id WHERE r.id=?",str(b.id)); if (!r) fail("Select an attributed restitution obligation.");
-    if (c.actor.role === "member" && r.payer_type === "company") await companyPaymentAuthority(c,r.payer_id,r.id);
-    else if (c.actor.role !== "member" || c.actor.id !== r.payer_id) { await permission(c.e,c.actor,"fine.collect",c.now); await caseIndependent(c,await caseRow(c,r.case_id),[r.recipient_id]); }
+    if (r.payer_type === "company" && (c.actor.role === "member" || await one(c.e,"SELECT 1 FROM economy_company_roles WHERE company_id=? AND customer_id=?",r.payer_id,c.actor.id))) await companyPaymentAuthority(c,r.payer_id,r.id);
+    else if (r.payer_type !== "member" || c.actor.id !== r.payer_id) { await permission(c.e,c.actor,"fine.collect",c.now); await caseIndependent(c,await caseRow(c,r.case_id),[r.recipient_id]); }
     if (r.state === "paid") return {id:r.id,state:"paid"};
     if (r.state !== "owed" || (!r.correction_of && !["final","reduced"].includes(r.decision_state))) fail("This obligation is stayed or cancelled.");
     const payer = await obligationAccount(c,r.payer_type,r.payer_id), recipient=await obligationAccount(c,r.recipient_type,r.recipient_id);

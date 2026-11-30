@@ -332,7 +332,7 @@ export async function commerceAction(
       ),
       id = refund?.id ?? `${original!.id}:refund`,
       a = await one(e,
-        "SELECT a.*,m.status AS customer_status FROM bank_accounts a JOIN bank_customers m ON m.id=a.customer_id WHERE a.customer_id=? AND a.account_kind='transaction' AND m.role='member'", original!.customer_id);
+        "SELECT a.*,m.status AS customer_status FROM bank_accounts a JOIN bank_customers m ON m.id=a.customer_id WHERE a.customer_id=? AND a.account_kind='transaction' AND (m.role='member' OR m.joe_auth_user_id IS NOT NULL)", original!.customer_id);
     if (!refund)
       add(
         c,
@@ -417,7 +417,7 @@ export async function commerceAction(
       requested = str(b.employeeId),
       target = await one(
         e,
-        "SELECT id FROM bank_customers WHERE (id=? OR username=? COLLATE NOCASE) AND role='member' AND status='active'",
+        "SELECT id FROM bank_customers WHERE (id=? OR username=? COLLATE NOCASE) AND (role='member' OR joe_auth_user_id IS NOT NULL) AND status='active'",
         requested,
         requested,
       );

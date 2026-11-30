@@ -90,7 +90,7 @@ export async function wires(env: Env, customerId: string, inboxOnly = false) {
 export async function recipient(env: Env, query: string, senderId: string) {
   const row = await env.DB.prepare(
     `SELECT id, display_name, email FROM bank_customers
-    WHERE (username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE) AND role = 'member' AND status = 'active' AND id != ?`,
+    WHERE (username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE) AND (role='member' OR joe_auth_user_id IS NOT NULL) AND status = 'active' AND id != ?`,
   )
     .bind(query, query, senderId)
     .first<{ id: string; display_name: string; email: string }>();

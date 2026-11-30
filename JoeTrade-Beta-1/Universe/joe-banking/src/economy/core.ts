@@ -65,7 +65,7 @@ export function operator(a: Customer) {
 export async function member(e: Env, id: string): Promise<Customer> {
   const a = await one<Customer>(
     e,
-    "SELECT * FROM bank_customers WHERE id=? AND role='member' AND status='active'",
+    "SELECT * FROM bank_customers WHERE id=? AND (role='member' OR joe_auth_user_id IS NOT NULL) AND status='active'",
     id,
   );
   if (!a) fail("The active banking member is unavailable.");

@@ -121,7 +121,7 @@ export async function receivingAction(c:Context,action:string,b:Input):Promise<u
       add(c,"INSERT INTO direct_payment_refunds(id,payment_id,amount_cents,reason,authorized_by,created_at,state) VALUES(?,?,?,?,?,?,'pending')",source,payment.id,payment.amount_cents,str(b.reason,"refund reason",2000),c.actor.id,c.now);
       if(payment.company_id)companyCommitment(c,payment.company_id,"refund",source,payment.amount_cents);
     }
-    const payee=await one(c.e,"SELECT a.* FROM account_balances a JOIN bank_customers u ON u.id=a.customer_id WHERE a.customer_id=? AND a.account_kind='transaction' AND u.status='active' AND u.role='member'",payment.payer_id);
+    const payee=await one(c.e,"SELECT a.* FROM account_balances a JOIN bank_customers u ON u.id=a.customer_id WHERE a.customer_id=? AND a.account_kind='transaction' AND u.status='active' AND (u.role='member' OR u.joe_auth_user_id IS NOT NULL)",payment.payer_id);
     const payer=await one(c.e,payment.company_id?"SELECT * FROM company_spending_balances WHERE company_id=?":"SELECT * FROM account_balances WHERE id='economy-reserve'",...(payment.company_id?[payment.company_id]:[]));
     const exceptions=payment.company_id?await paymentExceptions(c,payment.company_id,source,payment.amount_cents):[];
     if(!payee || !payer || payer.available_cents<payment.amount_cents || !exceptions)return {id:source,state:"pending",reason:"The original payer remains owed this refund; funding, recipient access or an exact payment exception is required."};

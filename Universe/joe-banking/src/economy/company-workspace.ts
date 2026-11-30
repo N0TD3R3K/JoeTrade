@@ -1,4 +1,5 @@
 import type { Customer, Env } from "../env";
+import { isPersonalMember } from "../membership";
 import type { CompanyView } from "../../../shared/economy/runtime";
 import { ApiError } from "../http";
 import { all, one, fail } from "./core";
@@ -6,7 +7,7 @@ import { receivingInstalled } from "./receiving";
 const tokens = new Map<string, { token: string; expires: number }>();
 /** Actor identity is obtained from the Banking session, never a browser query. */
 export async function ownershipRequest<T>(e: Env, actor: Customer, registrationId?: string, operation?: { path: string; body?: unknown; key?: string }): Promise<T> {
-  if (actor.role !== "member" || actor.status !== "active")
+  if (!isPersonalMember(actor) || actor.status !== "active")
     throw new ApiError(403, "MEMBER_REQUIRED", "Use an active Banking member account.");
   if (!e.JOESE_API_URL)
     throw new ApiError(503, "OWNERSHIP_UNAVAILABLE", "The company ownership service is not configured.");

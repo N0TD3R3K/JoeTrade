@@ -1,4 +1,5 @@
 import { publicPaymentLink } from "./economy/receiving";
+import { isPersonalMember } from "./membership";
 import { handleDelegated, delegationScopes } from "./delegation";
 import { publicGovernance } from "./economy/governance";
 import { governanceReadiness, sanctionCatalog } from "../../shared/governance/registry";
@@ -116,7 +117,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         "Choose a local demonstration member.",
       );
     const member = await env.DB.prepare(
-      "SELECT id FROM bank_customers WHERE id = ? AND joe_auth_user_id IS NULL AND role = 'member' AND status = 'active'",
+      "SELECT id FROM bank_customers WHERE id = ? AND joe_auth_user_id IS NULL AND (role='member' OR joe_auth_user_id IS NOT NULL) AND status = 'active'",
     )
       .bind(id)
       .first();
@@ -153,7 +154,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       );
     return json(await reconciliation(env));
   }
-  if (session.customer.role !== "member")
+  if (!isPersonalMember(session.customer))
     throw new ApiError(
       403,
       "MEMBER_REQUIRED",

@@ -1,4 +1,5 @@
 import { BankIncomingPayments } from "./BankIncomingPayments";
+import { MemberInitialization } from "./MemberInitialization";
 import { useEffect, useState, type FormEvent } from "react";
 import type {
   BankingPolicy,
@@ -80,9 +81,11 @@ export function BankEconomyDesk() {
     setError("");
     setNotice("");
     try {
-      const result = (await run()) as { state?: string; reason?: string };
+      const result = (await run()) as { state?: string; reason?: string; status?: string };
       setNotice(
-        result?.state === "pending"
+        result?.status === "already_initialized"
+          ? "This opening balance was already recorded. No additional currency was issued."
+          : result?.state === "pending"
           ? (result.reason ?? "Operation is scheduled or pending.")
           : message,
       );
@@ -217,6 +220,9 @@ export function BankEconomyDesk() {
               detail="Durable events waiting for exchange receipt"
             />
           </div>
+          <MemberInitialization status={status} busy={busy} error={error}
+            onEnable={() => run("policy.opening-grants.enable", {policyVersion: status.policy!.version}, "Once-only opening grants are enabled.")}
+            onInitialize={(member) => run("member.initialize", {customerId: member.id}, `J$10,000 was assigned to ${member.name}.`)} />
           {status.currency && <section className="bank-panel"><h2>Currency circulation</h2><p>All posted monetary cash at {nyTime(status.currency.asOf)}, including temporarily unavailable members. Shares and loan receivables are separate. This live cash view does not replace the reconciled daily market-value snapshot.</p><div className="bank-metrics"><Metric label="Total currency" value={status.currency.totalCents == null ? "Unavailable" : money(status.currency.totalCents)} detail={status.currency.classificationState.replaceAll("_"," ")} />{Object.entries(status.currency.buckets).map(([key,value])=><Metric key={key} label={({P:"All member cash",C:"Company operating cash",R:"Bank reserve",K:"Locked founding capital",X:"Exchange clearing cash",D:"Deposit principal",O:"Other monetary cash"} as Record<string,string>)[key]} value={value==null?"Unavailable":money(value)} />)}</div>{status.currency.unclassifiedCount>0&&<p className="bank-alert">{status.currency.unclassifiedCount} nonzero account classifications need review before the global total is available.</p>}</section>}
           <section className="bank-panel">
             <div className="bank-section-header">

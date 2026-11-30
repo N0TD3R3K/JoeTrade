@@ -3,8 +3,8 @@ import { api, money, date } from "./api";
 import { useV2, V2Form, Field, Consent, Outcome, WorkTerms, type View } from "./V2Workspace";
 import { AcquisitionOffer } from "./CompanyBusiness";
 
-export function MemberGovernance({ csrf, memberId, section, role = "member" }: { role?:string; csrf: string | null; memberId: string; section: "cases" | "bills" | "assistance" }) {
-  const v = useV2("/economy/v2", csrf), acq = useV2(role === "member" ? "/economy/acquisitions" : null, csrf), [taxes, setTaxes] = useState<View[]>([]), [taxError,setTaxError]=useState("");
+export function MemberGovernance({ csrf, memberId, section }: { csrf: string | null; memberId: string; section: "cases" | "bills" | "assistance" }) {
+  const v = useV2("/economy/v2", csrf), acq = useV2("/economy/acquisitions", csrf), [taxes, setTaxes] = useState<View[]>([]), [taxError,setTaxError]=useState("");
   useEffect(() => { if (section === "bills") void api<{ taxes: View[] }>("/economy/me").then((d) => {setTaxes(d.taxes);setTaxError("");}).catch((e) => setTaxError(e.message)); }, [section]);
   return <div className="company-workspace member-governance">
     <Outcome error={v.error || acq.error} notice={v.notice || acq.notice} />

@@ -38,6 +38,10 @@
   border-radius: 12px;
   min-width: 0;
 }
+.member-initialization-list { display: grid; gap: 12px; }
+.member-initialization-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px; border: 1px solid #334052; border-radius: 9px; }
+.member-initialization-row p { margin: 4px 0 0; }
+.member-initialization-row strong { overflow-wrap: anywhere; }
 .bank-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

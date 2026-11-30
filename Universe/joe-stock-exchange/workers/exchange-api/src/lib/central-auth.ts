@@ -172,7 +172,7 @@ export async function centralSession(r: Request, e: Env) {
     .first<Record<string, unknown>>();
   if (!row || (row.kind === "demo" && !localDemo(r, e))) return null;
   if (
-    (s === "member" && row.role !== "member") ||
+    (s === "member" && row.role !== "member" && !(row.joe_auth_user_id && row.bank_customer_id)) ||
     (s === "console" &&
       !["operator", "administrator"].includes(String(row.role)))
   )
@@ -214,7 +214,7 @@ export async function centralUser(
   const row = await centralSession(r, e);
   if (!row) return null;
   let available = 0;
-  if (row.role === "member") {
+  if (row.role === "member" || (row.joe_auth_user_id && row.bank_customer_id)) {
     if (!row.bank_customer_id)
       throw new HttpError(
         403,
@@ -436,19 +436,19 @@ export async function handleCentralAuth(
     )
       .bind(id.sub)
       .first<{ id: string; role: string; status:string; bank_customer_id: string|null }>();
-    if(surf==="member" && (!member || (member.status==="active" && member.role==="member"))) {
+    if(surf==="member" && (!member || member.status==="active")) {
       const linked=await bank<{customer_id:string;subject:string;username:string;email:string;name:string;role:string;status:string}>(e,"/members/enroll",{access_token:tokens.access_token});
-      if(linked.subject!==id.sub || linked.role!=="member" || linked.status!=="active" || (member?.bank_customer_id && member.bank_customer_id!==linked.customer_id))
+      if(linked.subject!==id.sub || !["member","operator","administrator"].includes(linked.role) || linked.status!=="active" || (member?.bank_customer_id && member.bank_customer_id!==linked.customer_id))
         throw new HttpError(403,"BANK_LINK_REQUIRED","The banking identity link is unavailable.");
       await e.DB.prepare("INSERT INTO users(id,joe_auth_user_id,bank_customer_id,email,username,password_hash,password_salt,role,status,verified_at) VALUES(?,?,?,?,?,'NO_PASSWORD_LOGIN','NO_PASSWORD_LOGIN','member','active',CURRENT_TIMESTAMP) ON CONFLICT(joe_auth_user_id) WHERE joe_auth_user_id IS NOT NULL DO NOTHING")
         .bind(linked.customer_id,id.sub,linked.customer_id,linked.email,linked.username).run();
-      await e.DB.prepare("UPDATE users SET bank_customer_id=? WHERE joe_auth_user_id=? AND role='member' AND status='active' AND bank_customer_id IS NULL").bind(linked.customer_id,id.sub).run();
+      await e.DB.prepare("UPDATE users SET bank_customer_id=? WHERE joe_auth_user_id=? AND status='active' AND bank_customer_id IS NULL").bind(linked.customer_id,id.sub).run();
       member=await e.DB.prepare("SELECT id,role,status,bank_customer_id FROM users WHERE joe_auth_user_id=?").bind(id.sub).first();
     }
     if (
       !member || member.status!=="active" ||
       (surf === "member"
-        ? member.role !== "member"
+        ? !member.bank_customer_id
         : !["operator", "administrator"].includes(member.role))
     )
       throw new HttpError(

@@ -10,7 +10,7 @@ import {
 } from "./http";
 import { createWire, recipient, resolveWire, summary, wires } from "./banking";
 import { demoEnabled, liveIdentity } from "./auth";
-import { ensureJoeAuthMember } from "./membership";
+import { ensureJoeAuthMember, ensurePersonalAccounts } from "./membership";
 import { handleEconomyService, settleEconomyDelivery } from "./economy/routes";
 import { economyCommand } from "./economy/routes";
 const keys = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
@@ -70,7 +70,7 @@ async function authorize(r: Request, e: Env) {
 }
 async function customer(e: Env, id: string) {
   const c = await e.DB.prepare(
-    "SELECT * FROM bank_customers WHERE id=? AND role='member' AND status IN ('active','frozen')",
+    "SELECT * FROM bank_customers WHERE id=? AND (role='member' OR joe_auth_user_id IS NOT NULL) AND status IN ('active','frozen')",
   )
     .bind(id)
     .first<Customer>();
@@ -80,6 +80,7 @@ async function customer(e: Env, id: string) {
       "MEMBER_UNAVAILABLE",
       "The linked banking member is unavailable.",
     );
+  await ensurePersonalAccounts(e, c);
   return c;
 }
 export async function handleExchange(

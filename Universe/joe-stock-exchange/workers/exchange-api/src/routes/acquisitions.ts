@@ -1,5 +1,5 @@
 import type { Env } from "../env";
-import { requireUser, type SessionUser } from "../lib/auth";
+import { requireUser, isTradingMember, type SessionUser } from "../lib/auth";
 import { bank } from "../lib/banking-client";
 import { execute, digest, s, type Statement } from "../lib/financial-operations";
 import { acquisition, saleBasis } from "../lib/cost-basis";
@@ -28,7 +28,7 @@ async function snapshot(e: Env, user: SessionUser, assetId: string) {
 export async function handleAcquisitions(r: Request, u: URL, e: Env, authenticated?: SessionUser): Promise<Response | null> {
   if (!u.pathname.startsWith("/v1/acquisitions")) return null;
   const user = authenticated ?? await requireUser(r, e);
-  if (user.role !== "member" || !user.bankCustomerId) throw new HttpError(403, "MEMBER_REQUIRED", "Use a linked member identity.");
+  if (!isTradingMember(user) || !user.bankCustomerId) throw new HttpError(403, "MEMBER_REQUIRED", "Use a linked member identity.");
   if (r.method === "GET" && u.pathname === "/v1/acquisitions") {
     const quotes = await query(e, "SELECT * FROM company_acquisition_quotes WHERE buyer_id=? OR proposer_id=? OR EXISTS(SELECT 1 FROM json_each(json_extract(snapshot_json,'$.holdings')) h WHERE json_extract(h.value,'$.user_id')=?) ORDER BY created_at DESC LIMIT 100", user.id, user.id, user.id);
     for (const q of quotes) { q.snapshot = JSON.parse(q.snapshot_json); delete q.snapshot_json; q.consents = await query(e, "SELECT user_id,accepted_at FROM company_acquisition_consents WHERE quote_id=?", q.id); }
@@ -40,7 +40,7 @@ export async function handleAcquisitions(r: Request, u: URL, e: Env, authenticat
     if (typeof body.companyId !== "string") fail("Choose a company.");
     const asset = await first(e, "SELECT developer_user_id FROM assets WHERE id=?", body.companyId);
     if (asset?.developer_user_id !== user.id && !await first(e, "SELECT 1 FROM company_product_roles WHERE asset_id=? AND user_id=? AND role='manager' AND revoked_at IS NULL", body.companyId, user.id)) fail("An authorized company manager must propose the sale.");
-    const buyer = await first(e, "SELECT id,username,bank_customer_id FROM users WHERE (id=? OR username=? COLLATE NOCASE) AND role='member' AND status='active'", String(body.buyer), String(body.buyer));
+    const buyer = await first(e, "SELECT id,username,bank_customer_id FROM users WHERE (id=? OR username=? COLLATE NOCASE) AND (role='member' OR (joe_auth_user_id IS NOT NULL AND bank_customer_id IS NOT NULL)) AND status='active'", String(body.buyer), String(body.buyer));
     if (!buyer?.bank_customer_id || buyer.id === user.id) fail("Choose a different eligible buyer.");
     const view = await snapshot(e, user, body.companyId);
     if (view.holdings.some((h) => h.user_id === buyer.id)) fail("This whole-company template requires an external buyer. Partial/control acquisitions need their own approved terms.");

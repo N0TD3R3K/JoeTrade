@@ -89,7 +89,7 @@ export async function economyCommand(
         action.startsWith("grant.") ||
         action.startsWith("rate.") ||
         action.startsWith("loan.") ||
-        action === "member.eligibility"
+        action === "member.eligibility" || action === "member.initialize"
       )
         return treasuryAction(c, action, input).then((result) =>
           result === undefined
@@ -374,8 +374,15 @@ export async function economyStatus(e: Env, actor: Customer) {
     assessments: await taxViews(e),
     members: await all(
       e,
-      "SELECT id,display_name AS name FROM bank_customers WHERE role='member' AND status='active' ORDER BY display_name",
+      "SELECT id,display_name AS name FROM bank_customers WHERE (role='member' OR joe_auth_user_id IS NOT NULL) AND status='active' ORDER BY display_name",
     ),
+    openingMembers: await all(e, `SELECT c.id,c.display_name AS name,
+      CASE WHEN EXISTS(SELECT 1 FROM economy_grants g WHERE g.customer_id=c.id OR g.joe_auth_subject=c.joe_auth_user_id) THEN 'initialized'
+        WHEN c.joe_auth_user_id IS NULL THEN 'unlinked'
+        WHEN NOT EXISTS(SELECT 1 FROM bank_accounts a WHERE a.customer_id=c.id AND a.account_kind='transaction') THEN 'unavailable'
+        WHEN EXISTS(SELECT 1 FROM ledger_lines l JOIN bank_accounts a ON a.id=l.account_id WHERE a.customer_id=c.id) THEN 'review_required'
+        ELSE 'ready' END AS state
+      FROM bank_customers c WHERE (c.role='member' OR c.joe_auth_user_id IS NOT NULL) AND c.status='active' ORDER BY c.display_name`),
     services: await all(
       e,
       "SELECT s.id,s.display_name,s.joe_auth_app_id,s.state,c.display_name AS company_name FROM company_services s JOIN economy_companies c ON c.id=s.company_id",
@@ -650,7 +657,7 @@ async function executeEconomyJobs(e: Env, now: number) {
       for (const member of await dueItems(
         e,
         "assessments",
-        "SELECT c.id AS item_id,c.id FROM bank_customers c WHERE c.role='member' AND c.status='active' AND NOT EXISTS(SELECT 1 FROM weekly_tax_assessments a WHERE a.customer_id=c.id AND a.week_key=?)",
+        "SELECT c.id AS item_id,c.id FROM bank_customers c WHERE (c.role='member' OR c.joe_auth_user_id IS NOT NULL) AND c.status='active' AND NOT EXISTS(SELECT 1 FROM weekly_tax_assessments a WHERE a.customer_id=c.id AND a.week_key=?)",
         [lastWeek],
       ))
         await attemptJob(e, "assessments", member, now, async () =>

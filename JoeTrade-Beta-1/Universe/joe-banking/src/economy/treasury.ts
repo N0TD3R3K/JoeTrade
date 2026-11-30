@@ -102,6 +102,22 @@ export async function treasuryAction(
     return { id, state: "approved" };
   }
   const p = await policy(c);
+  if (action === "policy.opening-grants.enable") {
+    operator(c.actor);
+    if (integer(b.policyVersion, "policy version", 1) !== p.version)
+      fail("The approved policy changed. Refresh before enabling opening balances.");
+    if (p.rules.openingGrantsEnabled) return { id: p.id, state: "enabled" };
+    if (await one(e, "SELECT 1 FROM bank_rate_operations WHERE state='pending' LIMIT 1"))
+      fail("Resolve pending interest-rate operations before changing the opening-grant policy.");
+    if (await one(e, "SELECT 1 FROM bank_loan_offers WHERE state='offered' AND expires_at>? LIMIT 1", c.now))
+      fail("Resolve outstanding loan offers before changing the opening-grant policy.");
+    const version = (await one(e, "SELECT COALESCE(MAX(version),0)+1 AS v FROM economy_policy_versions"))!.v;
+    const rules = validatePolicy({ ...p.rules, openingGrantsEnabled: true });
+    add(c, "INSERT INTO economy_policy_versions(id,version,state,rules_json,approved_by,approved_at) VALUES(?,?,'approved',?,?,?)",
+      c.id, version, JSON.stringify(rules), c.actor.id, c.now);
+    add(c, "UPDATE economy_runtime SET active_policy_id=? WHERE singleton=1", c.id);
+    return { id: c.id, state: "enabled" };
+  }
   if (action === "reserve.initialize") {
     operator(c.actor);
     if (await one(e, "SELECT 1 FROM bank_reserve_initializations"))
@@ -150,15 +166,28 @@ export async function treasuryAction(
     );
     return { id: a.customer_id, eligible: true };
   }
-  if (action === "grant.reconcile" || action === "grant.issue") {
+  if (action === "grant.reconcile" || action === "grant.issue" || action === "member.initialize") {
     operator(c.actor);
     const customer = str(b.customerId),
       a = await account(e, customer),
-      eligible = await one(
+      existingEligibility = await one(
         e,
         "SELECT * FROM economy_member_eligibility WHERE customer_id=?",
         customer,
       );
+    let eligible = existingEligibility;
+    if (action === "member.initialize") {
+      const identity = await one(e, "SELECT joe_auth_user_id FROM bank_customers WHERE id=?", customer);
+      if (!identity?.joe_auth_user_id) fail("The member must sign in with JoeAuth before initialization.");
+      const recorded = await one(e, "SELECT * FROM economy_grants WHERE customer_id=? OR joe_auth_subject=?", customer, identity!.joe_auth_user_id);
+      if (recorded) return { id: recorded.ledger_transaction_id, status: "already_initialized", amountCents: OPENING_GRANT_CENTS };
+      if (eligible && eligible.joe_auth_subject !== identity!.joe_auth_user_id) fail("The saved identity review does not match this member. Review the account link.");
+      if (!eligible) {
+        eligible = { joe_auth_subject: identity!.joe_auth_user_id };
+        add(c, "INSERT INTO economy_member_eligibility(customer_id,joe_auth_subject,evidence_reference,approved_by,approved_at) VALUES(?,?,?,?,?)",
+          customer, identity!.joe_auth_user_id, "Console reviewed verified JoeAuth identity and empty account history for J$10,000 initialization", c.actor.id, c.now);
+      }
+    }
     if (!eligible)
       fail(
         "Review and approve this member’s identity and existing grant history first.",
@@ -192,8 +221,8 @@ export async function treasuryAction(
         a.posted_cents !== 0 ||
         (await one(
           e,
-          "SELECT 1 FROM ledger_lines WHERE account_id=? LIMIT 1",
-          a.id,
+          "SELECT 1 FROM ledger_lines l JOIN bank_accounts a ON a.id=l.account_id WHERE a.customer_id=? LIMIT 1",
+          customer,
         ))
       )
         fail(
@@ -220,7 +249,7 @@ export async function treasuryAction(
       p.id,
       ledger,
     );
-    return { id: ledger, status: "recorded" };
+    return { id: ledger, status: "recorded", amountCents: OPENING_GRANT_CENTS };
   }
   if (action === "rate.schedule") {
     operator(c.actor);

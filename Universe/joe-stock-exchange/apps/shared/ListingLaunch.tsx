@@ -190,7 +190,7 @@ export function ListingLaunch({
                 >
                   <option value="">Select a linked member</option>
                   {members
-                    .filter((m) => m.role === "member" && m.status === "active")
+                    .filter((m) => m.status === "active" && (m.role === "member" || (m.joe_auth_user_id && m.bank_customer_id)))
                     .map((m) => (
                       <option value={String(m.id)} key={String(m.id)}>
                         {String(m.username)} · {String(m.email)}

@@ -50,7 +50,7 @@ export async function circulationAction(
     if (
       !(await one(
         e,
-        "SELECT 1 FROM bank_customers WHERE id=? AND role='member'",
+        "SELECT 1 FROM bank_customers WHERE id=? AND (role='member' OR joe_auth_user_id IS NOT NULL)",
         customer,
       ))
     )
@@ -493,7 +493,7 @@ export async function circulationAction(
       fail("Received tax and bank interest do not fund this distribution.");
     const members = await all(
       e,
-      "SELECT c.id,a.id AS account_id FROM bank_customers c JOIN economy_member_eligibility el ON el.customer_id=c.id AND el.joe_auth_subject=c.joe_auth_user_id JOIN bank_accounts a ON a.customer_id=c.id AND a.account_kind='transaction' WHERE c.role='member' AND c.status='active' ORDER BY c.id",
+      "SELECT c.id,a.id AS account_id FROM bank_customers c JOIN economy_member_eligibility el ON el.customer_id=c.id AND el.joe_auth_subject=c.joe_auth_user_id JOIN bank_accounts a ON a.customer_id=c.id AND a.account_kind='transaction' WHERE (c.role='member' OR c.joe_auth_user_id IS NOT NULL) AND c.status='active' ORDER BY c.id",
     );
     if (!members.length) fail("No reviewed eligible members are available.");
     const lines = allocate(
@@ -558,7 +558,7 @@ export async function netTaxPaid(
 export async function bankComponent(e: Context["e"], now: number) {
   const accounts = await all(
       e,
-      "SELECT a.*,ea.purpose,c.role,c.status,el.customer_id AS eligible FROM account_balances a LEFT JOIN economy_accounts ea ON ea.account_id=a.id LEFT JOIN bank_customers c ON c.id=a.customer_id LEFT JOIN economy_member_eligibility el ON el.customer_id=c.id ORDER BY a.id",
+      "SELECT a.*,ea.purpose,c.role,c.joe_auth_user_id,c.status,el.customer_id AS eligible FROM account_balances a LEFT JOIN economy_accounts ea ON ea.account_id=a.id LEFT JOIN bank_customers c ON c.id=a.customer_id LEFT JOIN economy_member_eligibility el ON el.customer_id=c.id ORDER BY a.id",
     ),
     journal = await one(
       e,
@@ -566,7 +566,7 @@ export async function bankComponent(e: Context["e"], now: number) {
     );
   const members = accounts.filter(
       (a) =>
-        a.role === "member" &&
+        (a.role === "member" || Boolean(a.joe_auth_user_id)) &&
         a.account_kind === "transaction" &&
         a.status === "active",
     ),
@@ -602,12 +602,12 @@ export async function bankComponent(e: Context["e"], now: number) {
  FROM ledger_transactions t JOIN ledger_lines l ON l.transaction_id=t.id WHERE t.state='posted' AND t.created_at>=?`,
     start,
   );
-  const allMembers = accounts.filter((a) => a.role === "member" && a.account_kind === "transaction"), deposits = accounts.filter((a) => a.account_kind === "flexible_deposit");
+  const allMembers = accounts.filter((a) => (a.role === "member" || Boolean(a.joe_auth_user_id)) && a.account_kind === "transaction"), deposits = accounts.filter((a) => a.account_kind === "flexible_deposit");
   const nonCashLoans = await all(e, "SELECT id FROM bank_loan_contracts");
   const excluded = new Set(["demo-opening-clearing", "economy-issuance", ...nonCashLoans.flatMap((l) => [`${l.id}:receivable`, `${l.id}:obligation`])]);
   const classified = new Set([...allMembers, ...company, ...deposits].map((a) => a.id));
   for (const id of ["economy-reserve", "joese-capital", "joese-clearing"]) classified.add(id);
-  const other = accounts.filter((a) => a.role !== "member" && a.customer_id && !classified.has(a.id));
+  const other = accounts.filter((a) => (a.role !== "member" && !a.joe_auth_user_id) && a.customer_id && !classified.has(a.id));
   for (const a of other) classified.add(a.id);
   const unknown = accounts.filter((a) => !classified.has(a.id) && !excluded.has(a.id) && a.purpose !== "issuance" && a.purpose !== "loan_receivable" && a.posted_cents !== 0);
   const buckets = { P: sum(allMembers, "posted_cents"), C: sum(company, "posted_cents"), R: reserve?.posted_cents ?? null,

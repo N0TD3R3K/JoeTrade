@@ -486,8 +486,8 @@ function BankApp() {
           {!balance && !["Notices & Agreements", "Tax Bills"].includes(page) ? (
             <div className="empty-state">
               <Clock3 />
-              <h2>Loading your account</h2>
-              <p>Your account information will appear here.</p>
+              <h2>{error ? "Unable to load your account" : "Loading your account"}</h2>
+              <p>{error ? "Check the message above, then try again." : "Your account information will appear here."}</p>
               <button
                 className="button secondary"
                 onClick={() =>
@@ -788,7 +788,7 @@ function BankApp() {
                 />
               )}
               {page === "My Company" && <MyCompany available={balance?.available_cents ?? 0} key={member.id} memberId={member.id} csrf={auth?.csrf_token ?? null} onChanged={load} />}
-              {["Notices & Agreements", "Tax Bills", "Assistance"].includes(page) && <MemberGovernance role={member.role} key={`${member.id}:${page}`} memberId={member.id} csrf={auth?.csrf_token ?? null} section={page === "Tax Bills" ? "bills" : page === "Assistance" ? "assistance" : "cases"} />}
+              {["Notices & Agreements", "Tax Bills", "Assistance"].includes(page) && <MemberGovernance key={`${member.id}:${page}`} memberId={member.id} csrf={auth?.csrf_token ?? null} section={page === "Tax Bills" ? "bills" : page === "Assistance" ? "assistance" : "cases"} />}
             </>
           )}
           <footer className="content-footer">

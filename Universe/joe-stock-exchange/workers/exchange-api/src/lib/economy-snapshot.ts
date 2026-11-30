@@ -25,11 +25,11 @@ export async function captureEconomySnapshot(
         "/economy/component",
       );
       const assets = await e.DB.prepare(
-        "SELECT COALESCE(SUM(CAST(ROUND(h.quantity*a.current_price_cents) AS INTEGER)),0) AS amount FROM holdings h JOIN assets a ON a.id=h.asset_id JOIN users u ON u.id=h.user_id WHERE u.role='member' AND u.status='active'",
+        "SELECT COALESCE(SUM(CAST(ROUND(h.quantity*a.current_price_cents) AS INTEGER)),0) AS amount FROM holdings h JOIN assets a ON a.id=h.asset_id JOIN users u ON u.id=h.user_id WHERE (u.role='member' OR (u.joe_auth_user_id IS NOT NULL AND u.bank_customer_id IS NOT NULL)) AND u.status='active'",
       ).first<{ amount: number }>();
       const members = (
         await e.DB.prepare(
-          "SELECT bank_customer_id FROM users WHERE role='member' AND status='active' AND bank_customer_id IS NOT NULL",
+          "SELECT bank_customer_id FROM users WHERE (role='member' OR (joe_auth_user_id IS NOT NULL AND bank_customer_id IS NOT NULL)) AND status='active' AND bank_customer_id IS NOT NULL",
         ).all<{ bank_customer_id: string }>()
       ).results
         .map((m) => m.bank_customer_id)
@@ -64,7 +64,7 @@ export async function captureDueEconomySnapshot(e: Env) {
     return;
   const component = await bank<{ checkpoint: string }>(e, "/economy/component");
   const market = await e.DB.prepare(
-    "SELECT COALESCE(SUM(CAST(ROUND(h.quantity*a.current_price_cents) AS INTEGER)),0) AS amount FROM holdings h JOIN assets a ON a.id=h.asset_id JOIN users u ON u.id=h.user_id WHERE u.role='member' AND u.status='active'",
+    "SELECT COALESCE(SUM(CAST(ROUND(h.quantity*a.current_price_cents) AS INTEGER)),0) AS amount FROM holdings h JOIN assets a ON a.id=h.asset_id JOIN users u ON u.id=h.user_id WHERE (u.role='member' OR (u.joe_auth_user_id IS NOT NULL AND u.bank_customer_id IS NOT NULL)) AND u.status='active'",
   ).first();
   const key = `noon_${await digest(today.dateKey + ":" + component.checkpoint + ":" + JSON.stringify(market))}`;
   return captureEconomySnapshot(

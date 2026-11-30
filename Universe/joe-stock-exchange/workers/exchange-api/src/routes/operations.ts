@@ -193,7 +193,7 @@ export async function handleOperations(
     }
     const placeholders = userIds.map(() => "?").join(",");
     const users = await env.DB.prepare(
-      `SELECT id, disposable_balance_cents FROM users WHERE status = 'active' AND role = 'member' AND id IN (${placeholders})`,
+      `SELECT id, disposable_balance_cents FROM users WHERE status = 'active' AND (role='member' OR (joe_auth_user_id IS NOT NULL AND bank_customer_id IS NOT NULL)) AND id IN (${placeholders})`,
     )
       .bind(...userIds)
       .all<{ id: string; disposable_balance_cents: number }>();
@@ -662,7 +662,7 @@ export async function handleOperations(
     ).all<Record<string, unknown>>();
     if (env.BANKING_MODE === "connected") {
       const links = await env.DB.prepare(
-        "SELECT id,bank_customer_id FROM users WHERE bank_customer_id IS NOT NULL AND role='member'",
+        "SELECT id,bank_customer_id FROM users WHERE bank_customer_id IS NOT NULL AND (role='member' OR (joe_auth_user_id IS NOT NULL AND bank_customer_id IS NOT NULL))",
       ).all<{ id: string; bank_customer_id: string }>();
       const available = new Map(
         await Promise.all(
@@ -694,7 +694,7 @@ export async function handleOperations(
     await requireAdministrator(request, env);
     const member = await env.DB.prepare(
       `SELECT id, email, username FROM users
-        WHERE id = ? AND role = 'member' AND status = 'pending_verification' LIMIT 1`,
+        WHERE id = ? AND (role='member' OR (joe_auth_user_id IS NOT NULL AND bank_customer_id IS NOT NULL)) AND status = 'pending_verification' LIMIT 1`,
     )
       .bind(memberVerificationMatch[1])
       .first<{ id: string; email: string; username: string }>();

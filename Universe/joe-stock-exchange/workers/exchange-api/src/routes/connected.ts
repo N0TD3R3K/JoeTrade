@@ -9,7 +9,7 @@ import {
   reserveForBuy,
 } from "@joese/market-rules";
 import type { Env } from "../env";
-import { requireUser, requireOperator, type SessionUser } from "../lib/auth";
+import { requireUser, requireOperator, isTradingMember, type SessionUser } from "../lib/auth";
 import { bank, bankBalance } from "../lib/banking-client";
 import {
   execute,
@@ -56,7 +56,7 @@ function key(r: Request) {
   return key;
 }
 function member(u: SessionUser) {
-  if (u.role !== "member" || !u.bankCustomerId)
+  if (!isTradingMember(u) || !u.bankCustomerId)
     throw new HttpError(
       403,
       "MEMBER_REQUIRED",
@@ -92,7 +92,7 @@ function windowOpen(e: Env) {
 }
 async function account(e: Env, id: string) {
   const row = await e.DB.prepare(
-    "SELECT id,bank_customer_id FROM users WHERE id=? AND role='member' AND status='active'",
+    "SELECT id,bank_customer_id FROM users WHERE id=? AND (role='member' OR (joe_auth_user_id IS NOT NULL AND bank_customer_id IS NOT NULL)) AND status='active'",
   )
     .bind(id)
     .first<{ id: string; bank_customer_id: string }>();
@@ -845,7 +845,7 @@ export async function handleConnected(
         { route: "offer", ...b },
         async (id) => {
           const buyer = await e.DB.prepare(
-            "SELECT id,bank_customer_id FROM users WHERE (lower(username)=? OR lower(email)=?) AND role='member' AND status='active'",
+            "SELECT id,bank_customer_id FROM users WHERE (lower(username)=? OR lower(email)=?) AND (role='member' OR (joe_auth_user_id IS NOT NULL AND bank_customer_id IS NOT NULL)) AND status='active'",
           )
             .bind(buyerKey, buyerKey)
             .first<Row>();

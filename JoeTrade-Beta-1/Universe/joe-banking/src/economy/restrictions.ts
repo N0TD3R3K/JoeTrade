@@ -25,8 +25,9 @@ export async function obligationExceptions(c: Context, type: "member" | "company
 }
 export const paymentExceptions = (c: Context, companyId: string, source: string, amount: number) => obligationExceptions(c, "company", companyId, source, amount);
 export async function companyPaymentAuthority(c: Context, companyId: string, source: string) {
-  if (c.actor.role === "member") {
-    if (!await one(c.e, "SELECT 1 FROM economy_company_roles WHERE company_id=? AND customer_id=?", companyId, c.actor.id)) fail("A company representative must authorize the payment.", "MANAGER_REQUIRED", 403);
+  const manager = await one(c.e, "SELECT 1 FROM economy_company_roles WHERE company_id=? AND customer_id=?", companyId, c.actor.id);
+  if (c.actor.role === "member" || manager) {
+    if (!manager) fail("A company representative must authorize the payment.", "MANAGER_REQUIRED", 403);
   } else {
     await permission(c.e, c.actor, "case.hold", c.now); await independent(c, companyId);
     if (!await one(c.e, "SELECT 1 FROM restriction_exceptions x JOIN financial_restrictions r ON r.id=x.restriction_id WHERE r.subject_type='company' AND r.subject_id=? AND x.source_reference=? AND x.expires_at>=? AND x.ledger_id IS NULL", companyId, source, c.now)) fail("Staff need an exact supervised exception for this obligation.", "PAYMENT_EXCEPTION_REQUIRED");

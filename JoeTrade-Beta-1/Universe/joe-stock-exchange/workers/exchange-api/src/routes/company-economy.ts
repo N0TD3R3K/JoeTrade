@@ -6,7 +6,7 @@ import {
   weekBounds,
 } from "../../../../../shared/economy/runtime";
 import type { Env } from "../env";
-import { requireOperator, requireUser, type SessionUser } from "../lib/auth";
+import { requireOperator, requireUser, isTradingMember, type SessionUser } from "../lib/auth";
 import { bank } from "../lib/banking-client";
 import { digest, execute, s } from "../lib/financial-operations";
 import { HttpError, json, readJson } from "../lib/http";
@@ -83,7 +83,7 @@ async function eligibility(e: Env, user: SessionUser, id: string) {
     asset: a,
     publish:
       a.active === 1 &&
-      user.role === "member" &&
+      isTradingMember(user) &&
       (a.developer_user_id === user.id || Boolean(holder)),
     view: a.developer_user_id === user.id || Boolean(shareholder),
     manager,
@@ -106,7 +106,7 @@ export async function companies(
     if (!access.view) continue;
     const holdings = await rows(
         e,
-        "SELECT u.username AS name,SUM(h.quantity) AS quantity FROM holdings h JOIN users u ON u.id=h.user_id WHERE h.asset_id=? AND h.holding_kind IN ('stock','shareholding') AND h.quantity>0 AND u.role='member' GROUP BY u.id ORDER BY quantity DESC,u.username",
+        "SELECT u.username AS name,SUM(h.quantity) AS quantity FROM holdings h JOIN users u ON u.id=h.user_id WHERE h.asset_id=? AND h.holding_kind IN ('stock','shareholding') AND h.quantity>0 AND (u.role='member' OR (u.joe_auth_user_id IS NOT NULL AND u.bank_customer_id IS NOT NULL)) GROUP BY u.id ORDER BY quantity DESC,u.username",
         a.id,
       ),
       allShares = (await row(
@@ -164,7 +164,7 @@ export async function handleBankingCompanies(r: Request, u: URL, e: Env): Promis
     throw new HttpError(404, "NOT_FOUND", "Unknown Banking ownership route.");
   const customerId = text(u.searchParams.get("customerId"), "linked Banking member"),
     subject = u.searchParams.get("subject"),
-    linked = await row(e, "SELECT * FROM users WHERE bank_customer_id=? AND role='member' AND status='active'", customerId);
+    linked = await row(e, "SELECT * FROM users WHERE bank_customer_id=? AND (role='member' OR (joe_auth_user_id IS NOT NULL AND bank_customer_id IS NOT NULL)) AND status='active'", customerId);
   const localFixture = e.ENVIRONMENT === "local" && e.LOCAL_DEMO === "true" &&
     ["demo-alice", "demo-bob"].includes(customerId) && linked?.id === customerId && !linked?.joe_auth_user_id && !subject;
   if (!linked || (!localFixture && (!subject || linked.joe_auth_user_id !== subject)))
@@ -363,8 +363,10 @@ const operatorActions = new Set([
   ...v2OperatorActions,
   "policy.draft",
   "policy.approve",
+  "policy.opening-grants.enable",
   "reserve.initialize",
   "member.eligibility",
+  "member.initialize",
   "grant.reconcile",
   "grant.issue",
   "service.approve",
@@ -398,7 +400,7 @@ export async function handleCompanyEconomy(
   const user = isConsole
     ? await requireOperator(r, e)
     : await requireUser(r, e);
-  if (!isConsole && user.role !== "member")
+  if (!isConsole && !isTradingMember(user))
     throw new HttpError(403, "MEMBER_REQUIRED", "Use a member account.");
   if (r.method === "GET") {
     if (u.pathname === "/v1/console/economy/bank-incoming") return json(await bank(e, `/economy/bank-incoming?actor=${encodeURIComponent(bankActor(user,e))}`));
