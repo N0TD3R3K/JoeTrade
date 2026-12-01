@@ -1,3 +1,4 @@
+import {marketModel} from "../lib/market-model";
 import { bankBalance } from "../lib/banking-client";
 import type {
   CompanyDetails,
@@ -115,6 +116,7 @@ export async function handleOperations(
   }
 
   if (url.pathname === "/v1/console/assets" && request.method === "POST") {
+    if(await marketModel(env)!=="legacy")throw new HttpError(409,"BANKING_ADMISSION_REQUIRED","Create and admit a company through native Joe Banking; direct listings do not create funded shares.");
     const body = await readJson<{
       ticker?: string;
       name?: string;

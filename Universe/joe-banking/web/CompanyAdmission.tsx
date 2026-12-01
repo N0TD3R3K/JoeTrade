@@ -1,0 +1,41 @@
+import {useEffect,useRef,useState} from "react";
+import {api,money,parseCents} from "./api";
+import {stockAccountUrl} from "../../shared/economy/links";
+import type {ProgramView} from "../../shared/releases/program-view";
+type Quote={termsHash:string;cashCents:number;lockedCents:number;remainingOperatingCents:number;founderShares:number;publicPercent:number;grossOfferCents:number;companyName:string;initialPriceCents:number};
+export function CompanyAdmission({companyId,memberId,csrf,onChanged}:{companyId:string;memberId:string;csrf:string|null;onChanged:()=>Promise<void>}) {
+  const [view,setView]=useState<ProgramView|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[quote,setQuote]=useState<Quote|null>(null),[consent,setConsent]=useState(false);
+  const [ticker,setTicker]=useState(""),[total,setTotal]=useState("1000"),[publicShares,setPublic]=useState("500"),[price,setPrice]=useState("5.00"),keys=useRef(new Map<string,string>());
+  const load=()=>api<ProgramView>("/economy/v101/me").then(setView);
+  useEffect(()=>{void load().catch(e=>setError((e as Error).message));},[companyId]);
+  useEffect(()=>{setQuote(null);setConsent(false);},[ticker,total,publicShares,price]);
+  const input=()=>({companyId,ticker:ticker.toUpperCase(),totalShares:Number(total),publicShares:Number(publicShares),initialPriceCents:parseCents(price)});
+  async function review(){const b=input();setBusy(true);setError("");try{setQuote(await api<Quote>(`/economy/v101/admission-quote?${new URLSearchParams(Object.entries(b).map(([k,v])=>[k,String(v)]))}`));}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  async function run(action:string,b:unknown){setBusy(true);setError("");const signature=JSON.stringify({action,b});if(!keys.current.has(signature))keys.current.set(signature,crypto.randomUUID());try{await api("/economy/commands",{csrf,key:keys.current.get(signature),body:{action,input:b}});keys.current.delete(signature);setQuote(null);await Promise.all([load(),onChanged()]);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  const company=view?.companies?.find(c=>c.id===companyId),admission=view?.admissions?.find(a=>a.company_id===companyId&&a.state!=="canceled");
+  if(view&&!company?.owner_id&&!admission)return null;
+  const terms=admission?.terms_json?JSON.parse(admission.terms_json):null;
+  const stock=new URL(stockAccountUrl(window.location.hostname));stock.pathname="/market";stock.searchParams.set("ticker",terms?.ticker??ticker);
+  return <section className="workspace-card release-programs"><h2>Going public</h2>{error&&<p role="alert">{error}</p>}
+    {!view?<p>Loading admission status…</p>:!view.active?<p>The bank has not activated the reviewed admission rules yet.</p>:admission?<>
+      <p>Admission status: <strong>{admission.state}</strong>. The company keeps its account number, contracts, subscribers and debt. Exactly J$1,000 is locked.</p>
+      {terms&&<p>{terms.ticker}: {terms.publicShares} public shares at an initial {money(terms.initialPriceCents)} per share; {terms.founderShares} retained shares.</p>}
+      {admission.state==="reserved"&&<><p>The exchange will claim this reviewed offer when publication is ready. An unavailable ticker can be corrected by canceling and submitting a new admission before it is claimed.</p><button disabled={busy||company?.owner_id!==memberId} onClick={()=>void run("v101.admission.cancel",{id:admission.id})}>Cancel unpublished admission and release its lock</button></>}
+      {admission.state==="publishing"&&<p>Publication is being reconciled between Banking and JoeSE. Retrying publication uses the same lock and finite shares.</p>}
+      {admission.state==="public"&&<a href={stock.href}>View this listing in JoeSE</a>}
+      <button className="button secondary" disabled={busy} onClick={()=>void load().catch(e=>setError((e as Error).message))}>Refresh admission</button>
+    </>:company?.owner_id!==memberId?<p>The private company's founder approves public admission after discussing the terms with its managers.</p>:<>
+      <p>Company cash: {money(company.posted_cents)}. You need at least J$5,000 total cash and J$1,000 available. Offer at least half the post-offer shares, worth at least J$2,500 and their fraction of company cash. The minimum initial price is J$5.</p>
+      <p>Primary purchases pay the company; later shareholder sales pay the seller. Discuss the share count, public percentage and price with other managers before confirming.</p>
+      <form className="economy-form" onSubmit={e=>{e.preventDefault();void review();}}><label>Stock ticker<input value={ticker} onChange={e=>setTicker(e.target.value.toUpperCase())} maxLength={3} pattern="[A-Z]{3}" required/></label><label>Total post-offer shares<input value={total} onChange={e=>setTotal(e.target.value)} type="number" min="1" max="1000000" step="1" required/></label><label>Public shares<input value={publicShares} onChange={e=>setPublic(e.target.value)} type="number" min="1" max="1000000" step="1" required/></label><label>Initial price per share (J$)<input value={price} onChange={e=>setPrice(e.target.value)} inputMode="decimal" required/></label><button disabled={busy}>Review admission</button></form>
+      {quote&&<div className="release-position"><h3>{quote.companyName}: admission review</h3><p>Public: {quote.publicPercent.toFixed(2)}% · offered value {money(quote.grossOfferCents)} · retained shares {quote.founderShares}.</p><p>Lock {money(quote.lockedCents)} from {money(quote.cashCents)}; operating cash after the lock: {money(quote.remainingOperatingCents)}, before other obligations. An offer is not a sale or newly created currency.</p><label className="consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I approve this finite offering and the exact J$1,000 lock.</label><button disabled={busy||!consent} onClick={()=>void run("v101.admission.reserve",{...input(),consent:true,termsHash:quote.termsHash})}>Confirm public admission</button></div>}
+    </>}
+  </section>;
+}
+export function FixedBillingReplacement({plans,csrf,onChanged}:{plans:readonly Record<string,any>[];csrf:string|null;onChanged:()=>Promise<void>}) {
+  const [oldId,setOld]=useState(""),[nextId,setNext]=useState(""),[consent,setConsent]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false),key=useRef(crypto.randomUUID());
+  useEffect(()=>{setConsent(false);key.current=crypto.randomUUID();},[oldId,nextId]);
+  const subscriptions=plans.filter(p=>p.kind==="subscription"),old=subscriptions.find(p=>p.id===oldId),next=subscriptions.find(p=>p.id===nextId);
+  if(subscriptions.length<2)return null;
+  return <details><summary>Replace a fixed subscription price</summary><p>Create the new immutable plan above first. Replacement stops old renewals, notifies subscribers and preserves already-paid service. Every subscriber must accept the new plan before a new-price debit.</p>{error&&<p role="alert">{error}</p>}<form className="economy-form" onSubmit={e=>{e.preventDefault();if(!next)return;setBusy(true);setError("");void api("/economy/commands",{csrf,key:key.current,body:{action:"v101.billing.replace",input:{oldPlanId:oldId,newPlanId:nextId,consent:true,termsHash:next.terms_hash}}}).then(async()=>{setConsent(false);await onChanged();}).catch(e=>setError((e as Error).message)).finally(()=>setBusy(false));}}><label>Old plan<select value={oldId} onChange={e=>setOld(e.target.value)} required><option value="">Select old subscription</option>{subscriptions.map(p=><option key={p.id} value={p.id}>{p.title} · {money(p.amount_cents)}</option>)}</select></label><label>Replacement<select value={nextId} onChange={e=>setNext(e.target.value)} required><option value="">Select replacement</option>{subscriptions.filter(p=>p.id!==oldId&&p.service_id===old?.service_id).map(p=><option key={p.id} value={p.id}>{p.title} · {money(p.amount_cents)}</option>)}</select></label>{next&&<p>New fixed price {money(next.amount_cents)} every {next.interval_days} calendar days.</p>}<label className="consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>Cancel future old-price billing and offer these new terms.</label><button disabled={busy||!consent||!old||!next}>Replace and notify subscribers</button></form></details>;
+}

@@ -556,6 +556,10 @@ export async function netTaxPaid(
   return sums!.amount as number;
 }
 export async function bankComponent(e: Context["e"], now: number) {
+  const installed=await (await import("./release-v101")).releaseInstalled(e);
+  const newSavings=installed?await all(e,"SELECT account_id FROM bank_savings_contracts"):[];
+  const newLoans=installed?await all(e,"SELECT receivable_account_id,obligation_account_id FROM bank_credit_contracts"):[];
+  const savingsIds=new Set(newSavings.map(s=>s.account_id));
   const accounts = await all(
       e,
       "SELECT a.*,ea.purpose,c.role,c.joe_auth_user_id,c.status,el.customer_id AS eligible FROM account_balances a LEFT JOIN economy_accounts ea ON ea.account_id=a.id LEFT JOIN bank_customers c ON c.id=a.customer_id LEFT JOIN economy_member_eligibility el ON el.customer_id=c.id ORDER BY a.id",
@@ -602,16 +606,18 @@ export async function bankComponent(e: Context["e"], now: number) {
  FROM ledger_transactions t JOIN ledger_lines l ON l.transaction_id=t.id WHERE t.state='posted' AND t.created_at>=?`,
     start,
   );
-  const allMembers = accounts.filter((a) => (a.role === "member" || Boolean(a.joe_auth_user_id)) && a.account_kind === "transaction"), deposits = accounts.filter((a) => a.account_kind === "flexible_deposit");
+  const allMembers = accounts.filter((a) => (a.role === "member" || Boolean(a.joe_auth_user_id)) && a.account_kind === "transaction"), deposits = accounts.filter((a) => a.account_kind === "flexible_deposit"||savingsIds.has(a.id));
   const nonCashLoans = await all(e, "SELECT id FROM bank_loan_contracts");
-  const excluded = new Set(["demo-opening-clearing", "economy-issuance", ...nonCashLoans.flatMap((l) => [`${l.id}:receivable`, `${l.id}:obligation`])]);
+  const excluded = new Set(["demo-opening-clearing", "economy-issuance", ...nonCashLoans.flatMap((l) => [`${l.id}:receivable`, `${l.id}:obligation`]),...newLoans.flatMap(l=>[l.receivable_account_id,l.obligation_account_id])]);
+  const companyCapital=accounts.filter(a=>a.purpose==="company_capital");
   const classified = new Set([...allMembers, ...company, ...deposits].map((a) => a.id));
   for (const id of ["economy-reserve", "joese-capital", "joese-clearing"]) classified.add(id);
+  for(const a of companyCapital)classified.add(a.id);
   const other = accounts.filter((a) => (a.role !== "member" && !a.joe_auth_user_id) && a.customer_id && !classified.has(a.id));
   for (const a of other) classified.add(a.id);
   const unknown = accounts.filter((a) => !classified.has(a.id) && !excluded.has(a.id) && a.purpose !== "issuance" && a.purpose !== "loan_receivable" && a.posted_cents !== 0);
   const buckets = { P: sum(allMembers, "posted_cents"), C: sum(company, "posted_cents"), R: reserve?.posted_cents ?? null,
-    K: accounts.find((a) => a.id === "joese-capital")?.posted_cents ?? 0, X: accounts.find((a) => a.id === "joese-clearing")?.posted_cents ?? 0,
+    K: (accounts.find((a) => a.id === "joese-capital")?.posted_cents ?? 0)+sum(companyCapital,"posted_cents"), X: accounts.find((a) => a.id === "joese-clearing")?.posted_cents ?? 0,
     D: sum(deposits, "posted_cents"), O: sum(other, "posted_cents") };
   const totalCurrency = unknown.length || buckets.R == null ? null : Object.values(buckets).reduce<number>((n,v) => n + (v ?? 0), 0);
   const metrics = {
@@ -631,15 +637,15 @@ export async function bankComponent(e: Context["e"], now: number) {
     memberHeldCents: sum(members, "held_cents"),
     companyOperatingCents: sum(company, "posted_cents"),
     reserveCents: reserve?.posted_cents ?? null,
-    reserveRatioPercent: reserve ? reserve.posted_cents / 100000 : null,
+    reserveRatioPercent: reserve ? reserve.posted_cents / (installed && (await one(e,"SELECT policy_id FROM bank_release_runtime WHERE singleton=1"))?.policy_id ? 500000 : 100000) : null,
     lockedCapitalCents:
-      accounts.find((a) => a.id === "joese-capital")?.posted_cents ?? 0,
+      buckets.K,
     feeClearingCents:
       accounts.find((a) => a.id === "joese-clearing")?.posted_cents ?? 0,
     weeklyTaxReceivedCents: cashflows!.taxes,
     weeklyWagesCents: cashflows!.wages,
-    weeklyLoanInterestReceivedCents: loanInterest!.amount,
-    loanLiabilityCents: loans!.amount,
+    weeklyLoanInterestReceivedCents: loanInterest!.amount+(installed?Number((await one(e,"SELECT COALESCE(SUM(interest_cents),0) AS n FROM bank_credit_payments WHERE paid_at>=?",start))?.n??0):0),
+    loanLiabilityCents: loans!.amount+(installed?Number((await one(e,"SELECT COALESCE(SUM(principal_outstanding_cents+interest_due_cents+fee_due_cents),0) AS n FROM bank_credit_contracts WHERE state NOT IN ('repaid','written_off')"))?.n??0):0),
   };
   return {
     asOf: now,

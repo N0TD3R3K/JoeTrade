@@ -21,7 +21,7 @@ export function BankRate() {
       finally { inFlight=false; if (mounted) setLoading(false); }
     };
     void refresh();
-    const timer=window.setInterval(() => void refresh(),15000), focus=()=>void refresh();
+    const timer=window.setInterval(() => void refresh(),30000), focus=()=>void refresh();
     window.addEventListener("focus",focus);
     document.addEventListener("visibilitychange",focus);
     return ()=>{mounted=false;window.clearInterval(timer);window.removeEventListener("focus",focus);document.removeEventListener("visibilitychange",focus);};

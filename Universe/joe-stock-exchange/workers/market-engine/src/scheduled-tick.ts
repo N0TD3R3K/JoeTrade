@@ -6,6 +6,10 @@ import {
   shouldDelistStock,
 } from "@joese/market-rules";
 import type { Env } from "./env";
+import {marketModel} from "../../exchange-api/src/lib/market-model";
+import {runMinuteMarket,marketBindingsReady} from "../../exchange-api/src/lib/minute-market";
+import {syncPublicAdmissions,reopenPrimaryOrders} from "../../exchange-api/src/lib/public-admissions";
+import type {Env as ApiEnv} from "../../exchange-api/src/env";
 import { demandPressureForAsset } from "./demand-pressure";
 import { delistingReleaseStatements } from "./delisting";
 import { beginTick, failTick } from "./exchange-lock";
@@ -45,7 +49,27 @@ export async function runScheduledTick(
   env: Env,
   scheduledAt: Date,
   force = false,
-): Promise<TickOutcome> {
+): Promise<TickOutcome|Awaited<ReturnType<typeof runMinuteMarket>>|{status:"admission_sync";published:number;tickKey:string}> {
+  const model=await marketModel(env);
+  if(model!=="legacy") {
+    const api=env as ApiEnv;
+    const ready=marketBindingsReady(env);
+    await env.DB.prepare("INSERT INTO market_engine_health(singleton,heartbeat_at,bindings_ready,error) VALUES(1,unixepoch(),?,NULL) ON CONFLICT(singleton) DO UPDATE SET heartbeat_at=excluded.heartbeat_at,bindings_ready=excluded.bindings_ready,error=NULL").bind(ready?1:0).run();
+    if(!ready)throw new Error("Configure the market engine's Banking service credentials before versioned settlement.");
+    try{
+      const pending=await env.DB.prepare("SELECT 1 FROM market_batches_v101 WHERE state IN ('planning','settling') LIMIT 1").first();
+      if(!pending&&model==="v101"&&isScheduledMarketTick(scheduledAt)){
+        const published=await syncPublicAdmissions(api);
+        // Publication is its own bounded financial unit. Leave matching for the
+        // next invocation instead of exhausting the shared database-call budget.
+        if(published)return {status:"admission_sync",published,tickKey:scheduledAt.toISOString()};
+        await reopenPrimaryOrders(api,scheduledAt);
+      }
+      return await runMinuteMarket(api,scheduledAt);
+    }catch(error){await env.DB.prepare("UPDATE market_engine_health SET error=? WHERE singleton=1").bind(error instanceof Error?error.message.slice(0,400):"Tick recovery pending").run();throw error;}
+  }
+  // Legacy installations can advertise configured bindings before cutover.
+  try{await env.DB.prepare("INSERT INTO market_engine_health(singleton,heartbeat_at,bindings_ready,error) VALUES(1,unixepoch(),?,NULL) ON CONFLICT(singleton) DO UPDATE SET heartbeat_at=excluded.heartbeat_at,bindings_ready=excluded.bindings_ready").bind(marketBindingsReady(env)?1:0).run();}catch(error){if(!/no such table.*market_engine_health/i.test(String(error)))throw error;}
   const parts = newYorkMarketParts(scheduledAt);
   const hourKey = `${parts.dateKey}T${String(parts.hour).padStart(2, "0")}`;
   const tickKey = `${hourKey}:${String(parts.minute).padStart(2,"0")}:00[America/New_York]`;
@@ -59,7 +83,7 @@ export async function runScheduledTick(
   const proposedTickId = `tick_${crypto.randomUUID().replaceAll("-", "")}`;
   if (env.BANKING_MODE === "connected")
     await env.DB.prepare(
-      "DELETE FROM financial_mutex WHERE operation_id IN (SELECT id FROM market_ticks WHERE status IN ('complete','failed') OR started_at < datetime('now','-10 minutes'))",
+      "DELETE FROM financial_mutex WHERE substr(operation_id,1,10)!='tick_v101_' AND operation_id IN (SELECT id FROM market_ticks WHERE status IN ('complete','failed') OR started_at < datetime('now','-10 minutes'))",
     ).run();
   const tickId = await beginTick(
     env.DB,

@@ -1,0 +1,321 @@
+JOETRADE 1.0.1-beta — STAGE 1 DEVELOPMENT REPORT AND STAGE 2 HANDOFF
+Completed: November 30, 2026, America/New_York
+Status: Stage 1 foundations complete. Stage 2 has not started.
+
+START HERE
+
+The current plan is now:
+  doc/JOETRADE_NEXT_FIX_AND_API_PLAN_2026-11-30.txt
+It was moved from docs/ to doc/; there is one canonical copy.
+
+Read this report, doc/V101_STAGE_1_DESIGN.md, then sections 3–12 and 14 plus
+Appendix A of the plan for the feature being implemented. The latest owner
+decisions outrank historical handoffs. The separate documentation website is
+outside JoeTrade's scope.
+
+Stage 1 implements selected rules, reusable calculations, migration foundations,
+saved recipients, company search and desired-price order inputs. It establishes
+the internal tick-child authorization/recovery contract. Complete loan, funded
+deposit, public admission and minute settlement engines remain Stage 2 work.
+
+No website or HTTP development server was launched. No Alice/Bob accounts were
+created. All new checks used unseeded, disposable in-memory SQLite databases,
+with neutral fixtures only where account/permission behavior needed a fixture.
+No saved local/cloud database was migrated, reset, recapitalized or reseeded.
+The old JoeTrade-Beta-1 folder and release-beta-1.zip were preserved.
+
+1. COMPLETED FOUNDATIONS
+
+Shared rules: Universe/shared/releases/v101.ts
+  Version 1.0.1-beta; reserve capital J$500,000; retained 90% floor J$450,000;
+  total/member/company lending ceilings J$50,000/20,000/30,000; member request
+  range J$100–1,000; company default range J$1,000–30,000; 2/4-week terms;
+  48-hour offer lifetime; 24-hour grace; once-only 1% overdue principal fee,
+  capped at J$10 per loan; demand-rate protection ceiling 2% per week; fixed
+  deposits 2w at 1%, 4w at 1.5%, 8w at 2.25% per week; fixed-price billing.
+
+  Checked integer-cent/BigInt helpers cover capital-increase planning, both
+  lending pools and cash commitments, request validation, cent-conserving
+  installments, fractional interest carry, deposit quotes/early redemption,
+  grace cutoff/fee calculation, public-float arithmetic and billing replacement.
+
+  Capital planning uses proven issued capital, never an arbitrary balance reset.
+  Example: old issued capital 100,000 and actual R=92,000 -> +400,000 issuance
+  and R=492,000. At an already-issued 500,000 target the increase is zero.
+
+Market rules: Universe/shared/releases/market-v101.ts
+  Exact decimal price parsing; funded/eligible order filtering; price-time FIFO;
+  partial-fill planning at one resting-order execution price; self-trade skip;
+  immutable accepted cutoff; previous-close +/-20% bands with first-session
+  exemption; stop planning after a boundary fill; bounded deterministic
+  indicative estimates; bounded history queries; separate real-trade candles
+  with execution order/deduplication and zero-volume quiet carry-forward bars.
+
+  These pure calculations do not debit Banking, transfer stock, publish a tick
+  or activate a new market model. Existing random-price/legacy matching behavior
+  remains until the explicit Stage 2 cutover.
+
+2. ADDITIVE SCHEMAS AND UPGRADE SAFETY
+
+Banking: Universe/joe-banking/database/migrations/0011_v101_foundations.sql
+  New release policies, proven immutable capital events, protected program
+  commitments, company/member credit applications/offers/contracts/installments,
+  once-only late assessments, savings contracts/accruals, company admissions
+  and private saved contacts. Credit borrower identity and accepted terms are
+  immutable. A company borrower is distinct from its acting manager.
+
+  v101_credit_exposure includes existing active loans and new exposure, avoiding
+  double counting when an old contract is explicitly mapped to a new one.
+  Positive savings-interest records require a posted journal proving the savings
+  credit and equal reserve debit. Accrual intervals cannot overlap or be edited.
+
+  IMPORTANT: bank_cash_commitments already exists for earlier fiscal/refund
+  protection. New products use bank_program_commitments. Stage 2 must combine
+  these correctly in reserve availability and posting guards, counting each
+  obligation once. The new table alone does not activate that spending guard.
+
+JoeSE: Universe/joe-stock-exchange/database/migrations/0012_v101_market_foundations.sql
+  Adds order pricing-model/eligibility markers; immutable acceptance sequence;
+  separate last-trade/indicative/first-session/halt fields; versioned parent
+  batches and immutable fill intents; actual/indicative/legacy candle storage;
+  per-target event consumption; finite public-offering/account mappings.
+
+  Existing assets/orders default to the legacy model. Their prices, quantities,
+  identities and financial journals are preserved. New orders receive acceptance
+  sequencing only when the new engine explicitly marks them v101. No old random
+  history is relabeled as traded candles. A parent cannot complete with pending
+  fill children. Fill transitions cannot regress after a bank commitment.
+
+Both migrations were successfully applied to populated old-schema MEMORY
+fixtures and checked for data preservation. They contain no account seed,
+reserve grant, active policy, new listing or automatic old-order cancellation.
+
+3. USER INTERFACE AND NATIVE ENDPOINTS
+
+New Banking source:
+  src/contacts.ts
+  web/SavedRecipients.tsx
+  web/ReceivingSearch.tsx
+
+Saved recipients:
+  GET    /v1/contacts?before=...
+  POST   /v1/contacts
+  PATCH  /v1/contacts/{id}
+  DELETE /v1/contacts/{id}
+
+  Native session, exact Origin and CSRF protect mutations. Contacts belong only
+  to the signed-in member, including JoeAuth-linked staff with personal banking
+  access. Stable member/receiving IDs are saved; a nickname cannot retarget a
+  payment. Requests cannot edit someone else's entries. Duplicate targets reuse
+  the saved contact. Lists are cursor-paginated at 50; cap is 500/member. Closed
+  targets remain visible as unavailable and final payment checks still apply.
+
+  The component is connected to member wires and company/bank service payments.
+  Company search debounces 250ms, cancels stale requests, supports keyboard/IME
+  entry, partial @handles and exact JBC/JBB numbers. Results and selected green
+  cards display the handle and receiving number. Numeric routing uses the stable
+  directory ID instead of replacing every account-number string in a scan.
+  Existing native review, exact terms hash and bank-manual-review receipt remain.
+
+JoeSE order ticket:
+  Maximum buy/minimum sell price fields use exact cent parsing, reset on listing
+  change and are sent as limitPriceCents through the existing order endpoint.
+  Invalid/partial inputs do not show NaN as the estimated value. Existing v1
+  callers can still omit the optional field. Matching remains legacy-immediate;
+  no pending-next-minute or common-price settlement is falsely promised.
+
+Capabilities/OpenAPI:
+  Banking and JoeSE: GET /v1/capabilities, public and without personal data.
+  Banking /v1/openapi.json documents concrete contact bodies/pagination/CSRF and
+  the actual production cookie name. JoeSE's connected schema reports the target
+  version and capability endpoint while preserving existing order contracts.
+
+  Current flags: contacts available in Banking after migration; explicit limit
+  input available; stockMatching=legacy-immediate. singleExecutionPrice,
+  minuteMatching, tradeCandles, privateToPublic, companyLoans, fundedDeposits,
+  reserveCapitalCommand, externalCompanySpending and variableBilling are FALSE.
+  JoeSE reports contacts=false because it does not own the address-book routes.
+
+  Existing scoped delegated balance/receipt/payment-request APIs remain. The
+  expanded v2 automation/owner-granted company control APIs in Appendix A are
+  proposed adapters, not newly implemented endpoints. Contacts do not authorize
+  payment, subscriber debits or use of a member's cookie by an automated program.
+
+UI planning and member-guide changes:
+  doc/V101_STAGE_1_DESIGN.md defines loan/deposit comparison and acceptance,
+  My Company admission, book/price/candle labels, halt states, subscriptions and
+  Console treasury/recovery layouts. The existing public guide still describes
+  active functionality; Stage 2 must update it alongside working feature paths.
+
+4. TICK SETTLEMENT AND RECOVERY CONTRACT
+
+New internal helper:
+  Universe/joe-stock-exchange/workers/exchange-api/src/lib/tick-authority.ts
+
+  The tick_v101_ parent owns the market mutex. An immutable child authority is
+  branded in-process and verified against the persisted parent lease, fill and
+  lock ownership. JSON copies, wrong operation IDs and expired leases fail.
+  Binding the financial child must share the batch that creates that operation.
+  A financial child cannot delete the parent's mutex.
+
+  Direct financial-operation lock calls were factored through this helper.
+  Legacy API recovery rejects unreconciled versioned parents. The old worker's
+  age-based mutex cleanup excludes versioned ticks, and beginTick cannot restart
+  one under legacy timeout logic. The test exercises the real old worker to
+  confirm it preserves the parent lock and pending fill after ten minutes.
+
+  REMAINING: financial-operations.execute still implements direct operations.
+  Stage 2 must add the internal authority-aware child branch and tick orchestrator
+  before invoking it under a parent lock. A plain execute call while holding the
+  parent would still be refused; do not solve that by deleting the parent lock
+  or accepting a skip-lock field from an HTTP request.
+
+  Freeze intended fills/common prices; persist immutable keys; use Banking's
+  definitive receipt for financial effects; retain ambiguous results for replay;
+  commit share effects once; publish final revision from committed receipts;
+  release the parent only after terminal children. Recover old operations at
+  their originally saved amounts/fees before canceling residual legacy orders.
+
+5. VALIDATION RESULTS
+
+New rule/migration/API checks:
+  npm run test:stage1                                  PASS, 44 tests
+    Banking v101-contracts + v101-foundation-api        29 passed
+    JoeSE v101-market + v101-schema-and-lease           15 passed
+
+  Coverage includes pool/cash bounds, missing inputs, fractional interest,
+  fixed deposit/early exit math, grace/fee boundaries, overflow/public-float
+  constraints, old-schema preservation, immutable capital proof, contact
+  authorization/CSRF/IDOR, literal/prefix search, posted savings proof, overlap
+  rejection, FIFO/single-price intents, candle integrity and lock recovery.
+
+Isolated SQL profiling:
+  npm --prefix Universe/joe-stock-exchange run profile:stage1
+                                                       PASS, 3 fixture cases
+  Each case has an unseeded in-memory database, zero users, listings only and
+  one legacy connected tick. No website starts. The profile counts executed
+  SQLite statements/returned rows; these are NOT Cloudflare billed rows or
+  production Worker/request latencies.
+
+    Listings   Read statements   Write statements   Returned rows   Tick ms
+    12         26                43                 24              39.29
+    100        202               307                200             10.86
+    500        1002              1507               1000            52.30
+
+  One batch call per tick still executes all individual statements. The empty
+  market baseline grows as 2*N+2 reads and 3*N+7 writes, before real fills,
+  orders/news, triggers/index maintenance or members' page polling. Times are
+  a single native SQLite run with warm-up differences, not a scaling promise.
+  Stage 2 should compare these same fixtures after batching input snapshots;
+  Stage 3 must measure actual D1 rows and Worker limits with realistic activity.
+
+Type checks:
+  Banking npm run typecheck                            PASS
+  JoeSE npm run typecheck (all workspaces)              PASS
+
+Build checks, demo/login bypass disabled:
+  Banking Vite production frontend                     PASS
+  Banking production-config Worker dry run             PASS
+  JoeSE frontend and Console production builds          PASS
+  Exchange API and market-engine Worker dry runs        PASS
+  git diff --check                                     PASS
+
+  These are builds and in-process tests, not local browser acceptance or cloud
+  deployment. No claim is made about an unseen deployed migration/configuration.
+  The older broad suite and its historical 216-test result were not rerun here;
+  those fixtures use demo identities outside this task's requested test setup.
+
+Problems found and fixed during Stage 1:
+  - New commitments initially collided with the existing fiscal table name;
+    corrected to bank_program_commitments, retaining old protection/history.
+  - Global native method filtering rejected contact PATCH/DELETE; allow only
+    those narrow routes and require Origin/CSRF for each mutation.
+  - Savings history could otherwise admit overlapping/unproved earned cash;
+    added immutable interval/posted reserve-journal constraints and checks.
+  - Legacy timeout recovery could steal/restart a future versioned tick;
+    guarded both API and worker recovery paths and tested ownership retention.
+  - Missing capacity fields, unsafe arithmetic, stale search results, invalid
+    order estimates and pagination behavior were corrected in the new paths.
+
+6. SOURCE MAP
+
+New shared/migrations/test/UI files are listed above. Existing files changed:
+  README.md; root package.json (target version and test:stage1 command)
+  Universe/joe-banking/package.json; tests/database.ts (optional no-seed mode)
+  Universe/joe-banking/src/{index,contacts}.ts
+  Universe/joe-banking/src/economy/{openapi,receiving}.ts
+  Universe/joe-banking/web/{App,ReceivingPayments,ReceivingSearch,SavedRecipients}.tsx
+  Universe/joe-banking/web/{api.ts,styles.css}
+  Universe/joe-stock-exchange/package.json (focused checks/profile command)
+  Universe/joe-stock-exchange/apps/exchange-web/src/{App.tsx,api.ts}
+  .../features/market/MarketWorkspace.tsx
+  Universe/joe-stock-exchange/workers/exchange-api/src/{index,connected-openapi}.ts
+  .../lib/{financial-operations,tick-authority}.ts
+  Universe/joe-stock-exchange/workers/market-engine/src/{exchange-lock,scheduled-tick}.ts
+
+  No dependency was added. Build outputs remain ignored in development folders.
+  No Git commit, push, deploy or new distributable ZIP was produced.
+
+7. EXACT STAGE 2 RESTART ORDER
+
+1) Work in /Users/lizexi/Documents/joelib/JoeTrade. Read this report, the design
+   document and canonical plan. Inspect current git diff; preserve Stage 1 work.
+   Carry forward the no-local-launch/no-Alice-or-Bob constraint until the user
+   changes it. Use unseeded memory fixtures for development checks.
+
+2) Run npm run test:stage1 and the profile:stage1 command. Keep the new 0011/0012
+   migration ordering and preserved legacy identities/history. Do not run demo
+   seeds, reset markets or overwrite live reserve balances to install a version.
+
+3) Build the policy/capital command with versioned approval, stable operation
+   receipt and once-only +400,000 upgrade from a proven 100,000 basis, or the
+   correct difference for a different basis. Use actual R, not a target balance.
+   A live capital command belongs to the later deliberate release procedure.
+
+4) Integrate all protected cash into posting/availability guards, including old
+   commitments/receipts/fines and new interest/offer commitments. Implement
+   member/company applications, review, offers/capacity reservation, native
+   acceptance, disbursement, installment schedules, repayments and cutoff fees.
+   Use legacy-exposure bridging once; company cash/debt stays with the company.
+
+5) Implement funded demand/fixed deposits, rate-history/principal checkpoints,
+   exact fractional carry, interest commitment consumption, maturity/early exit
+   and demand renewal or funded return. Preserve old accepted deposit terms.
+   Build Banking/Console flows and true circulating-cash reconciliation together.
+
+6) Implement My Company public admission preserving the receiving/business ID:
+   C0>=5,000, exactly 1,000 available lock, float>=50%, offer>=2,500 and its C0
+   fraction, P>=5; owner review/consent; finite primary inventory; company-directed
+   purchase proceeds; recoverable cross-service publication. No issuer refill.
+
+7) Add the authority-aware financial child execution path FIRST, then the minute
+   planner/worker, bank/exchange receipts and revision publication. Batch eligible
+   orders/news/market inputs. Cut over legacy orders during a closed session;
+   preserve committed historical prices/fees. Test lost response/replay before
+   enabling minuteMatching or singleExecutionPrice.
+
+8) Wire first-session exemptions, previous-close bands, boundary halts, remaining
+   order/hold cancellation and private-share pause. Add actual-trade K-line API,
+   aggregation/ranges/retention, separate indicative estimates and source labels.
+   Do not synthesize trades just to produce a moving chart every minute.
+
+9) Finish fixed subscription replacement/cancel notices and new acceptance,
+   retaining already-paid service. Implement prioritized v2 app adapters/scopes
+   from Appendix A using explicit revocable company-owner grants and existing
+   consent/outbox paths. Advertise only handlers actually implemented and tested.
+   No variable billing and no separate documentation-site development.
+
+10) Complete Console layouts/help, member-guide instructions and saved-recipient
+    UI acceptance checks. Compare the same SQL baseline; add realistic concurrent
+    loans/deposits/trades, recovery and money-supply invariant tests. Record any
+    uncompleted integration honestly for Stage 3.
+
+11) Write doc/STAGE_2_1.0.1-beta_REPORT_AND_STAGE_3_HANDOFF.txt with exact feature
+    readiness, migration/cutover sequence, measured usage and remaining tests.
+    Leave full local three-site acceptance and the distinct 1.0.1-beta release
+    package to the later authorized stage.
+
+READY FOR REVIEW
+
+Stage 1 is ready for source/document review. No visual browser acceptance has
+been performed. Stage 2 begins only on the user's next instruction.

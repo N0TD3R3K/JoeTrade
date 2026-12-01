@@ -18,9 +18,18 @@ import { recover, releaseJobs } from "./lib/financial-operations";
 import { handleBankingCompanies, handleCompanyEconomy } from "./routes/company-economy";
 import { syncEconomy } from "./lib/economy-delivery";
 import { handleAcquisitions } from "./routes/acquisitions";
+import { V101_CAPABILITIES } from "../../../../shared/releases/v101";
+import {marketModel,continueMarketCutover} from "./lib/market-model";
+import {handleMarketControl} from "./routes/market-control";
+import {syncPublicAdmissions} from "./lib/public-admissions";
+import {handleMarketHistory} from "./routes/market-history";
 
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  if(request.method==="GET" && url.pathname==="/v1/capabilities") {
+    const model=await marketModel(env),active=model==="v101";
+    return json({...V101_CAPABILITIES,stage:"stage2",service:"joese",contacts:false,stockMatching:active?"minute-price-time":model==="cutover"?"cutover":"legacy-immediate",singleExecutionPrice:active,minuteMatching:active,tradeCandles:active,privateToPublic:active,marketModel:model});
+  }
 
   if (request.method === "OPTIONS") {
     return new Response(null, {
@@ -42,6 +51,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
   }
   if (env.BANKING_MODE === "connected") {
+    const history=await handleMarketHistory(request,url,env);if(history)return history;
+    const control=await handleMarketControl(request,url,env);if(control)return control;
     const bankingCompanies = await handleBankingCompanies(request, url, env);
     if (bankingCompanies) return bankingCompanies;
     const auth = await handleCentralAuth(request, url, env);
@@ -93,6 +104,16 @@ async function route(request: Request, env: Env): Promise<Response> {
 export default {
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     if (env.BANKING_MODE !== "connected") return;
+    const model=await marketModel(env);
+    if(model!=="legacy") {
+      if(await env.DB.prepare("SELECT 1 FROM financial_mutex WHERE id='market'").first())return;
+      if(model==="cutover"){await continueMarketCutover(env);return;}
+      await releaseJobs(env);
+      await syncPublicAdmissions(env);
+      await syncEconomy(env);
+      await captureDueEconomySnapshot(env);
+      return;
+    }
     await recover(env);
     await releaseJobs(env);
     await syncEconomy(env);

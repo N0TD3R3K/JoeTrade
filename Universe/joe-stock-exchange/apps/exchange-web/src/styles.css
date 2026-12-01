@@ -311,3 +311,6 @@ input:focus, textarea:focus, select:focus { border-color: rgba(242, 191, 86, .62
 .header-actions > .header-guide:hover { background: var(--panel-strong); }
 .header-actions > .header-guide:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media(max-width:620px) { .header-guide span { display: none; } .header-actions > .header-guide { padding: 0; min-width: 29px; } }
+
+/* Settled-trade chart: preserve readable candles on small screens. */
+.trade-candles {min-width:0}.candle-scroll {width:100%;overflow-x:auto;overscroll-behavior-x:contain}.candle-scroll svg {display:block;max-width:none}.trade-candles .chart-note {flex-wrap:wrap;line-height:1.6}.price-heading small {display:block;font-size:.75rem;opacity:.7}

@@ -6,6 +6,7 @@ import type {
   MarketSnapshot,
   PortfolioSnapshot,
   UserPreferences,
+  MarketHistory,
 } from "@joese/contracts";
 import {
   createDemoJoeBankSnapshot,
@@ -40,6 +41,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export async function loadMarket(): Promise<MarketSnapshot> {
   if (demoMode) return createDemoMarketSnapshot();
   return request<MarketSnapshot>("/market/snapshot");
+}
+
+export function loadMarketHistory(ticker:string,range:MarketHistory["range"],before?:number):Promise<MarketHistory>{
+  return request<MarketHistory>(`/market/candles/${encodeURIComponent(ticker)}?${new URLSearchParams({range,...(before?{before:String(before)}:{})})}`);
 }
 
 export async function loadPortfolio(): Promise<PortfolioSnapshot> {
@@ -180,6 +185,7 @@ export async function createOrder(input: {
   ticker: string;
   side: "buy" | "sell";
   quantity: number;
+  limitPriceCents?: number;
 }): Promise<{ status: string; matchedTrades: number }> {
   if (demoMode) return { status: "open", matchedTrades: 0 };
   return request("/orders", { method: "POST", body: JSON.stringify(input) });

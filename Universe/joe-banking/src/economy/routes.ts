@@ -2,6 +2,7 @@ import { receivingAction, lookupReceivers, previewDirectPayment, receivingMember
 import { paymentRequestView } from "../delegation";
 import { catchUpPeriods } from "./catch-up";
 import { dueItems, attemptJob } from "./jobs";
+import { releaseAction, releaseView, savingsQuote, runReleaseJobs, releasePolicy, admissionQuote, pendingAdmissions } from "./release-v101";
 import type { Customer, Env } from "../env";
 import { demoEnabled } from "../auth";
 import { ApiError, idempotencyKey, json, readBody } from "../http";
@@ -52,6 +53,22 @@ const internalOnly = new Set([
   "subscription.renew",
   "loan.accrue",
   "loan.expire",
+  "v101.credit.tick",
+  "v101.credit.expire",
+  "v101.savings.tick",
+  "v101.billing.notify",
+  "v101.admission.claim",
+  "v101.admission.complete",
+  "v101.apps.transfer",
+  "v101.apps.product.create",
+  "v101.apps.collect",
+  "v101.apps.profile",
+  "v101.apps.checkout.create",
+  "v101.apps.subscription.request",
+  "v101.apps.subscription.cancel",
+  "v101.apps.checkout.cancel",
+  "v101.apps.refund",
+  "v101.apps.product.replace",
 ]);
 export async function economyCommand(
   e: Env,
@@ -75,6 +92,8 @@ export async function economyCommand(
     action,
     input,
     async (c) => {
+      if(action.startsWith("v101."))return releaseAction(c,action,input);
+      if(["loan.offer","loan.accept"].includes(action)&&await releasePolicy(e))fail("Use the 1.0.1-beta credit application and funded offer workflow.","USE_RELEASE_CREDIT");
       if (actor.role !== "member" && !["case.acknowledge", "case.respond", "case.appeal", "report.submit", "conflict.declare"].includes(action)) await assertNotRestricted(c, "member", actor.id, "administrative");
       if (action === "loan.accept") await assertNotRestricted(c, "member", actor.id, "borrowing");
       if (/^(private|paylink|direct)\./.test(action)) return receivingAction(c,action,input);
@@ -408,6 +427,9 @@ export async function handleEconomyService(r: Request, e: Env) {
       const asset = u.searchParams.get("asset") ?? "", now = seconds();
       return json(await v2Installed(e) ? await all(e, `SELECT DISTINCT r.subject_id AS customerId FROM financial_restrictions r LEFT JOIN financial_decisions d ON d.id=r.decision_id WHERE r.subject_type='member' AND r.scope IN ('trading','all_assets') AND (r.asset_id IS NULL OR r.asset_id=?) AND r.released_at IS NULL AND r.starts_at<=? AND (r.expires_at IS NULL OR r.expires_at>?) AND (r.decision_id IS NULL OR (d.state IN ('issued','final','reduced') AND d.notice_at IS NOT NULL AND d.appeal_deadline<=?))`, asset,now,now,now) : []);
     }
+    if(path==="/market-restrictions") {
+      const now=seconds();return json(await v2Installed(e)?await all(e,"SELECT r.subject_type AS subjectType,r.subject_id AS subjectId,r.asset_id AS assetId FROM financial_restrictions r LEFT JOIN financial_decisions d ON d.id=r.decision_id WHERE r.scope IN ('trading','all_assets') AND r.released_at IS NULL AND r.starts_at<=? AND (r.expires_at IS NULL OR r.expires_at>?) AND (r.decision_id IS NULL OR (d.state IN ('issued','final','reduced') AND d.notice_at IS NOT NULL AND d.appeal_deadline<=?))",now,now,now):[]);
+    }
     if (path.startsWith("/restrictions/")) return json(await activeRestrictions({ e, now: seconds() }, "member", decodeURIComponent(path.slice(14))));
     if (path === "/snapshot") return json(await snapshotView(e));
     if (path === "/outbox")
@@ -425,6 +447,8 @@ export async function handleEconomyService(r: Request, e: Env) {
           "SELECT rate_ppm AS weekly_rate_ppm,rate_version AS version FROM economy_runtime",
         ),
       );
+    if(path==="/admissions")return json(await pendingAdmissions(e));
+    if(path==="/release-readiness")return json({active:Boolean(await releasePolicy(e)),protocol:"v101-1",primaryInventory:Boolean(await one(e,"SELECT 1 FROM sqlite_master WHERE type='table' AND name='bank_primary_receipts'"))});
     if (path.startsWith("/members/"))
       return json(await memberEconomy(e, decodeURIComponent(path.slice(9))));
     if (path.startsWith("/plans/")) {
@@ -447,6 +471,7 @@ export async function handleEconomyService(r: Request, e: Env) {
       demoEnabled(r, e),
     );
     if (path === "/status") return json(await economyStatus(e, actor));
+    if (path === "/release") return json(await releaseView(e,actor,true));
     if (path === "/v2") return json(await consoleV2(e, actor));
     if (path === "/bank-incoming") return json(await bankIncomingView(e,actor));
     if (path.startsWith("/companies/"))
@@ -474,7 +499,7 @@ export async function handleEconomyService(r: Request, e: Env) {
     }
     const actor =
       b.actorId === "economy-service" &&
-      ["income.record", "income.checkpoint"].includes(String(b.action))
+      ["income.record", "income.checkpoint", "v101.admission.claim", "v101.admission.complete"].includes(String(b.action))
         ? { ...schedulerActor, id: "economy-service" }
         : await actorFor(e, str(b.actorId), demoEnabled(r, e));
     if (path === "/commands")
@@ -504,6 +529,11 @@ export async function handleEconomyMember(
   const paymentRequest=/^\/v1\/economy\/receiving\/requests\/([a-f0-9]{32})$/.exec(u.pathname);
   if(r.method==="GET" && paymentRequest){const view=await paymentRequestView(e,actor,paymentRequest[1]);return json(view.paidReceiptId||view.expired?{id:view.id,paidReceiptId:view.paidReceiptId,expired:view.expired}:await previewDirectPayment(e,actor,{requestId:view.id}));}
   if (r.method === "GET" && u.pathname === "/v1/economy/company-workspace") return json(await companyWorkspaceIndex(e,actor,companyReport));
+  if (r.method === "GET" && u.pathname === "/v1/economy/v101/me") return json(await releaseView(e,actor));
+  if (r.method === "GET" && u.pathname === "/v1/economy/v101/apps") return json(await (await import("./app-access")).appAccessView(e,actor,str(u.searchParams.get("companyId"))));
+  if (r.method === "GET" && u.pathname === "/v1/economy/v101/console") return json(await releaseView(e,actor,true));
+  if (r.method === "GET" && u.pathname === "/v1/economy/v101/savings-quote") return json(await savingsQuote(e,u.searchParams.get("kind")??"demand",Number(u.searchParams.get("principalCents")),u.searchParams.has("termWeeks")?Number(u.searchParams.get("termWeeks")):null));
+  if (r.method === "GET" && u.pathname === "/v1/economy/v101/admission-quote") return json(await admissionQuote(e,actor,{companyId:u.searchParams.get("companyId"),ticker:u.searchParams.get("ticker"),totalShares:Number(u.searchParams.get("totalShares")),publicShares:Number(u.searchParams.get("publicShares")),initialPriceCents:Number(u.searchParams.get("initialPriceCents"))}));
   if (r.method === "GET" && u.pathname === "/v1/economy/receiving/lookup") return json(await lookupReceivers(e,u.searchParams.get("query") ?? ""));
   if (r.method === "GET" && u.pathname === "/v1/economy/receiving/me") return json(await receivingMemberView(e,actor));
   if (r.method === "GET" && u.pathname === "/v1/economy/receiving/bank-incoming") return json(await bankIncomingView(e,actor));
@@ -599,6 +629,7 @@ async function executeEconomyJobs(e: Env, now: number) {
         run(`rate_due_${op.id}`, "rate.execute", { id: op.id }),
       );
     if (await v2Installed(e)) await catchUpPeriods(e, now, run);
+    await runReleaseJobs(e,now,run);
     for (const sub of await dueItems(
       e,
       "renewals",

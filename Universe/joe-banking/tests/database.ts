@@ -27,14 +27,16 @@ class Statement {
     return this.runSync();
   }
   runSync() {
-    const result = this.db.prepare(this.sql).run(...this.values);
+    const prepared=this.db.prepare(this.sql);
+    if(prepared.columns().length)return {success:true,results:prepared.all(...this.values),meta:{changes:0}};
+    const result = prepared.run(...this.values);
     return { success: true, meta: { changes: Number(result.changes) } };
   }
 }
 
 export class TestD1 {
   db = new DatabaseSync(":memory:");
-  constructor(includeEconomy = true) {
+  constructor(includeEconomy = true, seedDemo = true) {
     const migrations = new URL("../database/migrations/", import.meta.url);
     for (const file of readdirSync(migrations)
       .filter(
@@ -42,7 +44,7 @@ export class TestD1 {
       )
       .sort())
       this.db.exec(readFileSync(new URL(file, migrations), "utf8"));
-    this.db.exec(
+    if (seedDemo) this.db.exec(
       readFileSync(
         new URL("../database/seed/local-demo.sql", import.meta.url),
         "utf8",

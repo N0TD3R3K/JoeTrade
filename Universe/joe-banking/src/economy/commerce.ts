@@ -159,7 +159,7 @@ export async function commerceAction(
   if (action === "checkout.accept") {
     await account(e, c.actor.id);
     const plan = await activePlan(e, str(b.planId));
-    if (!plan || plan.policy_id !== p.id)
+    if (!plan)
       fail("This plan is unavailable under the current policy.");
     if (b.termsHash !== plan.terms_hash || b.consent !== true)
       fail(
@@ -167,6 +167,8 @@ export async function commerceAction(
         "CONSENT_REQUIRED",
         400,
       );
+    const apiCheckout=typeof b.checkoutId==="string"?await one(e,"SELECT * FROM bank_api_checkouts WHERE id=? AND product_id=? AND state='open' AND expires_at>?",b.checkoutId,plan.id,c.now):null;
+    if(b.checkoutId&&!apiCheckout)fail("This app checkout expired, changed or was already accepted.","CHECKOUT_UNAVAILABLE");
     const available = await account(e, c.actor.id);
     if (available.available_cents < plan.amount_cents)
       fail("Available funds are too low.", "INSUFFICIENT_FUNDS");
@@ -180,6 +182,7 @@ export async function commerceAction(
       c.now,
       c.now + 3600,
     );
+    if(apiCheckout){add(c,"UPDATE checkout_authorizations SET api_checkout_id=? WHERE id=?",apiCheckout.id,c.id);add(c,"UPDATE bank_api_checkouts SET state='accepted',authorization_id=? WHERE id=?",c.id,apiCheckout.id);}
     const subscription =
         plan.kind === "subscription" ? `${c.id}:subscription` : null,
       anchor = newYorkWall(c.now),
@@ -196,7 +199,8 @@ export async function commerceAction(
         anchor,
         next!,
       );
-    await charge(c, plan, c.id, subscription, "initial", "purchase");
+    if(subscription&&await (await import("./release-v101")).releaseInstalled(e))add(c,"UPDATE company_subscriptions SET paid_through=? WHERE id=?",wallToSeconds(next!,true),subscription);
+    await charge(c, plan, c.id, subscription, "initial", "purchase",c.actor.id,apiCheckout?.id??null,next?wallToSeconds(next,true):null);
     return { id: c.id, state: "posted", subscriptionId: subscription };
   }
   if (action === "subscription.cancel") {
@@ -214,6 +218,7 @@ export async function commerceAction(
       c.now,
       sub!.id,
     );
+    if(await (await import("./release-v101")).releaseInstalled(e))add(c,"UPDATE company_subscriptions SET paid_through=COALESCE(paid_through,?) WHERE id=?",sub!.state==="active"?sub!.next_charge_at:null,sub!.id);
     const terms = await one(
       e,
       "SELECT p.service_id FROM checkout_authorizations a JOIN company_plan_versions p ON p.id=a.plan_version_id WHERE a.id=?",
@@ -223,6 +228,7 @@ export async function commerceAction(
       subscriptionId: sub!.id,
       customerId: c.actor.id,
       serviceId: terms!.service_id,
+      paidThrough: sub!.paid_through??(sub!.state==="active"?sub!.next_charge_at:null),
     });
     return { id: sub!.id, state: "canceled" };
   }
@@ -249,7 +255,6 @@ export async function commerceAction(
       payer = await account(e, sub!.customer_id);
     if (
       !plan ||
-      plan.policy_id !== p.id ||
       payer.available_cents < plan.amount_cents
     ) {
       add(
@@ -284,15 +289,6 @@ export async function commerceAction(
       }
       return { id: sub!.id, state: "past_due" };
     }
-    await charge(
-      c,
-      plan,
-      sub!.authorization_id,
-      sub!.id,
-      sub!.next_period_key,
-      "renewal",
-      sub!.customer_id,
-    );
     const anchor =
       action === "subscription.retry"
         ? newYorkWall(c.now)
@@ -301,6 +297,7 @@ export async function commerceAction(
     // Delayed jobs charge one contractual period; skip missed periods instead of catch-up billing.
     while (wallToSeconds(next, true) <= c.now)
       next = addCalendarDays(next, plan.interval_days!);
+    await charge(c,plan,sub!.authorization_id,sub!.id,sub!.next_period_key,"renewal",sub!.customer_id,undefined,wallToSeconds(next,true));
     add(
       c,
       "UPDATE company_subscriptions SET state='active',next_charge_at=?,next_period_key=?,version=version+1 WHERE id=?",
@@ -308,6 +305,7 @@ export async function commerceAction(
       next,
       sub!.id,
     );
+    if(await (await import("./release-v101")).releaseInstalled(e))add(c,"UPDATE company_subscriptions SET paid_through=? WHERE id=?",wallToSeconds(next,true),sub!.id);
     return { id: sub!.id, state: "active" };
   }
   if (action === "payment.refund") {
@@ -606,6 +604,7 @@ export async function commerceAction(
   return undefined;
 }
 export async function activePlan(e: Context["e"], id: string) {
+  if(await (await import("./release-v101")).releaseInstalled(e)&&await one(e,"SELECT 1 FROM bank_fixed_plan_replacements WHERE old_plan_id=?",id))return null;
   return one(
     e,
     "SELECT p.*,s.company_id,s.state AS service_state,s.display_name AS merchant_name,c.display_name AS company_name FROM company_plan_versions p JOIN company_services s ON s.id=p.service_id JOIN economy_companies c ON c.id=s.company_id WHERE p.id=? AND s.state='active' AND c.state='active'",
@@ -620,6 +619,8 @@ async function charge(
   period: string,
   kind: string,
   customer = c.actor.id,
+  checkoutRequestId?:string|null,
+  paidThrough:number|null=null,
 ) {
   const payer = await account(c.e, customer),
     ledger = post(
@@ -655,6 +656,8 @@ async function charge(
     period,
     amountCents: plan.amount_cents,
     paidAt: c.now,
+    checkoutRequestId:checkoutRequestId===undefined&&await (await import("./app-access")).appsInstalled(c.e)?(await one(c.e,"SELECT api_checkout_id FROM checkout_authorizations WHERE id=?",authorizationId))?.api_checkout_id??null:checkoutRequestId??null,
+    paidThrough,
   });
 }
 export async function companyRevenue(

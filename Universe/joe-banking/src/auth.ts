@@ -535,5 +535,8 @@ export async function lifecycleWebhook(request: Request, env: Env) {
 }
 
 export function safeReturnPath(path:string|null|undefined) {
+  if(path?.startsWith("/pay/plan/")) {
+    try {const u=new URL(path,"https://bank.joe-univer.se");if(u.origin==="https://bank.joe-univer.se"&&/^\/pay\/plan\/[A-Za-z0-9:_-]{1,180}$/.test(u.pathname)&&!u.hash&&[...u.searchParams.keys()].every(k=>k==="checkout")&&u.searchParams.getAll("checkout").length<=1&&(!u.searchParams.has("checkout")||/^[A-Za-z0-9:_-]{1,180}$/.test(u.searchParams.get("checkout")!)))return u.pathname+u.search;}catch{/* Reject an invalid return path. */}
+  }
   return path && (/^\/pay\/(?:request\/)?[a-f0-9]{32}$/.test(path) || /^\/(?:account|transactions|company|cases|tax-bills|assistance|rates|deposits|loans|inbox)$/.test(path)) ? path : "/";
 }

@@ -10,6 +10,9 @@ export async function beginTick(
     "SELECT id, status FROM market_ticks WHERE tick_key = ? LIMIT 1",
   ).bind(tickKey).first<{ id: string; status: string }>();
   if (existing) {
+    // The versioned worker owns its children and receipts. Legacy timeout
+    // recovery cannot restart or replace that parent, even after ten minutes.
+    if(existing.id.startsWith("tick_v101_"))return null;
     const recovered = await db.prepare(
       `UPDATE market_ticks
           SET status = 'running', market_mood = ?, explanation_json = '{}',

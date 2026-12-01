@@ -1,4 +1,6 @@
+import {MarketModelDesk} from "./MarketModelDesk";
 import { BankIncomingPayments } from "./BankIncomingPayments";
+import { ReleaseProgramsDesk } from "./ReleaseProgramsDesk";
 import { MemberInitialization } from "./MemberInitialization";
 import { useEffect, useState, type FormEvent } from "react";
 import type {
@@ -72,7 +74,7 @@ export function BankEconomyDesk() {
         .then((next) => { setStatus(next); setError(""); })
         .catch((e: Error) => setError(e.message));
     };
-    const timer = window.setInterval(refresh, 5000);
+    const timer = window.setInterval(refresh, 30000);
     window.addEventListener("focus", refresh);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, []);
@@ -159,6 +161,7 @@ export function BankEconomyDesk() {
         </button>
       </header>
       <BlueprintReadiness />
+      <ReleaseProgramsDesk /><MarketModelDesk/>
       {error && (
         <div className="bank-alert" role="alert">
           {error}

@@ -1,0 +1,271 @@
+JOETRADE 1.0.1-beta — STAGE 2 REPORT AND STAGE 3 HANDOFF
+November 30, 2026, America/New_York
+Status: Main Stage 2 implementation complete. Stage 3 acceptance and rollout pending.
+
+1. SCOPE AND CURRENT STATE
+
+The three-stage plan remains the economic design authority, with the owner's
+latest Workers Paid ($5) update incorporated. Other websites share the account;
+JoeTrade does not own all included D1/KV usage. See V101_USAGE_BUDGET.txt.
+
+Work is in JoeTrade/Universe and this repository's doc/ and scripts/ folders.
+No website was launched locally, no Alice/Bob accounts or demo seeds were
+created, and no saved local or remote database was migrated, reset or funded.
+Fixtures use unseeded, in-memory SQLite with neutral names. No deployment,
+commit, push, ZIP update or Cloudflare configuration change was performed.
+JoeTrade-Beta-1 and release-beta-1.zip remain the old rollback artifacts.
+The docs.joe-univer.se website remains outside this project.
+
+Installing the migrations does not activate the new bank rules or switch a
+live market. Runtime policy and market-model gates distinguish installed code
+from active behavior. Existing accepted financial contracts retain their terms.
+
+2. BANKING IMPLEMENTATION
+
+Reserve and credit:
+- Reviewed activation and capitalization controls in the Console. Capitalization
+  increases the proven capital basis to J$500,000 once. Existing J$100,000 capital
+  adds J$400,000; actual reserve spending/history is preserved. Repeating with a
+  different operation key does not issue another capital increase.
+- A fresh bank posts the compatibility J$100,000 initialization and J$400,000
+  increase atomically, rather than rewriting the old initialization constraint.
+- Member/company applications, operator approval/decline, funded 48-hour offers,
+  native acceptance/decline, withdrawal/expiry and separate borrower identities.
+- J$50,000 total credit ceiling: J$20,000 member pool, J$30,000 company pool.
+  Existing exposure and reserved offers count. Principal and company debt stay
+  with the company, with no personal debit for a manager's company obligation.
+- Two/four-week schedules, fixed quoted weekly rates, simple interest on actual
+  outstanding principal, fractional-cent carry and component repayment receipts.
+- Weekly due reminders, 24-hour fee-free grace and at most one 1%-of-overdue-
+  scheduled-principal fee, capped at J$10 for the whole loan. Historical payment
+  evidence at the first unpaid grace cutoff prevents late workers inflating it.
+- Repayment pays interest, principal, then the assessed fee. Principal is not
+  income, debt/receivable bookkeeping is not currency, and loans do not set prices.
+
+Funded savings:
+- Native demand/fixed quote, consent, opening, demand top-up/partial withdrawal,
+  full redemption, weekly demand posting/rollover and fixed maturity jobs.
+- Demand follows actual applied Joe Rate history; fixed 2/4/8-week programs keep
+  1%/1.5%/2.25% weekly simple rates: 2%/6%/18% full-term interest before cent rounding.
+- Protected principal is classified as D and is never relabeled loanable reserve.
+  Maximum promised interest is committed from finite reserve before acceptance.
+- Demand capitalizes only posted weekly interest. If its next period cannot be
+  funded, principal and earned funded interest return without a principal fee.
+- Early fixed closure pays the lower of accrued fixed and elapsed weighted-demand
+  interest, returning principal intact. Floating rates can later outperform a
+  chosen fixed program; the member screen and guide explain this.
+- Immutable principal/rate accrual checkpoints survive top-ups and withdrawals.
+  Summaries, activity and circulation reports include the protected accounts,
+  company debt, new loan interest, capital locks and separate nonmonetary loans.
+
+The existing scheduled public-rate mechanism was rechecked under the new policy:
+execution before its due instant is rejected, execution at the due minute applies
+once, and demand savings split accrual at the actual applied rate boundary.
+
+3. PRIVATE COMPANY TO PUBLIC LISTING
+
+My Company in Banking now has the founder's admission wizard. The company needs
+J$5,000 total operating cash and J$1,000 uncommitted cash for its exact capital
+lock. Public shares must be at least half of post-offer supply, worth at least
+J$2,500 and their percentage of pre-lock company cash, initially at least J$5 each.
+
+Native consent fixes company, ticker, total/public shares and starting price.
+Banking locks exactly J$1,000 once. The owner can cancel an unclaimed admission
+and recover that lock once, preserving history. A signed service claim fixes the
+exchange mapping; publication/acknowledgement can be reconciled after interruption.
+The company keeps its Bank ID, receiving number, services, subscribers and debt.
+
+JoeSE creates finite primary custody and a fixed-price ask, plus any retained
+frozen founder shares. Primary proceeds go to company operating cash after fees;
+secondary sales pay the selling member. Banking independently verifies original
+price, finite quantity and primary receipts. The founder cannot buy their own
+primary offer. Unsold inventory is never replenished beyond authorized supply.
+Next-session primary reopening uses the original price only if it fits the band.
+The public + Add Listing entry now leads to Banking's company/admission flow.
+
+4. MINUTE MARKET, RECOVERY AND CHARTS
+
+- Explicit closed-session cutover cancels/releases old open orders before enabling
+  v101. Updated Bank protocol and a recently configured engine are prerequisites.
+- New funded orders become eligible at the next minute boundary. Immutable server
+  acceptance sequence, price priority and FIFO determine matching. One common
+  resting-order execution price applies to both sides within their limits.
+- Reservations cover integer-cent gross and cumulative fees; partial fills release
+  price-improvement surplus. No opposite funded order means no execution.
+- Planned fills and durable Banking/Stock receipts recover after a lost reply or
+  interruption. A branded child authority shares its parent lock; SQL lease fencing
+  rejects a replaced worker. A planning failure stays recoverable instead of losing
+  the closing minute. No HTTP flag can invent internal tick authority.
+- Paid-plan work is bounded to eight fills and 20 seconds before another fill is
+  started. Larger books continue the same parent. Pending batches are labeled
+  recovering; the next cron resumes them. Admission publication is a separate
+  bounded unit. Remaining Banking hold-release jobs are retried idempotently.
+- Public stock bands use previous session close ±20%; first public session is
+  exempt. A settled boundary trade halts the listing, cancels public remainders,
+  releases holds/shares and pauses private share sales. The next session clears
+  the expired daily halt. Legal/manual restrictions and delisting remain separate.
+- Closing work catches up after a busy tick or worker delay. It expires only orders
+  eligible by that closing boundary and preserves next-session orders. SQL compares
+  actual instants, avoiding a one-minute error from ISO strings with/without .000.
+- Randomness no longer overwrites the official stock print after cutover. Last
+  trade, reference, best bid/ask and indicative estimate are labeled separately.
+  Depth/news/small seeded noise can move the estimate without fabricating trades.
+- Indicative state is one current aggregate row, with compact permanent batch
+  summaries. Quiet empty books derive hints from the published clock on read.
+- Real minute/hour/day OHLC and volume support 1D/1W/1M/ALL. Full 1D includes up
+  to 481 boundaries from 14:00 through 22:00 New York. Quiet carried bars have zero
+  trades/volume. ALL has earlier-page loading; ETag/revision/asOf are explicit.
+
+5. SCOPED PROGRAM ACCESS AND BILLING
+
+Actual routes, scopes, request bodies, errors and limits are documented in
+doc/V101_BANKING_API_V2.md and /v2/openapi.json. A server client example is in
+scripts/examples/company-banking-client.mjs. Importing it makes no requests.
+
+Implemented v2 covers own profile/balances/company identities and pageable ledger
+history; own subscription cancellation; public receiving lookup; fixed personal
+payment requests; selected company profile/account/history controls; company
+transfers and receipts; fixed products; durable checkout/subscription requests;
+due-period collection; merchant cancellation; unpaid-checkout cancellation; full
+original-payer service refunds; product replacement; recent events/receipts.
+
+JoeAuth delegated tokens require the correct signature, target, delegated type,
+scope, time bounds and live revocation check. Company actions additionally need
+an unexpired native grant for company, exact source client and acting manager.
+Native managers choose fields, expiry and single/day spending ceilings. Current
+management is rechecked; ordinary market investors cannot grant company access.
+Company payments/refunds use company cash, not the manager's personal account.
+
+Creating/opening a link does not debit anyone. Native Banking shows immutable
+terms and asks for customer consent. JoeAuth login preserves the exact checkout
+return path. Due fixed collection cannot override price, amount, payer or period.
+Replacement stops old renewals, preserves paid-through service, queues signed
+notices and requires fresh new-price consent. Member Inbox exposes these notices.
+Merchant cancellation also preserves paid service. Refunds cannot change payer,
+exceed the original payment, bypass app budgets or silently schedule unfunded
+future debits. Blocked refunds use native review. Partial refunds are not offered.
+
+Fallback company-app payments to the bank require a reference, stay protected
+pending manual review and do not automatically settle a loan/tax/subscription.
+Console review can return an unresolved receipt to its original company.
+
+Appendix A in the broader plan is still a proposal, not a promise that every
+alternative path spelling, payment quote or future billing feature is routed.
+Ledger histories are pageable. Management/recent-event lists are explicitly
+bounded; use the existing signed outbox delivery/ack contract for reliable events.
+No arbitrary personal debit, generic app ledger/admin access or variable billing
+was added. Live JoeAuth target registration remains to be verified in Stage 3.
+
+6. MEMBER AND CONSOLE SCREENS
+
+Banking includes loans/repayment, funded deposits, company admission, app grants,
+fixed billing replacement, native checkout and private program notices. Existing
+saved recipients and company search/selected @handle behavior remain integrated.
+The Console includes capital/policy review, applications/offers, loan/funding
+figures, receipt review and market-engine/cutover/recovery status. Statistic help
+explains reserve, capacity and committed interest. Member guide chapters now
+explain the new orders, admission, loans/deposits, circulation and app consent.
+
+Market data refreshes at 30 seconds while visible; charts load selected ranges.
+Console polling was reduced from five to 30 seconds. The UI builds and typechecks;
+interactive desktop/mobile/accessibility checks belong to Stage 3 local acceptance.
+
+7. MIGRATIONS AND SOURCE MAP
+
+Banking new Stage 2 migrations:
+  0012_v101_programs.sql — policy runtime, loan payment evidence, savings
+  checkpoints/commitments, private notices and replacement delivery.
+  0013_v101_admission.sql — preserved admission history, cancel proof, public
+  mapping and independently limited primary receipts.
+  0014_v101_app_access.sql — native app grants/budgets, app receipts and checkout
+  requests. SQLite uniqueness uses an index after ALTER ADD COLUMN.
+Stage 1 0011 remains required. Apply the complete ordered chain, not isolated files.
+
+Exchange new Stage 2 migration:
+  0013_v101_engine.sql — inert legacy/cutover/v101 runtime, engine health,
+  lease fencing/snapshots, current indication aggregate, trade proof fields and
+  data-preserving hourly candle support. Stage 1 0012 remains required.
+
+Main code:
+  Banking src/economy/release-v101.ts, app-access.ts, api-v2.ts,
+    api-v2-openapi.ts, commerce.ts, circulation.ts, exchange.ts and routes.ts.
+  Banking web/ReleasePrograms.tsx, CompanyAdmission.tsx, ProgramAccess.tsx.
+  Exchange lib/minute-market.ts, market-model.ts, public-admissions.ts,
+    tick-authority.ts, financial-operations.ts and market-quotes.ts.
+  Exchange routes/connected.ts, market-control.ts and market-history.ts.
+  Engine scheduled-tick.ts/env.ts/config template; Console ReleaseProgramsDesk
+    and MarketModelDesk; member TradeCandles and MemberGuide.
+
+8. VALIDATION
+
+Command: npm run test:stage2
+75 focused checks: 48 Banking and 27 exchange checks, including inherited Stage 1
+contracts/migrations and new feature integration, recovery, history and SQL costs.
+These fixtures never load the demo seed or create a listening website.
+
+Verified paths include:
+- Fresh capitalization/retry, funded offers, acceptance, component repayment,
+  company-vs-personal cash, 24-hour fee cutoff and once-only assessment.
+- Demand top-up/weekly close, immutable checkpoints, funding rejection and all
+  three fixed maturities; scheduled-rate execution and cross-rate demand accrual.
+- Native admission/cancel/retry, stable company identity and finite primary credit.
+- Company loan -> company cash threshold -> exact J$1,000 lock -> full primary
+  offer sale -> first member resale, with unchanged total currency throughout.
+- Quiet ticks, common price, released surplus, lost Banking reply without duplicate
+  cash/trade, limit halt/release and delayed closing preserving next-session orders.
+- All four chart ranges, 481 full-session boundaries, carried zero volume and ETag.
+- Real signed delegated test JWTs, scope/revocation/manager/grant checks, spending
+  budgets, idempotent transfers, protected bank fallback/refund, consent checkout,
+  replacement, merchant cancellation and budgeted original-payer refund.
+- Nine-fill backlog safely continued; full scheduled-worker invocation remained
+  within the project's 250-call regression envelope.
+
+Both projects typecheck. All three frontends build; backend bundles pass Wrangler
+dry-run packaging, including the Banking production configuration. Log output is
+redirected to /private/tmp to avoid Wrangler's sandbox-excluded preferences path.
+No test result here establishes a live Cloudflare/JoeAuth deployment.
+Detailed cost observations and the shared Paid-plan targets are in
+doc/V101_USAGE_BUDGET.txt. They are not billed-row measurements.
+
+9. EXACT STAGE 3 RESTART / ACCEPTANCE
+
+1) Read this handoff, the three-stage plan, API guide and usage budget. Inspect
+   current git diff and preserve this uncommitted work. Do not run broad old demo
+   test/seed commands under the current no-Alice/Bob constraint.
+2) Add the remaining acceptance/failure coverage: existing-bank capital increase,
+   competing capacity/offers, partial/timely/zero-rounded late fees, demand funding
+   return and partial withdrawals, early fixed exit, DST, crypto cent rounding and
+   cumulative partial fees, stale lease races, Stock-effects failure after committed
+   Bank cash, cutover with old open orders, halt/first-session/next-day reopening,
+   historical pagination, cross-company API denial and due-period renewal races.
+3) Run the focused suite/typechecks/builds, then execute the authorized local
+   acceptance workflow on isolated data. Review all three websites on desktop and
+   mobile: loan/term consent, payment notices, app grants, Admission, price labels,
+   chart ranges, cancellation/refund, keyboard access and Console layout. No sites
+   are currently running and no new preview accounts were provisioned in Stage 2.
+4) Verify live JoeAuth token-distribution/target-scope registration and native
+   consent. Source-level signed-token tests do not prove compatibility with an
+   externally updated JoeAuth deployment. Check revocation and expired grants.
+5) Measure actual D1 billed rows, storage, Worker CPU/latency and backlog against
+   all other websites' billing-cycle use. Install/review the proposed alerts and
+   keep headroom. Load-test active books, admission bursts and release queues;
+   optimize/continue work safely rather than filling the Paid hard ceiling.
+6) Before rollout, back up and verify migration order on an existing-data copy.
+   Apply Bank through 0014 and exchange through 0013. Never replay initial seeds
+   or edit posted journal history. Existing saved databases have not been touched.
+7) Provision the real database IDs/origins and JoeAuth registrations/secrets on
+   Bank/API/engine. The engine now requires Banking service credentials itself;
+   having them only on the API is insufficient. API and engine must share the
+   same exchange DB. Production demo access remains disabled. Current source
+   templates still contain placeholder Cloudflare IDs, not deployment credentials.
+8) Use reviewed Console controls to activate bank rules and execute the capital
+   increase deliberately. Then begin market cutover during a closed New York
+   session after the engine reports configured bindings. Continue/reconcile old
+   orders, verify releases and capabilities, then test a genuine new listing/trade.
+   Pending receipts must be reconciled forward; do not revert one financial service
+   independently after the other has committed cash.
+9) Prepare a separate 1.0.1-beta release folder/ZIP only after acceptance. Keep
+   runtime governance texts with the sites and development documents in doc/.
+   Preserve the first beta package and ZIP as historical rollback artifacts.
+
+Stage 3 is not started by this report. Await the owner's review/instruction.

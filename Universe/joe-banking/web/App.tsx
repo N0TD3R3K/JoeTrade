@@ -1,3 +1,6 @@
+import {BankPlanCheckout,ProgramNotices} from "./ProgramAccess";
+import { ReleasePrograms } from "./ReleasePrograms";
+import { SavedRecipients } from "./SavedRecipients";
 import { BankProducts, BankRate } from "./EconomyProducts";
 import { MyCompany } from "./CompanyWorkspace";
 import { RulesReader } from "./RulesReader";
@@ -301,10 +304,11 @@ function BankApp() {
             <p>Your account, at home in the Joe Universe.</p>
             <p><a href="/rules">Read the public rules & policies draft</a></p>
             {banners}
+            {page === "Company payment" && window.location.pathname.startsWith("/pay/plan/") && <p>Sign in to review the fixed company offer and approve any payment. Opening this link does not charge your account.</p>}
             {page === "Company payment" && window.location.pathname.startsWith("/pay/request/") && <p>Sign in to review the payment request intended for your Banking account. No payment is made by opening this page.</p>}
-            {page === "Company payment" && !window.location.pathname.startsWith("/pay/request/") && <PublicPaymentSummary id={window.location.pathname.split("/")[2] ?? "invalid"}/>}
+            {page === "Company payment" && !window.location.pathname.startsWith("/pay/request/") && !window.location.pathname.startsWith("/pay/plan/") && <PublicPaymentSummary id={window.location.pathname.split("/")[2] ?? "invalid"}/>}
             {auth?.joeauth_configured ? (
-              <a className="button primary wide" href={`/v1/auth/login?returnTo=${encodeURIComponent(window.location.pathname)}`}>
+              <a className="button primary wide" href={`/v1/auth/login?returnTo=${encodeURIComponent(window.location.pathname+window.location.search)}`}>
                 <LockKeyhole size={17} /> Continue with JoeAuth
               </a>
             ) : (
@@ -592,7 +596,7 @@ function BankApp() {
                       <span className="metric-icon teal">
                         <Coins size={20} />
                       </span>
-                      <p>Flexible savings</p>
+                      <p>Protected savings</p>
                       <strong>{money(balance.flexible_deposit_cents)}</strong>
                       <span className="muted small">
                         Separate from spendable J$.
@@ -601,7 +605,7 @@ function BankApp() {
                         className="text-button"
                         onClick={() => navigate("Deposits")}
                       >
-                        Explore deposit plans
+                        Manage deposits
                       </button>
                     </section>
                   </div>
@@ -675,7 +679,8 @@ function BankApp() {
                   </section>
                 </>
               )}
-              {page === "Company payment" && balance && <DirectPayments key={`${member.id}:${window.location.pathname}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} linkId={window.location.pathname.startsWith("/pay/request/")?undefined:window.location.pathname.split("/")[2] ?? "invalid"} requestId={window.location.pathname.startsWith("/pay/request/")?window.location.pathname.split("/")[3]??"invalid":undefined} onChanged={load} />}
+              {page === "Company payment" && window.location.pathname.startsWith("/pay/plan/") && <BankPlanCheckout id={window.location.pathname.split("/")[3]??"invalid"} csrf={auth?.csrf_token??null} onChanged={load}/> }
+              {page === "Company payment" && balance && !window.location.pathname.startsWith("/pay/plan/") && <DirectPayments key={`${member.id}:${window.location.pathname}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} linkId={window.location.pathname.startsWith("/pay/request/")?undefined:window.location.pathname.split("/")[2] ?? "invalid"} requestId={window.location.pathname.startsWith("/pay/request/")?window.location.pathname.split("/")[3]??"invalid":undefined} onChanged={load} />}
               {page === "Transaction" && balance && <DirectPayments key={`receiving:${member.id}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} onChanged={load} />}
               {page === "Transaction" && balance && (
                 <div className="transaction-grid">
@@ -708,6 +713,7 @@ function BankApp() {
                   </section>
                 </div>
               )}
+              {page === "Inbox" && <ProgramNotices/>}
               {page === "Inbox" && (
                 <section className="panel">
                   <div className="section-heading">
@@ -732,53 +738,8 @@ function BankApp() {
                 </section>
               )}
               {page === "Interest Rate" && <BankRate />}
-              {page === "Deposits" && (
-                <>
-                  <div className="info-banner">
-                    <CircleHelp size={20} />
-                    <div>
-                      <strong>Preview the deposit plans</strong>
-                      <p>
-                        Funding and interest posting are not available yet. Your
-                        current J$ will stay in your transaction account.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="deposit-grid">
-                    {[
-                      { weeks: 2, rate: "1.000", name: "Short Joe Deposit" },
-                      { weeks: 4, rate: "1.500", name: "Standard Joe Deposit" },
-                      { weeks: 8, rate: "2.250", name: "Long Joe Deposit" },
-                    ].map((plan) => (
-                      <section className="panel deposit-card" key={plan.weeks}>
-                        <div className="metric-icon teal">
-                          <Coins size={21} />
-                        </div>
-                        <span className="eyebrow">{plan.weeks}-WEEK TERM</span>
-                        <h2>{plan.name}</h2>
-                        <strong className="deposit-rate">
-                          {plan.rate}%<small>fixed per week</small>
-                        </strong>
-                        <p>
-                          Planned fixed-rate savings, with funds held until
-                          maturity. Final withdrawal terms are being confirmed.
-                        </p>
-                        <button className="button secondary wide" disabled>
-                          Not available yet
-                        </button>
-                      </section>
-                    ))}
-                  </div>
-                  <InfoCard
-                    icon={Wallet}
-                    title="Flexible savings is also planned"
-                  >
-                    Flexible deposits will move existing J$ into a separate
-                    savings account. Deposits never bring real money into the
-                    Joe Universe.
-                  </InfoCard>
-                </>
-              )}
+              {page === "Deposits" && <ReleasePrograms key={member.id} section="deposits" csrf={auth?.csrf_token ?? null} onChanged={load} />}
+              {page === "Loans" && <ReleasePrograms key={`${member.id}:loans`} section="loans" csrf={auth?.csrf_token ?? null} onChanged={load} />}
               {page === "Loans" && (
                 <BankProducts
                   key={member.id}
@@ -1097,6 +1058,9 @@ function SendForm({
         </div>
       ) : (
         <>
+          <SavedRecipients csrf={csrf} types={["member"]} disabled={busy||frozen}
+            selected={recipient?{recipientType:"member",recipientId:recipient.id}:null}
+            onSelect={r=>{setRecipient({id:r.recipientId,display_name:r.name,masked_email:r.handle?`@${r.handle}`:"Saved member"});setError("");}} />
           <form
             onSubmit={(event) => void find(event)}
             className="recipient-form"

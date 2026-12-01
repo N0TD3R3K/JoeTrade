@@ -28,7 +28,19 @@ export interface Asset {
   percentChange: number;
   active: boolean;
   updatedAt: string;
+  priceModel?:"legacy_quote"|"trade";
+  lastTradePriceCents?:number|null;
+  referencePriceCents?:number|null;
+  lastTradeAt?:number|null;
+  firstPublicSession?:string|null;
+  bestBidCents?:number|null;
+  bestAskCents?:number|null;
+  indicativePriceCents?:number|null;
+  quoteAsOf?:number|null;
+  dailyHalt?:{session:string;direction:string;at:number}|null;
 }
+export interface MarketCandle {assetId:string;series:"trade"|"indicative"|"legacy_quote";startAt:number;endAt:number;openCents:number|null;highCents:number|null;lowCents:number|null;closeCents:number|null;volumeUnits:number;tradeCount:number;carried:boolean;complete:boolean;revision:number}
+export interface MarketHistory {assetId:string;ticker:string;series:"trade";range:"1D"|"1W"|"1M"|"ALL";interval:"minute"|"hour"|"day";asOf:number;revision:number;quantityScale:number;items:MarketCandle[];nextBefore:number|null}
 
 export interface PricePoint {
   assetId: string;

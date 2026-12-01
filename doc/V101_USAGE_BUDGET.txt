@@ -1,0 +1,80 @@
+JOETRADE 1.0.1-beta — SHARED CLOUDFLARE USAGE BUDGET
+November 30, 2026, America/New_York
+
+The owner confirmed the account now uses the $5 Workers Paid plan. JoeTrade
+must share its included usage with the other websites. Free-plan ceilings are
+historical context, not the current deployment target. No account setting,
+Cloudflare quota or billing alert was changed during Stage 2.
+
+CURRENT PLATFORM REFERENCE
+Workers Paid includes 25 billion D1 rows read and 50 million rows written per
+billing month, with 5 GB account-wide included D1 storage. Paid D1 permits
+1,000 queries per invocation; batch() consumes one query allowance but its
+statements still scan/write rows. Paid KV includes 10 million reads, 1 million
+writes, 1 million deletes, 1 million lists and 1 GB stored data per month.
+These allowances are shared, and excess usage can be billed. A database's hard
+size ceiling is not an included-storage budget. See primary references below.
+
+INITIAL JOETRADE PLANNING ENVELOPE
+Use at most 10% of included monthly usage as an initial project target:
+- D1: 2.5 billion rows read, 5 million rows written, 0.5 GB storage.
+- KV: 1 million reads; 100,000 writes/deletes/lists each; 0.1 GB storage.
+These are conservative engineering targets, not a reservation or enforcement
+of Cloudflare's account quota. Stage 2 adds no KV binding or KV polling writes.
+The other websites' existing consumption has not been measured here. Their
+needs take precedence over expanding JoeTrade to fill unused allowance.
+
+At Stage 3 rollout, establish actual billing-cycle usage for all databases and
+namespaces. Alert at 80% of JoeTrade's own target or when the account projection
+would leave less than 30% overall included headroom, whichever occurs first.
+These alerts are a rollout task; they have not been installed. If another site
+already needs that headroom, reduce JoeTrade's target. Do not stop a committed
+payment halfway, delete financial evidence or silently cancel obligations to
+meet a usage target. Reduce optional polling and defer nonfinancial work first.
+
+IMPLEMENTED WORK BOUNDS
+- Maximum eight fill attempts per market invocation; stop starting another
+  fill after 20 seconds. Continue the same durable batch on a later invocation.
+- Test the complete scheduled-worker entry against a 250-database-call soft
+  envelope, well below Paid's 1,000-call ceiling. This is a regression guard,
+  not an account-wide throughput reservation or proof for every workload.
+- Separate public admission publication from matching in the same invocation.
+- Keep minute input reads batched. Keep official prices/candles tied to actual
+  settled trades. Generate zero-volume carried candles on read.
+- Store current indicative quotes in one aggregate runtime row. Do not append
+  an entire per-listing quote dictionary to every minute's permanent summary.
+- Refresh visible market/Console data at 30-second intervals; stop hidden-tab
+  polling where timers are used. Fetch only the selected listing's chart.
+- Use bounded API pages and immutable financial receipts. No high-frequency KV
+  mirror of balances, holds, quotes or subscriptions was introduced.
+
+MEASURED SQLITE PROFILES, NOT CLOUDFLARE BILLING
+Listings     Quiet read SQL   Quiet write SQL   D1 calls   Returned rows
+12           19              13                19         30
+100          19              13                19         206
+500          19              13                19         1,006
+The steady quiet profile excludes the first session opening, closing, active
+orders, Banking requests, native API traffic and the scheduled wrapper. It
+creates no users, price_points or trade candles. The first/open/close paths do
+additional per-listing work. A one-fill core path measured 41 calls. The full
+scheduled worker processing eight of nine fills measured 184 calls, left its
+parent recoverable, and completed the remaining fill on the next invocation.
+
+The earlier legacy baseline used 27/203/1,003 read SQL statements and
+44/308/1,508 write statements for 12/100/500 listings. It is an initial legacy
+tick fixture, not a direct measurement of account billing. The revised quiet
+path avoids the old per-listing quote writes, but returned rows and SQL-call
+counts cannot establish rows scanned, index write amplification or final cost.
+
+Use D1 response meta.rows_read/meta.rows_written and Cloudflare database/namespace
+analytics during Stage 3 to project the remaining billing period. Include Bank,
+JoeSE API, engine, frontend polling, migrations, indexes and all other sites.
+Record p95 latency, CPU, backlog and storage growth too. Do not raise fill or
+polling budgets merely because the Paid hard ceiling is larger. No claim of a
+measured live Cloudflare total or guaranteed zero overage is made here.
+
+PRIMARY REFERENCES, CHECKED NOVEMBER 30, 2026
+https://developers.cloudflare.com/d1/platform/pricing/
+https://developers.cloudflare.com/d1/platform/limits/
+https://developers.cloudflare.com/d1/worker-api/d1-database/
+https://developers.cloudflare.com/kv/platform/pricing/

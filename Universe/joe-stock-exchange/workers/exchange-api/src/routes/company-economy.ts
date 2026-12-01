@@ -360,6 +360,12 @@ const memberActions = new Set([
   "payment.refund",
 ]);
 const operatorActions = new Set([
+  "v101.activate",
+  "v101.capital.increase",
+  "v101.credit.offer",
+  "v101.credit.decline-application",
+  "v101.credit.withdraw",
+  "v101.apps.bank-refund",
   ...v2OperatorActions,
   "policy.draft",
   "policy.approve",
@@ -403,6 +409,7 @@ export async function handleCompanyEconomy(
   if (!isConsole && !isTradingMember(user))
     throw new HttpError(403, "MEMBER_REQUIRED", "Use a member account.");
   if (r.method === "GET") {
+    if (u.pathname === "/v1/console/economy/release") return json(await bank(e, `/economy/release?actor=${encodeURIComponent(bankActor(user,e))}`));
     if (u.pathname === "/v1/console/economy/bank-incoming") return json(await bank(e, `/economy/bank-incoming?actor=${encodeURIComponent(bankActor(user,e))}`));
     if (u.pathname === "/v1/console/economy/v2") return json(await bank(e, `/economy/v2?actor=${encodeURIComponent(bankActor(user, e))}`));
     if (u.pathname === "/v1/console/economy/cost-lots")

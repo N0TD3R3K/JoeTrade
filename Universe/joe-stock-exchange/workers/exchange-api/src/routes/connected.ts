@@ -25,6 +25,10 @@ import type { CompanyDetails } from "@joese/contracts";
 import { validatedCompanyDetails } from "./operations";
 import { mapAsset } from "./market";
 import { requireTradingPermission, requireCorporatePermission } from "../lib/restrictions";
+import { marketModel,requireOpenModel } from "../lib/market-model";
+import type {TickChildAuthority} from "../lib/tick-authority";
+import { executionGrossCents,executionFeeCents,buyReservationCents,dailyPriceBand } from "../../../../../shared/releases/market-v101";
+import {newYorkMarketParts} from "@joese/market-rules";
 type Row = Record<string, unknown>;
 const uid = () => crypto.randomUUID();
 const number = (v: unknown, max = 1e12) => {
@@ -138,40 +142,59 @@ async function matchPair(e: Env, asset: string) {
     .bind(asset, ...blockedIds, ...blockedIds)
     .first<Row>();
 }
-export async function matchConnected(e: Env, asset: string, maxFills = 2) {
+export interface TickExecution {authority:TickChildAuthority;idempotencyKey:string;tickKey:string;effectiveAt:number;sessionDate:string}
+async function tickPair(e:Env,tick:TickExecution) {
+  return e.DB.prepare(`SELECT b.id AS bid,b.user_id AS buyer,b.remaining_quantity AS bq,b.limit_price_cents AS bp,b.reserved_cash_cents AS reserve,
+    b.gross_filled_cents AS buyer_gross,b.fee_paid_cents AS buyer_fee,
+    s.id AS sid,s.user_id AS seller,s.remaining_quantity AS sq,s.limit_price_cents AS sp,s.gross_filled_cents AS seller_gross,s.fee_paid_cents AS seller_fee,
+    a.id AS asset_id,a.asset_type,i.quantity_units,i.execution_price_cents,i.evidence_json,s.primary_offering_id,p.bank_company_id,p.owner_user_id AS company_owner
+    FROM market_fill_intents_v101 i JOIN orders b ON b.id=i.buy_order_id JOIN orders s ON s.id=i.sell_order_id JOIN assets a ON a.id=b.asset_id
+    LEFT JOIN company_public_offerings_v101 p ON p.id=s.primary_offering_id
+    WHERE i.id=? AND i.parent_id=? AND b.asset_id=s.asset_id AND a.active=1 AND b.status IN ('open','partially_filled') AND s.status IN ('open','partially_filled')`).bind(tick.authority.fillId,tick.authority.parentId).first<Row>();
+}
+export async function matchConnected(e: Env, asset: string, maxFills = 2,tick?:TickExecution) {
+  if(!tick&&await marketModel(e)!=="legacy")return 0;
   let trades = 0;
-  for (let pass = 0; pass < maxFills; pass++) {
-    const found = await matchPair(e, asset);
+  for (let pass = 0; pass < (tick?1:maxFills); pass++) {
+    const found = tick?await tickPair(e,tick):await matchPair(e, asset);
     if (!found) break;
     const stamp = JSON.stringify([found.bid, found.sid, found.bq, found.sq]),
-      trade = `trade_${await digest(stamp)}`;
-    await execute(e, "matcher", trade, { trade }, async (bankOperation) => {
-      windowOpen(e);
-      const m = await matchPair(e, asset);
+      trade = `trade_${await digest(tick?tick.authority.fillId:stamp)}`;
+    await execute(e, tick?"minute-matcher":"matcher", tick?.idempotencyKey??trade, { trade }, async (bankOperation) => {
+      if(!tick)windowOpen(e);
+      const m = tick?await tickPair(e,tick):await matchPair(e, asset);
       if (!m || JSON.stringify([m.bid, m.sid, m.bq, m.sq]) !== stamp)
         throw new HttpError(
           409,
           "MATCH_CHANGED",
           "The matching queue changed. Retry the order refresh.",
         );
+      if(tick&&m.asset_id!==asset)throw new HttpError(409,"MATCH_CHANGED","The fill belongs to a different listing.");
       const buyer = await account(e, String(m.buyer));
       const issuance = m.seller === "usr-joese-issuer";
+      const primary=Boolean(tick&&m.primary_offering_id);
+      if(primary&&m.company_owner===m.buyer)throw new HttpError(409,"SELF_TRADE","A founder cannot trade against their own primary inventory.");
       const seller = issuance ? null : await account(e, String(m.seller));
       await requireTradingPermission(e, buyer.bank_customer_id, asset);
       if (seller) await requireTradingPermission(e, seller.bank_customer_id, asset);
-      const qty = Math.round(Math.min(Number(m.bq), Number(m.sq)) * 100) / 100,
-        bgross = grossForTrade(Number(m.bp), qty),
-        sgross = grossForTrade(Number(m.sp), qty);
+      const scale=m.asset_type==="crypto"?100:1;
+      const qty = tick?Number(m.quantity_units)/scale:Math.round(Math.min(Number(m.bq), Number(m.sq)) * 100) / 100;
+      if(qty>Number(m.bq)||qty>Number(m.sq)||qty<=0)throw new HttpError(409,"MATCH_CHANGED","The intended quantity no longer fits the reserved orders.");
+      const executionPrice=tick?Number(m.execution_price_cents):Math.round((Number(m.bp)+Number(m.sp))/2);
+      if(tick&&(executionPrice>Number(m.bp)||executionPrice<Number(m.sp)))throw new HttpError(409,"MATCH_CHANGED","The execution violates a submitted limit.");
+      const bgross=tick?executionGrossCents(executionPrice,Number(m.quantity_units),scale):grossForTrade(Number(m.bp),qty),sgross=tick?bgross:grossForTrade(Number(m.sp),qty);
       const bleft = Math.round((Number(m.bq) - qty) * 100) / 100,
         sleft = Math.round((Number(m.sq) - qty) * 100) / 100,
-        remainingReserve = bleft > 0 ? reserveForBuy(Number(m.bp), bleft) : 0;
-      const buyerFee = Math.min(
+        remainingReserve = bleft > 0 ? tick?buyReservationCents(Number(m.bp),Math.round(bleft*scale),scale,Number(m.buyer_gross)+bgross,executionFeeCents(Number(m.buyer_gross)+bgross)):reserveForBuy(Number(m.bp), bleft) : 0;
+      const sellerFee=tick?executionFeeCents(Number(m.seller_gross)+sgross)-Number(m.seller_fee):feeForGross(sgross);
+      const buyerFee = tick?executionFeeCents(Number(m.buyer_gross)+bgross)-Number(m.buyer_fee):Math.min(
           feeForGross(bgross),
           Math.max(0, Number(m.reserve) - remainingReserve - bgross),
         ),
         debit = bgross + buyerFee,
-        proceeds = sgross - feeForGross(sgross),
-        clearing = debit - (issuance ? 0 : proceeds);
+        proceeds = sgross - sellerFee,
+        clearing = debit - (issuance&&!primary ? 0 : proceeds);
+      if(tick&&Number(m.reserve)<remainingReserve+debit)throw new HttpError(409,"HOLD_CONFLICT","The intended fill is not fully funded.");
       const effects = [
         s(
           "UPDATE orders SET remaining_quantity=?,reserved_cash_cents=reserved_cash_cents-?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
@@ -199,7 +222,7 @@ export async function matchConnected(e: Env, asset: string, maxFills = 2) {
           asset,
           holdingKind(m.asset_type),
           qty,
-          Number(m.bp),
+          tick?executionPrice:Number(m.bp),
         ),
         s(
           "INSERT INTO trades(id,asset_id,buyer_id,seller_id,buy_order_id,sell_order_id,quantity,price_cents,buyer_fee_cents,seller_fee_cents,buyer_price_cents,seller_price_cents,spread_cents) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -210,11 +233,11 @@ export async function matchConnected(e: Env, asset: string, maxFills = 2) {
           String(m.bid),
           String(m.sid),
           qty,
-          Math.round((Number(m.bp) + Number(m.sp)) / 2),
+          executionPrice,
           buyerFee,
-          feeForGross(sgross),
-          Number(m.bp),
-          Number(m.sp),
+          sellerFee,
+          tick?executionPrice:Number(m.bp),
+          tick?executionPrice:Number(m.sp),
           bgross - sgross,
         ),
         audit(buyer.id, "trade.settle", trade, {
@@ -224,6 +247,12 @@ export async function matchConnected(e: Env, asset: string, maxFills = 2) {
           bankOperation,
         }),
       ];
+      if(tick){
+        effects.push(s("UPDATE orders SET reserved_cash_cents=?,gross_filled_cents=gross_filled_cents+?,fee_paid_cents=fee_paid_cents+? WHERE id=?",remainingReserve,bgross,buyerFee,String(m.bid)),s("UPDATE orders SET gross_filled_cents=gross_filled_cents+?,fee_paid_cents=fee_paid_cents+? WHERE id=?",sgross,sellerFee,String(m.sid)),s("UPDATE trades SET model_version='v101',tick_key=?,effective_at=? WHERE id=?",tick.tickKey,tick.effectiveAt,trade));
+        if(primary)effects.push(s("UPDATE company_public_offerings_v101 SET sold_shares=sold_shares+?,state=CASE WHEN sold_shares+?=public_shares THEN 'offering_complete' ELSE state END WHERE id=?",qty,qty,String(m.primary_offering_id)));
+        const evidence=JSON.parse(String(m.evidence_json)) as {halt?:"limit_up"|"limit_down"|null};
+        if(evidence.halt)effects.push(...haltOrderEffects(asset,tick.sessionDate,evidence.halt,tick.effectiveAt));
+      }
       effects.push(
         ...(await legacyLots(e, buyer.id, asset, holdingKind(m.asset_type)))
           .effects,
@@ -250,7 +279,7 @@ export async function matchConnected(e: Env, asset: string, maxFills = 2) {
             bankOperation,
           )),
         );
-      if (!bleft) {
+      if (!bleft&&!tick) {
         effects.push(
           s(
             "INSERT INTO bank_release_jobs(id,customer_id,hold_id) VALUES(?,?,?)",
@@ -270,7 +299,9 @@ export async function matchConnected(e: Env, asset: string, maxFills = 2) {
           customer_id: buyer.bank_customer_id,
           hold_id: m.bid,
           amount_cents: debit,
+          ...(tick?{remaining_hold_cents:remainingReserve}:{}),
           credits: [
+            ...(primary&&proceeds>0?[{company_id:m.bank_company_id,admission_id:m.primary_offering_id,quantity:qty,price_cents:executionPrice,amount_cents:proceeds}]:[]),
             ...(seller && proceeds > 0
               ? [
                   {
@@ -287,11 +318,18 @@ export async function matchConnected(e: Env, asset: string, maxFills = 2) {
         statements: effects,
         response: { trade, status: "filled" },
       };
-    });
+    },tick?.authority);
     trades++;
-    await releaseJobs(e, 1);
+    if(!tick)await releaseJobs(e, 1);
   }
   return trades;
+}
+
+export function haltOrderEffects(asset:string,session:string,reason:string,at:number):Statement[] {
+  return [s("UPDATE assets SET limit_halt_session=?,limit_halt_direction=?,limit_halt_at=? WHERE id=?",session,reason==="limit_up"?"up":"down",at,asset),
+    s("INSERT OR IGNORE INTO bank_release_jobs(id,customer_id,hold_id) SELECT 'halt:'||o.id,u.bank_customer_id,o.id FROM orders o JOIN users u ON u.id=o.user_id WHERE o.asset_id=? AND o.side='buy' AND o.status IN ('open','partially_filled') AND u.bank_customer_id IS NOT NULL",asset),
+    s("UPDATE holdings SET reserved_quantity=reserved_quantity-COALESCE((SELECT SUM(o.remaining_quantity) FROM orders o WHERE o.user_id=holdings.user_id AND o.asset_id=holdings.asset_id AND o.side='sell' AND o.status IN ('open','partially_filled')),0) WHERE asset_id=? AND holding_kind='stock'",asset),
+    s("UPDATE orders SET status='cancelled',reserved_cash_cents=0,updated_at=CURRENT_TIMESTAMP WHERE asset_id=? AND status IN ('open','partially_filled')",asset)];
 }
 
 export async function handleConnected(
@@ -419,6 +457,7 @@ export async function handleConnected(
     u.pathname === "/v1/console/listing-proposals" ||
     (u.pathname === "/v1/console/assets" && r.method === "POST")
   ) {
+    if(r.method!=="GET"&&await marketModel(e)!=="legacy")throw new HttpError(409,"BANKING_ADMISSION_REQUIRED","Create a private company and review public admission in Joe Banking's My Company workspace.");
     const isConsole = u.pathname.startsWith("/v1/console/"),
       user = isConsole ? await requireOperator(r, e) : await requireUser(r, e);
     if (!isConsole) member(user);
@@ -551,6 +590,7 @@ export async function handleConnected(
   }
   const launch = /^\/v1\/listing-proposals\/([^/]+)\/launch$/.exec(u.pathname);
   if (launch && r.method === "POST") {
+    if(await marketModel(e)!=="legacy")throw new HttpError(409,"BANKING_ADMISSION_REQUIRED","Use the private-to-public admission workflow in Joe Banking.");
     const user = await requireUser(r, e);
     member(user);
     const consent = await readJson<Record<string, unknown>>(r);
@@ -663,6 +703,7 @@ export async function handleConnected(
       { route: "order", ...b },
       async (id) => {
         windowOpen(e);
+        const model=await requireOpenModel(e);
         const a = await e.DB.prepare(
           "SELECT * FROM assets WHERE ticker=? AND active=1",
         )
@@ -675,6 +716,7 @@ export async function handleConnected(
             "Listing is unavailable.",
           );
         await requireTradingPermission(e, user.bankCustomerId!, String(a.id));
+        if(a.limit_halt_session===newYorkMarketParts(new Date()).dateKey)throw new HttpError(423,"DAILY_LIMIT_HALT","This listing reached its daily band. Orders resume in its next trading session.");
         if (
           quantity > 1000000 ||
           !(a.asset_type === "stock"
@@ -693,7 +735,15 @@ export async function handleConnected(
                 ? quote.askCents
                 : quote.bidCents
               : number(b.limitPriceCents);
-        const reserve = side === "buy" ? reserveForBuy(price, quantity) : 0;
+        if(model==="v101"&&b.limitPriceCents===undefined)throw new HttpError(400,"LIMIT_PRICE_REQUIRED","Choose a maximum buy or minimum sell price.");
+        if(model==="v101"&&a.asset_type==="stock") {
+          const day=newYorkMarketParts(new Date()).dateKey,first=a.first_public_session===day||Boolean(a.bank_company_id&&!a.first_public_session),band=dailyPriceBand(Number(a.market_session_date===day?a.previous_close_cents:a.close_price_cents),first);
+          if(band&&(price<band.lowerCents||price>band.upperCents))throw new HttpError(409,"PRICE_LIMIT",`Choose a price between J$${(band.lowerCents/100).toFixed(2)} and J$${(band.upperCents/100).toFixed(2)} for this session.`);
+        }
+        if(model==="v101"&&await e.DB.prepare(`SELECT 1 FROM orders o LEFT JOIN company_public_offerings_v101 p ON p.id=o.primary_offering_id WHERE o.asset_id=? AND COALESCE(p.owner_user_id,o.user_id)=? AND o.side!=? AND o.status IN ('open','partially_filled') AND ((?='buy' AND o.limit_price_cents<=?) OR (?='sell' AND o.limit_price_cents>=?)) LIMIT 1`).bind(String(a.id),user.id,String(side),String(side),price,String(side),price).first())throw new HttpError(409,"SELF_TRADE","Cancel your crossing opposite order before placing this order.");
+        const scale=a.asset_type==="crypto"?100:1;
+        if(model==="v101")executionGrossCents(price,Math.round(quantity*scale),scale);
+        const reserve = side === "buy" ? model==="v101"?buyReservationCents(price,Math.round(quantity*scale),scale):reserveForBuy(price, quantity) : 0;
         if (reserve > 1e12)
           throw new HttpError(
             400,
@@ -729,7 +779,7 @@ export async function handleConnected(
         }
         effects.push(
           s(
-            "INSERT INTO orders(id,user_id,asset_id,side,quantity,remaining_quantity,limit_price_cents,reserved_cash_cents) VALUES(?,?,?,?,?,?,?,?)",
+            "INSERT INTO orders(id,user_id,asset_id,side,quantity,remaining_quantity,limit_price_cents,reserved_cash_cents,pricing_model,eligible_tick_key) VALUES(?,?,?,?,?,?,?,?,?,CASE WHEN ?='v101' THEN strftime('%Y-%m-%dT%H:%M:00.000Z','now','+1 minute') ELSE NULL END)",
             id,
             user.id,
             String(a.id),
@@ -738,6 +788,8 @@ export async function handleConnected(
             quantity,
             price,
             reserve,
+            model==="v101"?"v101":"legacy",
+            model,
           ),
           audit(user.id, "order.create", id, { ticker, side, quantity }),
         );
@@ -752,7 +804,7 @@ export async function handleConnected(
                 }
               : { action: "noop" },
           statements: effects,
-          response: { id, assetId: a.id, status: "open", ticker },
+          response: { id, assetId: a.id, status: "open", ticker,queue:model==="v101"?"next_eligible_minute":"legacy",reservedCents:reserve },
         };
       },
     );
@@ -844,6 +896,7 @@ export async function handleConnected(
         key(r),
         { route: "offer", ...b },
         async (id) => {
+          await requireOpenModel(e);
           const buyer = await e.DB.prepare(
             "SELECT id,bank_customer_id FROM users WHERE (lower(username)=? OR lower(email)=?) AND (role='member' OR (joe_auth_user_id IS NOT NULL AND bank_customer_id IS NOT NULL)) AND status='active'",
           )
@@ -856,10 +909,11 @@ export async function handleConnected(
               "Choose another eligible member.",
             );
           const h = await e.DB.prepare(
-            "SELECT h.*,a.active FROM holdings h JOIN assets a ON a.id=h.asset_id WHERE h.user_id=? AND a.ticker=? AND h.holding_kind='shareholding'",
+            "SELECT h.*,a.active,a.limit_halt_session FROM holdings h JOIN assets a ON a.id=h.asset_id WHERE h.user_id=? AND a.ticker=? AND h.holding_kind='shareholding'",
           )
             .bind(user.id, ticker)
             .first<Row>();
+          if(h?.limit_halt_session===newYorkMarketParts(new Date()).dateKey)throw new HttpError(423,"DAILY_LIMIT_HALT","Private share sales pause while this listing is halted.");
           if (!h || !h.active || Number(h.frozen_quantity) < qty)
             throw new HttpError(
               409,
@@ -912,7 +966,7 @@ export async function handleConnected(
         { route: u.pathname },
         async (bankOperation) => {
           const o = await e.DB.prepare(
-            "SELECT o.*,a.active FROM share_offers o JOIN assets a ON a.id=o.asset_id WHERE o.id=? AND o.status='pending'",
+            "SELECT o.*,a.active,a.limit_halt_session FROM share_offers o JOIN assets a ON a.id=o.asset_id WHERE o.id=? AND o.status='pending'",
           )
             .bind(offer[1])
             .first<Row>();
@@ -937,6 +991,8 @@ export async function handleConnected(
             );
           const seller = await account(e, String(o.seller_id));
           if (accepted) {
+            await requireOpenModel(e);
+            if(o.limit_halt_session===newYorkMarketParts(new Date()).dateKey)throw new HttpError(423,"DAILY_LIMIT_HALT","Private share sales pause while this listing is halted.");
             await requireTradingPermission(e, user.bankCustomerId!, String(o.asset_id));
             await requireTradingPermission(e, seller.bank_customer_id, String(o.asset_id));
           }

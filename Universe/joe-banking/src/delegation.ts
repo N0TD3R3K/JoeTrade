@@ -4,11 +4,13 @@ import { ApiError, idempotencyKey, json, readBody, sha256 } from "./http";
 import { summary, rateLimit } from "./banking";
 import { account, fail, one, q, type Row } from "./economy/core";
 import { lookupReceivers, previewDirectPayment, receivingMemberView } from "./economy/receiving";
+import {companyAppScopes} from "./economy/app-access";
 const keysets = new Map<string,ReturnType<typeof createRemoteJWKSet>>();
 export const delegationScopes = [
  {scope_key:"bank:balance:read",display_name:"Read your Banking balance",description:"Read your own posted, held and available fictional J$ balance."},
  {scope_key:"bank:receipts:read",display_name:"Read your company and bank payment receipts",description:"Read your own receiving-account payment receipts."},
  {scope_key:"bank:payments:request",display_name:"Request a Banking payment confirmation",description:"Find public company accounts and prepare a one-time checkout. You must separately confirm payment in Banking."},
+ ...["bank:account:read","bank:transactions:read","bank:companies:read","bank:subscriptions:cancel",...companyAppScopes].map(scope=>({scope_key:scope,display_name:scope,description:scope.startsWith("bank:company:")?"Selected company field/action. A separate native Banking company grant is also required; no generic account or operator authority.":scope==="bank:subscriptions:cancel"?"Cancel your own future fixed-subscription charges; cannot accept a new charge.":"Read only the authorizing member's selected account data through Banking API v2."})),
 ];
 /** Dedicated delegated-token verification; never accepts an ordinary OAuth/app token. */
 export async function delegatedActor(r:Request,e:Env,required:string) {
@@ -30,8 +32,9 @@ export async function delegatedActor(r:Request,e:Env,required:string) {
   if(!response.ok)throw new Error();live=await response.json();
  }catch{throw new ApiError(503,"DELEGATION_UNAVAILABLE","JoeAuth authorization could not be rechecked. No money was moved.");}
  if(live.active!==true || live.sub!==payload.sub || live.jti!==payload.jti)throw new ApiError(401,"DELEGATION_REVOKED","This delegated authorization is not active.");
+ if(typeof live.scope==="string"&&!live.scope.split(/\s+/).includes(required))throw new ApiError(403,"INSUFFICIENT_SCOPE","This permission was removed from the live JoeAuth grant.");
  const actor=await one<Customer>(e,"SELECT * FROM bank_customers WHERE joe_auth_user_id=? AND (role='member' OR joe_auth_user_id IS NOT NULL) AND status='active'",payload.sub);
- if(!actor)throw new ApiError(403,"MEMBERSHIP_REQUIRED","An active linked Banking membership is required.");
+ if(!actor)throw new ApiError(403,"ACCOUNT_NOT_LINKED","Open Joe Banking once to link your active JoeAuth account before using this API.");
  const act=payload.act as {sub:string;client_id?:string};
  return {actor,sourceApp:act.sub,sourceClientId:act.client_id??act.sub};
 }

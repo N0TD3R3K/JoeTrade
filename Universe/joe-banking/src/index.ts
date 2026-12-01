@@ -1,4 +1,9 @@
 import { publicPaymentLink } from "./economy/receiving";
+import { contactsInstalled, handleContacts } from "./contacts";
+import { V101_CAPABILITIES } from "../../shared/releases/v101";
+import { releaseInstalled, releasePolicy,admissionInstalled } from "./economy/release-v101";
+import {handleApiV2} from "./api-v2";
+import {appsInstalled} from "./economy/app-access";
 import { isPersonalMember } from "./membership";
 import { handleDelegated, delegationScopes } from "./delegation";
 import { publicGovernance } from "./economy/governance";
@@ -42,6 +47,11 @@ import { handleMerchant } from "./economy/services";
 import { bankingEconomyOpenApi } from "./economy/openapi";
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  if(request.method==="GET" && url.pathname==="/v1/capabilities") {
+    const installed=Boolean(await releaseInstalled(env));
+    return json({...V101_CAPABILITIES,stage:installed?"stage2-programs":"stage1-foundations",service:"joe-banking",contacts:await contactsInstalled(env),companyLoans:installed,privateToPublic:Boolean(await admissionInstalled(env)),fundedDeposits:installed,reserveCapitalCommand:installed,programsActive:installed&&Boolean(await releasePolicy(env)),apiV2:Boolean(await appsInstalled(env)),externalCompanySpending:Boolean(await appsInstalled(env))});
+  }
+  const apiV2=await handleApiV2(request,env);if(apiV2)return apiV2;
   const delegated = await handleDelegated(request,env);
   if(delegated)return delegated;
   if(request.method==="GET" && url.pathname==="/v1/delegation-scopes")return json({issuer:env.JOEAUTH_ISSUER,target:env.JOEAUTH_APP_SLUG??env.JOEAUTH_CLIENT_ID??null,scopes:delegationScopes});
@@ -56,14 +66,15 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "GET" && url.pathname === "/v1/governance/public") return json(await publicGovernance(env,Math.floor(Date.now()/1000)));
   if (request.method === "POST" && url.pathname === "/v1/auth/webhook")
     return lifecycleWebhook(request, env);
-  if (!["GET", "POST"].includes(request.method))
+  const contactMutation=["PATCH","DELETE"].includes(request.method)&&/^\/v1\/contacts\/[1-9]\d{0,14}$/.test(url.pathname);
+  if (!["GET", "POST"].includes(request.method) && !contactMutation)
     throw new ApiError(
       405,
       "METHOD_NOT_ALLOWED",
       "This method is unavailable.",
     );
   if (
-    request.method === "POST" &&
+    request.method !== "GET" &&
     request.headers.get("origin") !== env.APP_ORIGIN
   ) {
     throw new ApiError(
@@ -139,7 +150,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (url.pathname === "/v1/auth/logout" && request.method === "POST")
     return logout(await requireSession(request, env), env);
 
-  const session = await requireSession(request, env, request.method === "POST");
+  const session = await requireSession(request, env, !["GET", "HEAD", "OPTIONS"].includes(request.method));
   const economy = await handleEconomyMember(request, env, session.customer);
   if (economy) return economy;
   if (
@@ -160,6 +171,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       "MEMBER_REQUIRED",
       "A banking member role is required for this action.",
     );
+  const contacts=await handleContacts(request,env,session.customer);
+  if(contacts)return contacts;
   if (request.method === "GET") {
     if (url.pathname === "/v1/me/summary")
       return json(await summary(env, session.customer));

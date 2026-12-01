@@ -45,10 +45,16 @@ export async function summary(env: Env, customer: Customer) {
     .bind(customer.id)
     .first<{ principal: number; interest: number }>();
   const restricted = await restrictedCash(env, transaction.id, transaction.posted_cents, Math.floor(Date.now() / 1000));
+  const installed=await (await import("./economy/release-v101")).releaseInstalled(env);
+  const programs=installed?await env.DB.prepare(`SELECT
+    COALESCE((SELECT SUM(a.posted_cents) FROM bank_savings_contracts s JOIN bank_accounts a ON a.id=s.account_id WHERE s.customer_id=?),0) AS savings,
+    COALESCE((SELECT SUM(principal_outstanding_cents) FROM bank_credit_contracts WHERE customer_id=? AND state NOT IN ('repaid','written_off')),0) AS principal,
+    COALESCE((SELECT SUM(interest_due_cents+fee_due_cents) FROM bank_credit_contracts WHERE customer_id=? AND state NOT IN ('repaid','written_off')),0) AS interest`).bind(customer.id,customer.id,customer.id).first<{savings:number;principal:number;interest:number}>():null;
+  const principal=loan!.principal+(programs?.principal??0),interest=loan!.interest+(programs?.interest??0);
   return {
-    loan_principal_cents: loan!.principal,
-    loan_interest_due_cents: loan!.interest,
-    loan_liability_cents: loan!.principal + loan!.interest,
+    loan_principal_cents: principal,
+    loan_interest_due_cents: interest,
+    loan_liability_cents: principal+interest,
     currency: "J$",
     posted_cents: transaction.posted_cents,
     available_cents: Math.max(0, transaction.available_cents - restricted),
@@ -56,20 +62,20 @@ export async function summary(env: Env, customer: Customer) {
     held_cents: transaction.held_cents,
     holds: holds.results,
     flexible_deposit_cents:
-      rows.results.find((row) => row.account_kind === "flexible_deposit")
-        ?.posted_cents ?? 0,
+      (rows.results.find((row) => row.account_kind === "flexible_deposit")?.posted_cents ?? 0)+(programs?.savings??0),
     inbox_count: inbox?.count ?? 0,
-    features: { wires: true, deposits: false, loans: true, joese: true },
+    features: { wires: true, deposits: Boolean(installed), loans: true, joese: true },
   };
 }
 
 export async function activity(env: Env, customerId: string) {
+  const programs=await (await import("./economy/release-v101")).releaseInstalled(env);
   const rows = await env.DB.prepare(
     `SELECT t.id, t.transaction_type, t.description, t.created_at, SUM(l.amount_cents) AS amount_cents
     FROM ledger_lines l JOIN ledger_transactions t ON t.id = l.transaction_id JOIN bank_accounts a ON a.id = l.account_id
-    WHERE a.customer_id = ? AND t.state = 'posted' GROUP BY t.id ORDER BY t.created_at DESC, t.id DESC LIMIT 100`,
+    WHERE (a.customer_id = ? ${programs?"OR EXISTS(SELECT 1 FROM bank_savings_contracts s WHERE s.account_id=a.id AND s.customer_id=?)":""}) AND t.state = 'posted' GROUP BY t.id ORDER BY t.created_at DESC, t.id DESC LIMIT 100`,
   )
-    .bind(customerId)
+    .bind(...(programs?[customerId,customerId]:[customerId]))
     .all();
   return rows.results;
 }

@@ -9,6 +9,9 @@
     "check:bank": "npm --prefix Universe/joe-banking run check",
     "check:exchange": "npm --prefix Universe/joe-stock-exchange run check",
     "dev:all": "VITE_AUTO_DEMO=true VITE_IDENTITY_MODE=joeauth VITE_DEMO_MODE=false node scripts/local-dev.mjs",
-    "stop:local": "node scripts/local-dev.mjs --stop"
-  }
+    "stop:local": "node scripts/local-dev.mjs --stop",
+    "test:stage1": "npm --prefix Universe/joe-banking run test:stage1 && npm --prefix Universe/joe-stock-exchange run test:stage1",
+    "test:stage2": "npm --prefix Universe/joe-banking run test:stage2 && npm --prefix Universe/joe-stock-exchange run test:stage2"
+  },
+  "version": "1.0.1-beta"
 }

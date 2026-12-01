@@ -10,6 +10,9 @@ import {
 } from "@joese/market-rules";
 import type { Env } from "../env";
 import { json } from "../lib/http";
+import {marketModel} from "../lib/market-model";
+import {decorateAssets} from "../lib/market-quotes";
+import {newYorkMarketParts} from "@joese/market-rules";
 
 function parseJson<T>(value: unknown, fallback: T): T {
   try {
@@ -40,6 +43,10 @@ function mapAsset(row: Record<string, unknown>): Asset {
     percentChange: previous > 0 ? ((current - previous) / previous) * 100 : 0,
     active: Boolean(row.active),
     updatedAt: String(row.updated_at),
+    priceModel:row.price_model==="trade"?"trade":"legacy_quote",
+    firstPublicSession:row.first_public_session==null?null:String(row.first_public_session),
+    lastTradePriceCents:row.last_trade_price_cents==null?null:Number(row.last_trade_price_cents),referencePriceCents:row.reference_price_cents==null?null:Number(row.reference_price_cents),lastTradeAt:row.last_trade_at==null?null:Number(row.last_trade_at),
+    dailyHalt:row.limit_halt_session===newYorkMarketParts(new Date()).dateKey?{session:String(row.limit_halt_session),direction:String(row.limit_halt_direction),at:Number(row.limit_halt_at)}:null,
   };
 }
 
@@ -81,7 +88,7 @@ async function listAssets(env: Env): Promise<Asset[]> {
   const result = await env.DB.prepare(
     "SELECT * FROM assets WHERE active = 1 ORDER BY asset_type DESC, ticker ASC",
   ).all<Record<string, unknown>>();
-  return result.results.map(mapAsset);
+  return decorateAssets(env,result.results.map(mapAsset));
 }
 
 async function listNews(env: Env, ticker?: string): Promise<NewsEvent[]> {
@@ -159,6 +166,10 @@ export async function handleMarket(
 
   if (url.pathname === "/v1/market/snapshot") {
     const assets = await listAssets(env);
+    if(await marketModel(env)==="v101") {
+      const lock=await env.DB.prepare("SELECT 1 FROM financial_mutex WHERE id='market'").first();
+      const time=new Date();return json({assets,priceHistory:{},news:await listNews(env),comments:await listComments(env),marketStatus:lock?"locked":env.ENFORCE_TRADING_SCHEDULE==="false"?"open":marketTradingStatus(time),nextTickAt:nextScheduledMarketTick(time).toISOString(),serverTime:time.toISOString()});
+    }
     const prices = await env.DB.prepare(
       `SELECT asset_id, price_cents, recorded_at FROM (
          SELECT asset_id, price_cents, recorded_at,

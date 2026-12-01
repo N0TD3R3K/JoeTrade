@@ -149,6 +149,14 @@ export function App() {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(()=>{
+    if(demoMode)return;let alive=true,inFlight=false;
+    const poll=async()=>{if(!alive||inFlight||document.visibilityState!=="visible")return;inFlight=true;try{const next=await loadMarket();if(alive)setMarket(next);}catch{/* Keep the last successful snapshot; manual refresh shows errors. */}finally{inFlight=false;}};
+    const timer=window.setInterval(()=>void poll(),30000),focus=()=>void poll();
+    document.addEventListener("visibilitychange",focus);
+    return()=>{alive=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",focus);};
+  },[]);
+
   const selectedAsset = useMemo(
     () =>
       market?.assets.find((asset) => asset.ticker === selectedTicker) ??
@@ -425,7 +433,7 @@ export function App() {
                 setMobilePanel(null);
               }}
               onAddListing={() => {
-                setModal("listing");
+                window.location.assign(bankCompanyUrl(window.location.hostname));
                 setMobilePanel(null);
               }}
             />
@@ -437,11 +445,12 @@ export function App() {
               preferences={portfolio.summary.preferences}
               marketStatus={market.marketStatus}
               onComment={handleComment}
-              onOrder={async (side, quantity) => {
+              onOrder={async (side, quantity, limitPriceCents) => {
                 const order = await createOrder({
                   ticker: selectedAsset.ticker,
                   side,
                   quantity,
+                  limitPriceCents,
                 });
                 await refresh();
                 const message =

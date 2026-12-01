@@ -16,11 +16,16 @@ export async function receiver(e:Env,id:number) {
 export async function lookupReceivers(e:Env,query:string) {
   const text=query.trim(), normalized=text.replace(/[ -]/g,"").toUpperCase();
   if(text.length<2 || text.length>180) fail("Enter a company name, @handle or full receiving account number.","INVALID_FIELD",400);
-  const exact=await all(e,"SELECT * FROM receiving_directory WHERE state='active' AND (replace(account_number,'-','')=? OR handle=? COLLATE NOCASE) ORDER BY id LIMIT 8",normalized,text.replace(/^@/,""));
+  // The numeric part is the immutable routing ID: use its primary key rather
+  // than transforming every account number in the directory on every keypress.
+  const number=/^(JBC|JBB)(\d{10,15})$/.exec(normalized);
+  if(number) return (await all(e,"SELECT * FROM receiving_directory WHERE id=? AND kind=? AND state='active'",Number(number[2]),number[1]==="JBC"?"company":"bank")).map(publicReceiver);
+  const exact=await all(e,"SELECT * FROM receiving_directory WHERE state='active' AND handle=? COLLATE NOCASE ORDER BY id LIMIT 8",text.replace(/^@/,""));
   if(exact.length) return exact.map(publicReceiver);
   // Wildcards in company names are literal; no unrelated account details are disclosed.
   const escaped=text.replace(/[\\%_]/g,"\\$&");
-  return (await all(e,"SELECT * FROM receiving_directory WHERE state='active' AND display_name LIKE ? ESCAPE '\\' ORDER BY display_name,id LIMIT 8",`%${escaped}%`)).map(publicReceiver);
+  const handle=text.replace(/^@/,"").replace(/[\\%_]/g,"\\$&");
+  return (await all(e,"SELECT * FROM receiving_directory WHERE state='active' AND (display_name LIKE ? ESCAPE '\\' OR handle LIKE ? ESCAPE '\\') ORDER BY display_name,id LIMIT 8",`%${escaped}%`,`${handle}%`)).map(publicReceiver);
 }
 export async function publicPaymentLink(e:Env,id:string,now=seconds()) {
   const link=await one(e,"SELECT * FROM company_payment_links WHERE id=? AND state='active' AND (expires_at IS NULL OR expires_at>?)",id,now);

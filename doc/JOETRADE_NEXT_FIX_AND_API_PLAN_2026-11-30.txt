@@ -1,0 +1,1381 @@
+JOETRADE 1.0.1-beta — THREE-STAGE DEVELOPMENT AND ECONOMIC DESIGN
+Updated: November 30, 2026, America/New_York
+Status: Stage 2 main development complete; Stage 3 verification/rollout pending. No local launch.
+
+This revision incorporates the owner's latest decisions, including company
+listing, limit orders, the J$500,000 reserve, separate lending pools, 24-hour
+loan grace, approved deposit rates, halt behavior and fixed-price billing.
+It replaces the previous decision checklist and two-stage delivery plan.
+The separate documentation website remains outside JoeTrade's scope.
+
+READING GUIDE
+Current implementation, checks and Stage 3 restart:
+doc/STAGE_2_1.0.1-beta_REPORT_AND_STAGE_3_HANDOFF.txt
+doc/V101_BANKING_API_V2.md
+doc/V101_USAGE_BUDGET.txt
+
+Stage 1 implementation and restart details:
+doc/STAGE_1_1.0.1-beta_REPORT_AND_STAGE_2_HANDOFF.txt
+doc/V101_STAGE_1_DESIGN.md
+
+For a restart, read sections 0–2 and the relevant stage first, then the applicable
+mechanism. Appendix A preserves the implemented API audit and proposed public
+API contract, revised for fixed billing. Historical reports are reference data;
+they do not override this revision or prove what is running in production.
+
+0. CURRENT BASELINE AND OWNERSHIP OF DATA
+
+Repository: /Users/lizexi/Documents/joelib/JoeTrade.
+Source: Universe/joe-banking, Universe/joe-stock-exchange, Universe/shared.
+Existing portable artifacts: JoeTrade-Beta-1 and release-beta-1.zip. Prepare a
+distinct 1.0.1-beta artifact in Stage 3; preserve the old artifact for rollback.
+Do not change the original sibling Universe project outside JoeTrade.
+
+Banking owns J$ accounts, reserves, holds, loans, deposits, payment consent and
+balanced journals. JoeSE owns companies' public listings, shares, orders,
+executions and market publications. J$ is fictional and nonredeemable. A price,
+share valuation, debt receivable or credit limit is not disposable currency.
+
+Verified JoeAuth sign-ins have personal membership, including staff. Console
+roles and company management remain separate authorities. Preserve the prior
+staff-account repair, Banking migration 0010, once-only J$10,000 opening grants,
+scoped delegation and existing suspensions/restrictions. Ordinary stock ownership
+does not unlock a company's private reports or its bank-account controls.
+
+The prior November 29 local report recorded 216 passing tests. That result is
+historical; this planning revision does not rerun them or establish live state.
+Check deployed migrations, actual capital events and active policy at rollout.
+Never reset customer/company balances, erase journals or rerun initial-data seeds
+against existing databases to install this version.
+
+Origins: bank.joe-univer.se, stock.joe-univer.se,
+stock-console.joe-univer.se, auth.joe-univer.se.
+Trading: existing New York calendar, 14:00 inclusive to 22:00 exclusive, plus a
+22:00 closing batch. Keep the one-minute cadence and current calendar. Do not
+import another exchange's weekend/holiday calendar or T+1 settlement behavior.
+
+Precedence: latest owner decisions; accepted corrections/current effective
+policies; current design; older Dev_Note/blueprint/handoffs. "Employers" in the
+original note means EMPLOYEES. Draft laws remain drafts until duly activated.
+
+1. DECISION LEDGER — WHAT IS NOW SETTLED
+
+OWNER DECISIONS, TO IMPLEMENT:
+- Private-to-public admission requires at least J$5,000 TOTAL company cash.
+  Exactly J$1,000 is locked, regardless of a larger cash balance.
+- Offer at least 50% to the public, worth at least J$2,500 at the minimum case;
+  divide it into shares. The owner chooses the offering details, with an initial
+  price of at least J$5/share. A meeting among managers is recommended.
+- Show explicit buy/sell limit prices. Overlapping funded orders execute on a
+  minute tick; actual executions increasingly determine the printed price.
+- Approved reserve capital becomes J$500,000. Lending ceilings: J$50,000 total,
+  split into J$20,000 for members and J$30,000 for companies. Companies may seek
+  larger loans from their own allocation. Loan issuance has no direct price effect.
+- Previously proposed member loan terms are accepted: J$100–J$1,000, one active
+  loan/member, 2/4-week terms, 48-hour offers, fixed quote at the public Joe Rate,
+  simple interest on outstanding principal and weekly principal installments.
+- Fee-free loan grace is 24 hours after a due payment, then the prior one-time
+  1%-of-overdue-principal fee, capped at J$10 for the whole loan.
+- Demand savings follow the public variable weekly rate. Fixed deposits:
+  2 weeks at 1.000%/week; 4 weeks at 1.500%/week; 8 weeks at 2.250%/week.
+  Floating demand rates may exceed a shorter fixed product's rate.
+- Daily stock limit remains +/-20%, first public session exempt. On a daily
+  halt cancel unfilled orders and pause private share sales in that listing.
+- Billing is fixed-price. A price change cancels future old-price billing and
+  notifies subscribers with a new offer requiring their acceptance.
+- Contacts, company search dropdown/handle display, longer K-line charts,
+  read/write optimization and the Banking integration API direction remain in scope.
+
+DESIGN DEFAULTS MADE EXPLICIT BELOW, rather than represented as owner quotes:
+- Public float means a percentage of post-offering share supply; its offered
+  value must also meet that percentage of the pre-lock company cash snapshot.
+- Primary proceeds belong to the company. Existing-owner secondary-sale proceeds
+  belong to that owner. See section 6 for exact share math and its example.
+- Preserve the earlier 90% reserve protection ratio: the new floor/warning
+  baseline is J$450,000, replacing J$90,000 for the new capital policy.
+- Company loan requests: J$1,000–J$30,000, within actual company-pool headroom,
+  one active company loan initially, manual review and the same 2/4-week catalog.
+- Stock matching uses price/time priority with one execution price per matched
+  pair. Orders are processed by the minute worker, not immediately on submission.
+- Randomness drives a separately labeled indicative estimate. Last-trade prices
+  change through settled trades; a quiet minute remains a valid completed tick.
+- Fixed-term savings return principal plus earned fixed interest at maturity.
+  Early redemption returns principal plus simple interest at the lower of the
+  contracted fixed rate and the time-weighted demand rate for the elapsed term;
+  no fee and no interest can be taken from principal. Terms are shown at opening.
+
+These defaults are concrete designs for review, not changes already deployed.
+They resolve gaps without reopening the owner's settled 20%, 24-hour or rate
+decisions. New lending/products require the versioned policy and accepted terms
+described here before activation.
+
+2. THREE DEVELOPMENT STAGES AT A GLANCE
+
+STAGE 1 — Finalize contracts, UI and schema; implement the first foundations.
+Freeze monetary/share arithmetic, minute matching, reserve-capital migration,
+policy types, endpoint contracts and UI states. Build migrations and shared
+validation, then begin contacts/search and limit-order input foundations.
+
+STAGE 2 — Main feature development and integration.
+Build reserve/loan/deposit workflows, company admission/finite primary inventory,
+minute matching/price publication/halts, real trade candles, fixed billing and
+scoped APIs. Integrate Banking recovery and measured input batching throughout.
+
+STAGE 3 — Finish code, test, fix and prepare the local acceptance build.
+Complete integration, run meaningful money/concurrency/migration/performance and
+browser checks, fix failures, then run Banking, JoeSE and Console locally with
+isolated test accounts for the owner. Prepare 1.0.1-beta artifacts and handoffs.
+
+Detailed deliverables, gate checks and TXT reports appear in sections 13–15.
+Stage 1 is now authorized. Do not launch local sites or create Alice/Bob accounts.
+Use isolated, unseeded test databases for foundation verification.
+
+3. MONEY INVARIANTS AND THE J$500,000 RESERVE
+
+3.1 Currency accounting
+
+Use mutually exclusive monetary buckets:
+P personal transaction cash; D personal savings cash; C company operating cash;
+R bank reserve; K locked company capital; X funded exchange clearing/fees;
+O other explicitly classified monetary cash.
+M = P + D + C + R + K + X + O.
+
+Holds are portions of these balances, not extra money. Promised interest and
+reserved loan offers are commitments, not new cash. Exclude issuance offsets,
+loan receivable/obligation accounts and share valuations from M. Shareholders'
+equity claims must not add the company's same cash a second time to M.
+
+Expected effects:
+  Opening member grant: issuance -> P; M +J$10,000 once per identity.
+  Reserve capital increase: issuance -> R; M increases by the approved amount.
+  Member loan: R -> P; company loan: R -> C; matching debt/receivable recorded.
+  Loan disbursement, repayment and interest paid: existing cash moves; M unchanged.
+  Savings funding/withdrawal: P <-> D; M unchanged.
+  Savings interest: R -> D or P; M unchanged and its commitment released once.
+  Capital lock: C -> K; M unchanged.
+  Primary share sale: buyer P -> company C plus explicit fees to X; M unchanged.
+  Secondary share sale: buyer P -> seller P plus explicit fees to X; M unchanged.
+  Service/subscription/wage/refund/tax: existing classified cash moves; M unchanged.
+
+Loan principal, owner funding and primary equity proceeds are financing, not
+service revenue or taxable operating profit merely because they enter C.
+Loan repayments distinguish principal, interest and the approved one-time fee.
+Stock gains use actual net sale proceeds less evidenced acquisition cost/fees;
+an unsold price increase is not a bank cash credit.
+
+3.2 Safe reserve upgrade
+
+J$500,000 is the new approved CAPITAL BASE, not a command to overwrite today's
+reserve balance. An established bank capitalized with J$100,000 receives a
+recorded, once-only J$400,000 capital addition. If it currently holds J$98,000
+after valid activity, it becomes J$498,000, preserving that activity.
+
+Add an immutable reserve-capital-event record with policy/version, approved
+capital basis, actual ledger ID and unique upgrade key. Retain the original
+initialization journal and original record. A fresh bank reaches J$500,000
+through versioned opening events; a compatible implementation can atomically
+post the legacy J$100,000 opening plus the J$400,000 capital event. Extend the
+metadata without falsifying the old schema's J$100,000-only historical constraint.
+
+Retries, migration reruns and policy refreshes must not issue another J$400,000.
+If capital was already raised under another verified journal, reconcile that
+evidence before calculating any remaining approved addition; the current cash
+balance alone does not prove how much capital was issued. This is an explicit
+M increase, not loan income, an earned profit or a stock-price adjustment.
+
+For the new policy, F = 90% of J$500,000 = J$450,000. Preserve historical floors
+and actual statements under their historical policy; update current Console
+labels, forecasts, lending checks and redistribution checks consistently.
+
+4. MEMBER AND COMPANY LOANS
+
+4.1 Products and separate borrowers
+
+Member: J$100–J$1,000, one outstanding loan/member, 2 or 4 weeks.
+Company: design default J$1,000–J$30,000, one outstanding loan/company, 2 or 4
+weeks, restricted by the J$30,000 company pool and actual reserve headroom.
+Show common-control/company exposure to the operator during review; do not
+silently turn a company debt into its owner's personal debt or guarantee.
+
+Offers expire after 48 hours. Fixed weekly interest is quoted at the public
+Joe Rate when the offer is made and stays fixed if accepted within its valid
+terms. Retain rate history, simple elapsed interest and fractional-cent carry.
+Early repayment has no fee. Do not add variable-loan products merely because
+demand-deposit rates are variable.
+
+Applications ask amount, term and a short in-universe purpose/repayment plan.
+Active members, including staff personally, can apply. A company application
+needs its authorized representative. An operator reviews; the member or current
+company representative accepts the exact principal, rate, installments, maturity
+and late terms. Submission/approval alone does not create cash or debt.
+
+Extend borrower_type/borrower_id, statements and restrictions throughout the
+contract/offer/payment APIs. Paying a company loan debits company operating cash;
+it must not silently debit the representative's personal account. Permit an
+explicit supported funding action before repayment when needed.
+
+4.2 Reserve capacity and offer reservations
+
+Let R be actual posted bank reserve; F = J$450,000; E be funded deposit-interest
+commitments; C be other protected bank cash commitments excluding loan offers;
+L_m/L_c be outstanding member/company principal, including overdue loans;
+O_m/O_c be unexpired member/company offer reservations.
+
+Global cash headroom = max(0, R - F - E - C - O_m - O_c).
+Member pool headroom = max(0, J$20,000 - L_m - O_m).
+Company pool headroom = max(0, J$30,000 - L_c - O_c).
+New member offer <= min(global headroom, member pool headroom, member limit).
+New company offer <= min(global headroom, company pool headroom, company limit).
+Also enforce total outstanding/reserved principal <= J$50,000.
+
+Reserve at offer creation; atomically release on decline, expiry or withdrawal.
+Acceptance excludes only that offer's own reservation before rechecking its
+funding, borrower status and terms. An unused company allocation cannot be
+silently borrowed by members, or vice versa. Principal repayments restore the
+relevant pool and actual R; paid interest improves R without increasing the
+approved principal ceilings. Writeoffs change equity/evidence, not actual cash.
+
+The J$50,000 ceiling is not a promise that all J$50,000 remains lendable while
+the same J$50,000 cash headroom also funds savings interest. Already accepted
+obligations take precedence. Avoid issuing loan offers against committed E.
+At insufficient headroom pause new offers/disbursements, not repayments or
+owed refunds. Do not count member deposits, locked K, uncollected income or
+share valuations as lendable R.
+
+4.3 Repayment and 24-hour grace
+
+Split principal into 2/4 weekly integer-cent installments, distributing remainder
+cents deterministically. Due instants are exact elapsed seven-day intervals;
+store UTC and display New York time, including daylight-saving hour shifts.
+Accrue normal simple interest on outstanding principal, not unpaid interest/fees.
+Payment order: accrued interest, principal, then the approved late fee. Show each
+component and allow partial/early payments under the original schedule.
+
+At a missed installment T, notify privately and pause new borrowing. During
+[T,T+24 hours) charge no late fee. At T+24 hours, if scheduled principal remains
+unpaid, assess at most ONE fee for that entire loan:
+  fee = min(J$10, 1% of overdue scheduled principal at the first grace expiry),
+  rounded once to the nearest cent with a documented half-up rule.
+J$250 overdue -> J$2.50; J$2,000 overdue -> J$10. A tiny zero-rounded result is
+recorded as assessed without inventing a minimum fee. Later missed installments
+do not create another fee or interest on the fee. Company loans use the same
+cap; a larger loan does not authorize a different penalty schedule.
+
+Check payment evidence at the due/grace cutoff. A delayed job cannot use a larger
+current principal to increase the old fee. A funded, timely accepted payment
+awaiting system recovery needs reconciliation before a penalty. Bank outages
+go to review. Continue reminders/repayment access and review repayment plans at
+14 days, restructuring/writeoff at 28 days; these are reviews, not debt deletion.
+No forced stock sale, public shaming, automatic refinancing or JoeAuth lockout.
+
+4.4 Price neutrality
+
+No loan disbursement, principal amount, debt or pool utilization directly changes
+last-trade prices, indicative noise or stock demand coefficients. A loan is not
+company revenue. Ordinary purchases subsequently made with borrowed J$ are real
+orders and may influence price through the same matching rules as other orders;
+excluding their genuine demand would require a different market policy.
+
+5. DEMAND AND FIXED DEPOSITS
+
+Approved personal savings catalog, all rates PER WEEK:
+  Demand: current public Joe Rate, variable prospectively.
+  2 weeks: fixed 1.000%; simple full-term interest = 2.000% of principal.
+  4 weeks: fixed 1.500%; simple full-term interest = 6.000% of principal.
+  8 weeks: fixed 2.250%; simple full-term interest = 18.000% of principal.
+Do not silently lower these rates because the current public rate is lower.
+Demand can later outperform a 2/4-week fixed offer; fixed means predictable,
+not guaranteed higher. Show that risk and the absence of a guaranteed future
+demand rate before confirmation. Keep current Joe Rate bounds/adjustment rules
+unless separately changed; the higher fixed-product rate is not that base rate.
+
+5.1 Principal and accrual
+
+Available P moves to protected D, never to R. Deposit principal cannot fund
+loans, trades or subscriptions while simultaneously remaining withdrawable.
+Demand funding/withdrawal splits accrual intervals. Accrue using actual elapsed
+UTC seconds and the rate version effective during each segment. Record the
+checkpoint and remainder so retries/delayed jobs do not pay the same time twice.
+
+Demand interest posts weekly into D, as in the earlier product design. Posted,
+paid interest becomes part of the next period's savings balance; any resulting
+weekly compounding is disclosed. Unposted accrued interest earns no interest.
+Fixed terms use their original principal without interim capitalization and
+return principal plus fixed earned interest to P at maturity. No automatic
+fixed-term reinvestment or acceptance of a different rate/version.
+
+Design default for early fixed redemption: principal returned in full plus
+elapsed simple interest at min(contracted fixed rate, time-weighted demand rate
+for that interval); no fee. Disclose this lower-rate repricing and exact payout
+before redemption. Reserve the full original fixed promise until closure so
+early redemption cannot create an unfunded larger payment.
+
+At maturity, pay the original fixed terms despite later base-rate changes.
+A 2/4/8-week term is 14/28/56 elapsed days; report actual maturity with timezone.
+An unrelated policy revision must not invalidate already accepted savings,
+loan or fixed-price subscription contracts.
+
+5.2 Fund the approved rates from finite reserves
+
+Fixed enrollment reserves its maximum full-term interest in E upfront. Demand
+savings reserve the maximum interest payable for their next funded accrual
+period using the approved public-rate ceiling, currently 2.000%/week, and elapsed
+period length. Top-ups require enough additional E; withdrawals release only
+unearned/unneeded commitment after earned interest is accounted for.
+
+Renew demand funding weekly while preserving all earned amounts. If the next
+period cannot be funded, the disclosed default is to close that savings period,
+pay accrued interest from its reservation and return all D to P without a fee.
+Do not leave an active product claiming to pay the public rate while secretly
+paying zero or minting unapproved cash. Show this bank-funding exit condition at
+enrollment, and pause new enrollment when capacity is unavailable. Principal
+return is safe independently of R because it stayed in D.
+
+Promised interest is a reserved obligation, not forecast loan earnings. The
+approved fixed catalog can pay more than the bank currently earns on loans;
+initial reserve capital can fund only a finite subsidy. Console must show E,
+remaining enrollment capacity, realized interest expense/income and projected
+runway. Preserve the chosen rates and constrain funded product capacity rather
+than fabricate profit, spend deposit principal or promise unlimited enrollment.
+
+6. PRIVATE COMPANY TO PUBLIC — CASH, FLOAT, SHARES AND PRIMARY SALES
+
+6.1 Eligibility and one fixed lock
+
+Take an immutable pre-lock cash snapshot C0 of actual posted company operating
+cash. C0 >= J$5,000. Separately require at least J$1,000 legally available to lock
+after holds/restrictions and protected obligations; the total-cash threshold is
+not silently replaced by a J$5,000-available-cash threshold. Disclose existing
+company debt and commitments. A credit line, unpaid invoice, stock valuation or
+the owner's personal balance is not company cash. A disbursed company loan is
+cash and matching debt; disclose both, not an invented profit.
+
+Move exactly J$1,000 from C to company-owned K. It remains J$1,000 when C0 is
+J$5,000, J$10,000 or J$100,000. At minimum C becomes J$4,000 posted cash and K
+J$1,000; some remaining operating cash can still be held/committed. Neither the
+cash lock nor a later share price rise credits disposable P. Preserve existing
+companies' historical locked capital unless a separate transition is approved.
+
+6.2 Concrete interpretation of "percentage of holdings"
+
+Separate public OWNERSHIP percentage from the cash it may raise. Design default:
+N = total authorized post-offering whole shares; Q = whole shares allocated to
+public sale; f = Q/N; P0 = owner-chosen fixed initial share price in cents.
+Validate N > 0, 0 < Q <= N, f >= 50%, and P0 >= J$5.
+
+Offered gross value A = Q * P0 must satisfy:
+  A >= max(J$2,500, ceil_to_cent(C0 * f)).
+The second condition applies the selected percentage to the pre-lock TOTAL cash,
+so a company with J$10,000 cannot offer just J$2,500 while calling it 50% of those
+holdings. The J$1,000 lock is part of C0 at that snapshot. N*P0 is the chosen
+initial notional equity valuation, not cash or a bank redemption promise.
+
+The owner chooses N, Q, P0 and the offered percentage in the admission wizard;
+the form shows implied valuation, public percentage, founder-retained shares,
+gross raise and estimated explicit fees. Reject fractional-share arithmetic,
+an insufficient public percentage/value or an IPO price below J$5. Suggest valid
+whole-share combinations without silently rounding the owner's ownership away.
+Use rational/integer arithmetic for percentages, e.g. 2*Q>=N and A*N>=C0*Q,
+with checked BigInt/bounded SQL integers where products exceed safe JS integers.
+
+Example: C0 J$5,000; N 1,000 shares; Q 500; P0 J$5. Public offer is 50%, worth
+J$2,500; founder-retained allocation is 500. After the lock C=J$4,000 and K=J$1,000.
+If all 500 public shares sell, buyers contribute J$2,500 gross into C; C becomes
+J$6,500 before declared fees. No J$2,500 is removed from C just to create the
+offer. This is a primary capital raise, distinct from selling existing owner
+shares. Market value can differ from both cash and net assets.
+
+This cash/ownership formula is the implementation interpretation of the owner's
+wording; expose it clearly in Stage 1's worked admission screen. Management
+meetings are recommended, not a new paperwork requirement. Preserve required
+ownership/dilution consents; a single representative cannot silently dispose of
+someone else's rights. Ordinary public share ownership does not grant bank/API
+management privileges. Management authority and economic ownership stay explicit.
+
+6.3 Lifecycle, finite supply and who receives proceeds
+
+Keep one company ID, @handle, receiving number, business records, employees,
+loans, subscriptions and payment links. Add explicit listing status/mapping;
+the presence of a private profile row must not classify it as private forever.
+
+Admission: draft -> reviewed/consented -> funding_reserved -> publishing ->
+public/offering_open -> offering_complete when Q is actually sold. Validate
+cash, ownership, terms and one lock at commitment. Failed/retried publication
+recovers the original operation; no second lock, company or share supply.
+Publish the owner's accepted offering facts through the JoeSE public listing:
+share supply/float, initial price, cash snapshot, locked amount, debt/commitment
+summary and proceeds destination. That is an approved offering disclosure, not
+permission for ordinary investors to read private Banking transaction histories.
+
+Reserve Q finite primary shares in company/issuer custody. Assign N-Q shares to
+the agreed founder ownership ledger. Show authorized supply, issued/outstanding
+and still-unsold public inventory separately; unsold shares are not a member's
+holding and do not represent cash already received. Use share conservation.
+
+Place the company's primary ask at P0 for remaining Q. Do not regenerate issuer
+inventory or reprice that primary offer from random tick values. Primary buyer
+cash must credit this company through Banking, with approved fees separately
+recorded. Current generic issuer-sale credits to exchange clearing are not an
+appropriate substitute for company fundraising; add an explicitly scoped,
+recoverable company-primary-settlement operation. No external app can nominate
+arbitrary ledger accounts or mint shares through this endpoint.
+
+As shares sell, reduce primary inventory exactly once and credit the buyers'
+holdings/cost lots. An offer is not a sale, service revenue or a guarantee that
+the whole issue will sell. Buyers and founders must actually fund their orders.
+
+At DAY expiry or a limit halt, cancel the open primary ORDER but retain its
+unsold authorized allocation. A later session may submit a fresh finite ask for
+the remaining quantity at the original P0 if that price is inside the new band.
+If P0 is outside that band's range, show the primary offer as temporarily
+ineligible; do not create an illegal ask, pretend the issue sold out, or silently
+reprice it below the approved initial offer. Owner withdrawal/revised offering
+terms require a new version/consents. Secondary trading can still operate inside
+its lawful band. This case can occur after an exempt first-day price decline.
+
+Secondary trading may begin after a buyer receives settled shares; users are
+not trapped until every primary share is sold. Remaining primary asks compete
+normally with secondary asks. Once primary Q is exhausted, there is no default
+system ask to hold the quote near P0: the next buyer/seller pair establishes the
+next price. A first secondary sale is influential, not guaranteed to execute.
+P0>=J$5 is an initial-offer condition, not a permanent J$5 price floor.
+
+Retained founding/frozen share sales use the existing exact-quantity consent
+path and actual buyer funding, subject to the listing's daily halt. Their cash
+proceeds go to the selling holder; the company's separate locked J$1,000 is not
+released to a bank buyer or converted to personal cash by a share transfer.
+
+7. LIMIT ORDERS AND TRADE-DRIVEN PRINTED PRICES
+
+7.1 One clear definition
+
+Buy limit = maximum per-share execution price the buyer authorizes, before the
+separately disclosed fee. Sell limit = minimum per-share execution price the
+seller accepts, before its disclosed fee. Show quantity, gross, maximum fee,
+reserved funds/shares, remaining amount and next eligible minute.
+Validate ordinary limit prices against the active session band before reserving
+funds; return a price-limit error for an out-of-band request. The IPO session's
+exemption and an ineligible remaining primary offer follow sections 6 and 9.
+
+Buy/sell orders require real funded cash/stock reservations. Stock quantities
+are whole shares. A matching print on the screen alone is not a counterparty.
+The order types requested are limit orders, rather than guaranteed fills or
+stop orders. Investor.gov likewise distinguishes limit protection from a promise
+of execution [S9]. Do not reserve money against an indicative future price.
+
+User example: last print J$19.95; an ask for J$20.05 stays pending. At a tick with
+a funded bid of J$20.05 or more, it can fill at J$20.05 or a better sell price.
+Without such a buyer it remains pending, even if an indicative estimate is
+J$20.10. Conversely a crossing funded bid can establish a J$20.05 trade without
+waiting for a random indicator to reach it first. A lower buying price is
+negotiated by an actual overlapping seller, not an unbacked system purchase.
+
+7.2 Minute matching: deterministic price/time book
+
+For each eligible stock, process funded orders in server acceptance sequence:
+highest bid first; lowest ask first; FIFO within a price. For a crossing pair,
+bid limit >= ask limit, choose the earlier/resting order's limit as the execution
+price. Use an immutable monotonic acceptance sequence, not client clocks or
+random IDs, to break equal-price/time ties. This is minute-batched price/time
+matching, not a claim to reproduce a particular exchange's uniform call auction.
+An official exchange documents price/time priority, self-trade prevention and
+resting-price execution as useful reference principles [S10].
+
+Buyer and seller use ONE common gross execution price, within BOTH limits.
+Remove the current buyer-at-bid / seller-at-ask / midpoint-reporting model for
+new trades. Keep historical trades under their recorded old version. Fees use
+the existing explicit approved schedule, currently 0.25% each, with fixed cent
+rounding and the documented fee destination; do not add an undisclosed spread.
+
+Quantity = minimum of remaining bid/ask quantities, constrained by true holds.
+Debit buyer gross+fee; credit seller/company gross-fee and the authorized fee
+account. Update quantities, reservations, holdings/cost evidence and trade ID
+exactly once through Banking/exchange recovery. Release price-improvement surplus
+without weakening the reservation for the unfilled remainder. Avoid splitting
+orders to manipulate fee rounding; calculate/reconcile the disclosed order fee
+consistently over partial fills.
+
+Example: older ask J$20.05, newer bid J$20.10 -> trade J$20.05. Older bid J$20.10,
+newer ask J$20.05 -> trade J$20.10. The printed price equals the actual matched
+gross price, while fees appear separately. One tick can contain several prices;
+its last settled trade is the printed last price, and its OHLC records all fills.
+
+Prevent self-trades, short selling and double reservations. A new order crossing
+the same beneficial account's own order is rejected/canceled with a clear reason;
+it cannot inflate volume or freeze a stock. Company primary orders cannot be
+bought by the same company's controlling account to claim a public subscription.
+Flag suspicious linked/wash patterns without treating genuine public demand as
+cash creation. Background recovery never turns canceled/unfunded orders into fills.
+
+7.3 Continuous buying, quote levels and first resale
+
+Best bid B is the highest funded buy limit; best ask A is the lowest funded ask.
+New higher bids raise B. Buyers consuming the cheapest asks expose higher asks
+and may raise subsequent prints. Repeated orders at the SAME/lower price can
+change depth/queue priority, not automatically rewrite B or anybody's limit.
+Display this distinction rather than a single unexplained "buying lower limit".
+
+No company or worker can raise a member's maximum buy price without consent.
+An optional future auto-bid would need a user-set ceiling and strategy; it is
+outside this release's default limit-order behavior.
+
+After primary stock sells out at J$5, a resting bid J$5.20 and a later willing
+seller at J$5.20 can print J$5.20. A first seller asking J$6 when all bids are
+J$5.10 cannot print J$6. If the first pair instead agrees J$4.90, that lower
+print is valid subject to the session's band/exemption. There is no synthetic
+infinite issuer inventory or guaranteed bank redemption keeping prices aloft.
+
+7.4 UI, endpoints and compatibility
+
+Add a limit-price field to stock buy/sell forms, shown in cents; show best bid,
+best ask, last trade, indicative estimate, available depth and order status.
+Prefill a disclosed suggested price from the selected actual quote, but require
+confirmation; do not silently convert an old client into an unlimited order.
+
+Keep /v1/orders with a versioned/capability-checked limitPriceCents contract;
+add market depth, recent trades and minute-history endpoints with pagination.
+Return queued/partially_filled/filled/canceled and actual next eligible tick.
+Document replacements as cancel-and-new; increasing quantity or changing price
+loses FIFO position and acquires a valid new reservation. A cancel acknowledged
+before the matching cutoff wins; an already durably committed fill remains a fill.
+
+New stock order submission reserves/queues, not immediate matching. Refactor
+the existing on-submission matchConnected calls and the hardcoded two-fill loop.
+Audit all routes/legacy paths so a member cannot bypass the minute worker or
+daily halt with another endpoint. Preserve crypto access, two-decimal quantities
+and its existing distinct policy; do not silently impose the stock 20% rule or
+this stock-price-policy migration on crypto.
+
+8. THE NEW MINUTE TICK AND RANDOMNESS
+
+8.1 Distinct prices with explicit meanings
+
+LAST TRADE: actual latest fully settled market execution. Before any execution,
+show IPO offer/reference price and "No trades yet" rather than a fabricated sale.
+BEST BID/ASK: real funded order limits; missing liquidity remains missing.
+INDICATIVE ESTIMATE: a separate, labeled experimental demand/news/noise estimate;
+it is not an executable quote, a trade, buying power or a currency balance.
+
+Retire random overwrites of the official stock last price and random repricing
+of the company's primary inventory. They conflict with the requested actual-
+trade print. A minute tick can complete with zero trades and an unchanged last
+price; the market is still running. Quiet markets do not need fake executions.
+
+8.2 Deterministic tick sequence
+
+For every scheduled minute, including the final closing batch:
+1. Claim the unique New York session/minute key and a durable parent operation;
+   recover its pending children before starting another tick for the same book.
+2. Capture the server-accepted order cutoff, current market revision and eligible
+   session/asset states. Orders accepted later wait for the next minute. Only
+   confirmed cash/share reservations count as funded orders.
+3. Fetch the active book/state, applicable news and relevant restrictions through
+   bounded batched inputs. Cancel/expire invalid, restricted, previously halted
+   or unreserved orders via recovery; observe cancellation cutoff ordering.
+4. Establish previous-close bands and first-session flags. Match eligible stock
+   orders by section 7, writing each intended fill durably before Banking settles.
+5. For each settled fill apply both sides' actual financial/share effects, update
+   real last trade/high/low/volume, and enforce a boundary halt immediately before
+   any further fill. Unfilled quantities remain eligible unless canceled/expired.
+6. Update indicative estimates for eligible stocks using the bounded model below.
+   Refresh depth and timestamps. No loan balance/disbursement becomes a price input.
+7. Publish the committed minute revision, actual trade candles/volume and public
+   status snapshot. An incomplete/recovering tick is labeled pending, not a
+   completed price history. At close, finalize daily bars and expire DAY remainders.
+8. Record cost/latency/fill/recovery metrics and release the tick lock safely.
+
+At 14:00 start the session/primary books; orders submitted afterward first match
+at the next eligible minute. User submissions are accepted only during [14:00,
+22:00). The 22:00 INTERNAL closing batch may settle funded orders accepted before
+the close; the ordinary user "market closed" guard must not accidentally block
+this specifically authorized final batch. Orders arriving at/after close are
+rejected or clearly deferred, never treated as a pre-close order.
+
+Initial time-in-force default is DAY, disclosed before submission. At 22:00,
+cancel all unfilled DAY remainders and release unused holds. GTC is a separately
+specified future option, not an undocumented overnight promise. Daily-limit
+halts cancel remainders regardless of whether a later time-in-force is added.
+
+Important implementation constraint: today's tick already owns financial_mutex,
+while execute() also tries to own that mutex. Calling the old matcher directly
+inside the locked tick would conflict. Design an internal tick-owned settlement
+context/child-operation protocol; never expose a lock-bypass flag to browsers or
+external apps. Snapshot/child IDs, accepted sequences and terms survive retries.
+Batch inputs and final publication, while preserving per-fill money validation.
+
+There is no single atomic SQL transaction across Banking and Exchange D1. Use
+durable intended fills, Bank idempotency keys and exactly-once Exchange effects.
+If Bank commits and the response is lost, recover that receipt rather than post
+again. A recovering fill's cash/holdings status must be visible and blocked from
+double spending. Rebuild the final minute revision from committed child receipts;
+never roll a genuinely settled trade back by deleting it or replaying randomness.
+Bound work by measured capacity and continue the same tick safely under backlog;
+do not silently drop eligible orders after two fills or publish a half-complete
+market as if every listing finished.
+
+8.3 New random fluctuation model: bounded indicative activity
+
+Default for 1.0.1-beta: real prints are execution-driven; a low-level random term
+remains only in the separate indicative estimate. It can help explain a moving
+simulated market without granting unconsented execution prices or invented cash.
+
+For each active stock and minute:
+  L = latest trade, or initial offer/reference before the first trade.
+  qB/qS = funded, near-market bid/ask depth, counted once per accepted order.
+  d = (qB-qS)/(qB+qS), with zero when the denominator is zero.
+  s_next = 0.8*s_previous + 0.2*d.
+  u = deterministic seeded value in [-1,1] for asset/minute/model version.
+  e = bounded, versioned news/rate-event sentiment for the indicative series only.
+  r = clamp(0.001*s_next + 0.0002*u + 0.0003*e, -0.0015, +0.0015).
+  I_next = I_previous * (1+r), bounded to +/-2% of L and the session's price band.
+  When BOTH real quotes exist and B<A, also keep I within that actual spread.
+
+If the true spread and the permitted indicative interval have no intersection,
+publish "indicative estimate unavailable: book gap" instead of violating one
+bound or inventing liquidity. Keep displaying the real bid/ask and last trade.
+
+These coefficients are disclosed design defaults to verify with simulations,
+not a prediction or an instruction to change a user's order. Use eligible depth
+near the reference, e.g. +/-2%, not giant remote orders; reject duplicate/self
+orders and give canceled orders no future weight. Do not fabricate B/A when a
+side is absent. On a new real trade reset/re-anchor I to that new L; while halted,
+freeze price indications and label the halt. Randomness cannot cause the official
+20% halt, automatically match noncrossing orders, or create traded volume.
+
+Prefer real bid/ask/last trade visually; show I as a dotted optional reference
+with an explanatory tooltip. The main K-lines and portfolio valuation use actual
+trades/reference rules, not I. No-trade minutes show zero volume and a flagged
+carry-forward close (or chart gap), derived from evidence rather than persisted
+as an alleged execution. Before any trade, chart the offer reference separately.
+
+Interest-rate changes still create their real news/event records. Their expected
+direction can bias indicative sentiment, but the new execution-driven mechanism
+does not guarantee an actual stock gain/fall in the absence of trades. Record
+event consumption per target and series so halted assets and retries do not lose
+or repeat the same event. Loan creation has no such sentiment effect.
+
+If actual random-price trades every minute are later desired, that requires
+explicitly funded liquidity-provider orders, real stock inventory, risk budgets
+and ownership authorization. It cannot be implemented by printing fake fills or
+letting an unlimited bank/issuer account absorb every sale. Such a market maker
+is not required for this version's every-minute activity and is deferred.
+
+9. DAILY LIMITS, PRIVATE SHARE SALES AND CANDLES
+
+For stocks after their first public trading session, anchor +/-20% to the previous
+completed official close. Use conservative cent bounds floor(close*1.20) and
+ceil(close*0.80), with explicit low-price/zero-width handling; do not rebase each
+minute. The first public session has no such daily limit; it starts when public
+trading is enabled, not at private-company creation. After-hours admissions take
+effect next session. P0>=J$5 still applies to initial primary asks on that day.
+
+No trade can execute beyond the band. A real execution touching a boundary sets
+the durable session limit halt and stops further fills for that listing. Cancel
+unfilled remainders, release only their unused reservations, stop primary asks
+and pause private founder/shareholding sales as the owner decided. Do not queue
+new cash-backed sales secretly for later matching while the listing is halted.
+Persist partly settled/canceling states for safe recovery.
+Private offers awaiting acceptance remain paused; release unused buyer holds
+where appropriate and require fresh valid funding/consent on resumption. Do not
+undo a private sale whose settlement was durably committed before the halt.
+
+At 22:00 retain the halted final close and complete its statement once. At the
+next 14:00, rebase to that close and clear ONLY the expired daily-limit halt.
+Preserve manual/legal/delisting restrictions. Services, Banking, wages, loan
+repayment and unrelated listings continue. A market halt is separate from K,
+account freezes and company-debt status. Two 20% down sessions can still take
+100 to 64; no liquidation availability is promised for loan repayment.
+
+Implement real OHLC/trade-volume history for 1D/1W/1M/ALL. Fix range requests as
+well as rendering; the current latest-240-point response is not a full 8-hour
+session. New candles derive from settled executions; daily/weekly/monthly bars
+combine ordered actual opens/highs/lows/closes. Display the still-forming bar and
+as-of revision. A quiet minute has no invented high/low beyond its known carried
+close and zero real volume. Label it no-trades. IPO reference, indicative estimate
+and pre-upgrade synthetic quote history are different series, not retroactive
+actual-trade candles. Do not fabricate missing older intrabar data.
+
+Preserve original historical quote/trade records and their model version. The
+first upgraded session uses the prior published close as an explicitly recorded
+transition anchor; after that use official trade closes, carrying the prior
+reference for a session with no trades. Adjusted corporate actions require their
+own reviewed reference, rather than accidentally triggering a false limit.
+Delisting/write-down events keep their explicit administrative/valuation reason;
+a zero portfolio valuation is not invented as a zero-price executed trade.
+
+10. CONTACTS, COMPANY SEARCH AND MEMBER UI
+
+Add "Add recipient", saved recipients and private nicknames in Transactions.
+Reference immutable member/customer or company/bank receiving IDs, then resolve
+current identity/status before payment. A saved address does not confer spending
+authority. Preserve member wire acceptance, company checkout and separate bank
+fallback receipts; manual bank payments do not automatically repay loans/taxes.
+
+Company search uses the existing receiving directory: bounded dropdown after a
+short debounce, name/@handle/account number lookup, stale-request cancellation,
+keyboard/IME/screen-reader/touch support. Show name, @handle, receiving number,
+Private/Public type and ticker where applicable in suggestions AND the selected
+green card. A ticker differs from a company handle. Changing query text clears
+the old selection; no private financial data appears in the public directory.
+
+Update My Company (Banking) with admission wizard, debt and loan application,
+cash/locked-capital/primary-proceeds breakdown, offering inventory and published
+share details. Stock ordinary investors still see public information, not private
+company statistics solely because they own market stock.
+
+Banking: demand/fixed savings comparisons, exact interest/early-exit quotes,
+loan schedules and 24-hour grace countdown, company-borrower views and fixed
+subscription replacement offers. Console: new R/F/E values, separate lending
+pools and reservations, capital-event audit, loan review, market book/tick health,
+halt controls, offering status and query costs. Reuse (?) statistic help, clear
+loading/error states, responsive layout and staff personal-account access.
+
+11. FIXED-PRICE BILLING AND PROGRAM AUTHORITY
+
+Only fixed-price purchases and fixed-price subscriptions ship in 1.0.1-beta.
+The company creates an immutable price/terms version; the member reviews the
+exact company, amount, J$ currency, period, renewal/cancellation rules and accepts
+in Banking. A delegated payment request proposes a checkout and cannot debit.
+Existing consented fixed subscriptions may renew automatically at the agreed
+amount, with available P, current authorization and one charge per period.
+
+Price change workflow: create a new fixed-price version; atomically stop future
+renewals of affected old subscriptions; send a durable private notice with the
+old price, new price, period, current paid-through date and a new acceptance
+link. Do not auto-enroll the subscriber at the new price or silently edit a
+mandate. Retain service already paid for through its period unless an explicit
+refund/termination rule applies. Without fresh consent, billing does not resume.
+Decline/revocation stops future charges. An unrelated Bank policy/rate change
+does not become an accidental price change or cancel accepted fixed terms.
+
+Reuse the ledger, exact terms hashes, subscription engine and durable service
+outbox. Price changes, notifications and replacement acceptance are idempotent;
+retrying notice delivery cannot repeat a debit. No variable-price/usage-metered
+collection, flexible subscription cap or customer-chosen purchase amount is
+silently enabled in this fixed-price release. Keep that future capability out
+of the advertised live API until separately designed and approved.
+
+Keep personal Account Info read-only under narrow JoeAuth delegation. Company
+programs require a separate company-specific owner grant with allowed fields,
+actions, recipients, amount/period limits, expiry and revocation. Per-company
+native grant consent is mandatory before any unattended company debit; an app's
+identity or permission to read the owner's balance cannot grant it company cash.
+The detailed v2 proposal remains in Appendix A. API names in Appendix A remain the broader design. The Stage 2 report and
+V101_BANKING_API_V2.md identify actual implemented routes and native grants;
+neither the proposal nor a scope name is blanket payment authority.
+
+12. READ/WRITE DESIGN AND CAPACITY
+
+12.1 Retain measured quota facts
+
+The owner confirmed Workers Paid ($5) on November 30. Apply the shared-account
+planning envelope in doc/V101_USAGE_BUDGET.txt; retain room for other websites.
+Do not use Free daily ceilings to size this release, or treat Paid allowances
+as an allocation solely for JoeTrade. The prior screenshot's plan/time range
+was not established. It does not prove current billing-cycle consumption.
+Use actual billed-row metrics and account-wide projections at Stage 3 rollout.
+
+12.2 New tick cost model
+
+Target one bounded batched INPUT fetch for asset/session state, active funded
+orders/cancellations and applicable news; group state in memory, indexed by asset.
+This is a few statements/one round trip, not one billed row. Use actual acceptance
+cutoffs and indexed timestamps, avoid N+1 news/demand scans and a giant cross-join.
+D1 batches reduce round trips and have transactional behavior [S2]; query/payload
+limits and actual rows still matter [S3]. Financial settlement/revocation checks
+per fill are separate work and cannot be cached away as if the input fetch were
+the entire money operation.
+
+Actual executions now supply price/volume/demand evidence. Remove a second
+synthetic price update for every listing and the old per-minute issuer repricing.
+Write official asset price state only when it changes through committed trades;
+update high/low/volume consistently. Derive no-trade carry-forward bars at query
+time; do not insert 480 pretend price executions per idle listing/day.
+
+Record minute completion and a compact public indicative/depth snapshot in the
+existing tick/revision publication. A bounded per-market payload can avoid an
+extra indicator-history row per asset per minute; split/version it if payload
+limits require. Preserve durable real trades/financial journals and one daily
+rollup per listing/session. Do not replace the limit-order book or ledger with
+an unauditable single JSON cash blob merely to report "one write".
+
+Previously, two unconditional state/history writes per listing * 481 ticks
+gave a floor of ~11,544 / 96,200 / 481,000 rows for 12 / 100 / 500 listings/day,
+before order repricing, indexes, trades and other apps. Those are OLD-model
+estimates, not a fixed forecast for the new sparse trade-driven model. New costs
+depend on accepted orders, actual fills, banking journals, cancellations, book
+depth and publication. Measure them, including indexes and cleanup, rather than
+claim that changing one query makes 500 listings free.
+
+12.3 Broader optimization
+
+Use public market/directory caches and revisions, visibility-aware nonoverlapping
+polling, range pagination and bounded depth. Stop recomputing all Banking ledger
+aggregates every five seconds; keep reconciled summaries tied to committed
+operations, with periodic checks against the immutable journal. Query indexed
+next-due loans, savings and subscriptions. Use event delivery instead of apps
+polling full histories every second. Keep sensitive balances/authority live.
+
+Benchmark 12/100/500 listings and 10/50/200 active members with real fills,
+subscription renewals and company/member loans; record rows, Worker time, payload
+size, recovery behavior and account-wide daily projections [S4]. Raw minute quote
+retention remains a storage preference, suggested 30 days with daily rollups;
+actual trades, financial journals, consents and recovery evidence have their own
+preservation policy. Do not mass-delete existing data or authorize a paid upgrade
+through this plan. Token compatibility with current JoeAuth remains a verification
+task; the earlier wiki retrieval was unavailable, not proof of its capabilities.
+
+13. STAGE 1 — FINAL DESIGN, CONTRACTS, UI PLANNING AND FIRST CODE
+
+Purpose: establish one coherent implementation before building every feature.
+Stage 1 is the current authorized development scope. No local preview or demo
+account creation is required. Stages 2 and 3 remain later work.
+
+Deliverables:
+1. Versioned 1.0.1-beta policy/contract definitions for capital base/floor, both
+   lending pools, company borrowers, 24-hour grace, fixed/demand deposits,
+   public-float arithmetic, fixed billing and traded/indicative price separation.
+2. Shared pure validators with checked integer-cent/share arithmetic; worked
+   listing examples; explicit order-price/FIFO/fee rules; canonical timestamps,
+   carry-forward bars and historical-series labels. Resolve any ambiguity by
+   showing concrete screens/math rather than reviving the old six-question list.
+3. Additive schema designs and first migrations: reserve-capital events and
+   protected commitments; company loan borrower links; savings contracts/rate
+   checkpoints; offering/share inventory mappings; accepted order sequence;
+   intended tick/fill/recovery records; market last-trade/indicative state and
+   model version. Preserve old IDs, ledger journals and recorded trade amounts.
+4. Factor tick-owned settlement authorization so the existing market mutex and
+   financial execute helper cannot deadlock. Define the parent/child receipt and
+   publish-revision contract before moving matching into the minute worker.
+   Specify a closed-session cutover: recover legacy committed operations at their
+   saved prices/fees, cancel and release residual legacy orders, then invite fresh
+   orders under the disclosed single-price/minute rules. Do not silently reinterpret
+   an old order's spread, inferred price or fee consent under the new model.
+5. Begin address-book/directory endpoints and shared forms; plan/implement the
+   limit-price field, next-tick state and bid/ask/last/indicative labels. Prepare
+   loan/deposit/IPO/billing screen flows and an accurate implemented-API inventory.
+6. Specify API adapters, OpenAPI/capability flags and acceptance requirements.
+   Remove variable billing from current release schemas; preserve v1 compatibility.
+   Update repository Markdown/member-guide plans to the new selected mechanisms.
+7. Add meaningful pure-rule and old-schema upgrade checks for the new foundations;
+   collect current read/write/latency baselines without changing cloud balances.
+
+Stage 1 gate:
+- Owners' decisions are reflected as selected values; implementation defaults
+  and any remaining interpretations are clearly labeled.
+- A sample J$5,000 listing -> one J$1,000 lock -> 500 public shares at J$5 is
+  explained without double counting or deleting capital/history.
+- Proposed reserve upgrade is demonstrably idempotent and does not overwrite
+  current balances; no live recapitalization or policy activation has occurred.
+- Pure arithmetic/contract/migration checks pass; basic UI paths are reviewable.
+
+Write doc/STAGE_1_1.0.1-beta_REPORT_AND_STAGE_2_HANDOFF.txt after completion:
+files/migrations changed, tests and results, UI decisions, feature flags,
+implemented vs proposed endpoints, known gaps, and exact Stage 2 restart steps.
+Do not claim complete loans/trading merely because their schema exists.
+
+14. STAGE 2 — MAIN FEATURE DEVELOPMENT
+
+Banking and economic work:
+- Implement the capital-event command and updated R/F/E reporting in source;
+  live execution remains a separately deliberate release operation.
+- Implement member/company applications, offers with reserved pool capacity,
+  native acceptance, schedules, component repayments, 24-hour grace/once-only
+  fees and due/recovery jobs. Company principal/debt belongs to the company.
+- Implement protected demand/fixed savings, history-based accrual, funded
+  commitments, top-ups/withdrawal, maturity/early redemption and demand funding
+  rollover/return. Honor the owner's exact rates and show floating-vs-fixed risk.
+- Build private-to-public admission, one fixed capital lock, owner-chosen
+  shares/prices, finite primary custody, company-directed primary settlements
+  and preserved business identities/obligations/receiving numbers.
+
+Trading and UI work:
+- Move stock orders to minute eligibility, implement deterministic price/time
+  matching, common execution price, reservations, partial fills, cancellations
+  and committed last-price publication. Remove old random stock repricing and
+  repeated issuer replenishment; retain versioned historical records.
+- Integrate first-session exemption, prior-close bands, boundary halts,
+  public-order cancellation, private-share-sale pause and next-session reset.
+- Implement the optional-looking indicative series, seeded noise/depth smoothing
+  and news processing, with clear separation from true prints and volume.
+- Complete range-aware real-trade K-lines, sparse no-trade behavior, responsive
+  chart tools, saved recipients and company dropdown/selected-handle fixes.
+- Update Console book/tick health, company borrowing, funding runway and admission
+  panels; complete statistic help and public member-guide changes.
+
+Integration work:
+- Implement the Appendix A scope/grant model and prioritized v2 endpoints:
+  read-only personal history/company reports; payment requests; explicitly
+  authorized company controls; fixed products/checkouts/subscriptions; own
+  transaction/event/receipt access. A company owner approves any app spending
+  grant in native Banking, with finite limits; no blanket app/Console authority.
+- Build fixed-price replacement/cancellation notices and fresh customer
+  acceptance, preserving the already-paid service period and idempotent renewals.
+- Reuse the existing signed entitlement outbox; delivery/ack does not authorize
+  a payment. Finish server examples, error schemas and honest capability flags.
+- Batch tick inputs and profile row-cost improvements alongside the feature work.
+
+Stage 2 gate:
+End-to-end happy paths and focused failure checks pass on isolated fixtures:
+loan -> company cash -> admission -> funded primary sale -> first real resale;
+demand/fixed interest and maturities; fixed subscription price replacement;
+order matching with quiet ticks; and a daily halt with correct released holds.
+Background recovery produces one financial result after lost responses. Clearly
+list any unfinished path for Stage 3 rather than reporting an untested completion.
+
+Write doc/STAGE_2_1.0.1-beta_REPORT_AND_STAGE_3_HANDOFF.txt with integration
+status, meaningful checks, outstanding bugs, migration/deployment sequence,
+measured usage, feature switches and the exact Stage 3 acceptance checklist.
+
+15. STAGE 3 — FINAL CODE, FULL VERIFICATION, FIXES AND LOCAL ACCEPTANCE
+
+Finish remaining integrations and polish, then run/fix:
+
+Money and migration tests:
+- Existing-bank +J$400,000 once, fresh bank J$500,000, already-capitalized
+  reconciliation, no retry issuance, no reset and correct M change.
+- Total/pool/borrower limits under competing offers; unused corporate allocation
+  not lent to members; repayment restores the correct pool; actual R/F/E guards.
+- Member debt vs company debt, loans not revenue, no automatic personal debit,
+  no direct market-price update and existing account restrictions maintained.
+- 23h59m/24h grace boundaries, late worker recovery, partial timely repayments,
+  capped/zero-rounded/duplicate fees and exact posted component accounting.
+- Demand top-up/withdrawal/rate-change segments, credited-interest capitalization,
+  fixed 2%/6%/18% term interest, early exit, DST, maturity idempotency, funded
+  enrollment/rollover and principal return when new funding is unavailable.
+- Quote/per-share cost/fees reconcile; finance transfers conserve M; genuine
+  issuance events explain any change. All balanced-ledger/projection checks pass.
+
+IPO, trading and market tests:
+- J$5,000 threshold, exactly J$1,000 lock for larger cash balances, f>=50%,
+  offer value at least max(J$2,500,f*C0), P0>=J$5, whole shares and overflow checks.
+- Cash held/committed insufficient for the lock; loan cash/debt disclosure;
+  multiple-owner consent; failed/retried publication; identical receiving IDs.
+- Partial primary subscriptions, company proceeds/fee accounting, finite supply,
+  founder retainers, sold-out inventory and first secondary trades in either
+  direction; no seller/bank redemption without a real funded counterparty.
+- Unsold primary asks at next-day illegal prices wait rather than bypass a band.
+- J$19.95 -> ask J$20.05 waits without a buyer; funded crossing fills at a single
+  valid resting price. Price/FIFO priority, partial fills, surplus hold release,
+  replacements, self-trades, cancellation races and fees over split executions.
+- New orders during cutoff wait; final 22:00 batch processes only eligible
+  pre-close orders; no locked-tick/execute deadlock, duplicate minute or lost fill.
+- Zero-trade ticks run and publish timestamps; seeded I is reproducible, bounded
+  and separate from last trade; no fabricated volume/currency or user-limit edits.
+- Real +/-20% boundary halt, all unused order releases, private-share pause,
+  next-session reset, existing manual/legal states and first-session exemption.
+- Correct actual OHLC, quiet-minute flags, old synthetic-series labels, no
+  invented history and proper 1D/1W/1M/ALL pagination under fast UI switching.
+
+API, billing and application tests:
+- Revoked app/company grants, ownership changes, cross-company IDs, no private
+  reports for an ordinary market investor and no delegated-token scope expansion.
+- Once-per-period fixed renewals, old-price cancellation racing a due charge,
+  price notice retries, fresh acceptance, paid-through access and original-payer
+  refunds. No advertised variable/usage billing or automatic new-price opt-in.
+- Staff personal accounts, saved contacts after rename/closure, dropdown stale
+  responses, private data boundaries and member vs company vs bank payment types.
+- Desktop/mobile layouts and accessible keyboard/touch flow in all three sites.
+
+Performance and recovery:
+Measure 12/100/500 listings and 10/50/200 members with realistic open books and
+fills; record account-wide projected quota use, latency, payloads and tick backlog.
+Inject Bank outage, lost acknowledgments, partial cross-store completion, worker
+restart and stale-cache/cutoff races. All retries converge without double cash,
+shares, loan fees, capital lock, subscriptions or reserve capital. Cache public
+data while enforcing authoritative balances and current authorization.
+
+Run type checks, relevant complete suites and production build/dry-run checks.
+Broaden/repeat tests when failures or new code justify it, not as filler. Report
+actual counts/results and unresolved limitations. No active rule publication,
+cloud database reset, paid upgrade or assumed live success during local checks.
+
+Final acceptance: run Banking, JoeSE and Console locally with isolated Alice/Bob
+fixtures, a separate staff fixture and resettable sample private companies. Supply
+both member account choices and clear test URLs; sample companies are fixtures,
+not extra human accounts. Keep these sites running for the owner's testing at
+Stage 3 completion. The prior J$10,000-per-member behavior remains once-only.
+
+Write doc/STAGE_3_1.0.1-beta_REPORT_AND_LOCAL_TEST_GUIDE.txt. Include tests,
+bugs fixed, known limits, sample scenarios, running URLs, migration/rollback
+requirements and prepared runtime folder/ZIP. Keep private notes, tests, secrets,
+local databases and this planning TXT outside the runtime artifact. Deployment
+instructions distinguish data migration, policy activation and the one-time
+reserve-capital command; installation never silently runs a recapitalization.
+
+16. FINAL DESIGN INTERPRETATIONS AND REVIEW BOUNDARIES
+
+The old pending-approval list is superseded by the owner's latest decisions.
+Do not ask again whether to use J$500,000, 20k/30k lending, 24-hour grace,
+1/1.5/2.25% fixed rates, canceled halt orders or fixed billing. These are selected.
+
+Stage 1 should visibly demonstrate the remaining implementation interpretations:
+cash-and-ownership public-float math; company request range up to J$30,000;
+the new 90% floor; early fixed-savings redemption and demand funding-return terms;
+and actual-trade prints with a separate indicative random series. These defaults
+are explicitly recorded in this document, not hidden parameters in code.
+
+Owner/company/subscriber consent at runtime is still required where applicable;
+the developer plan cannot grant an app another person's account or accept a
+financial contract on their behalf. Checking current JoeAuth compatibility and
+Cloudflare plan/usage period is implementation research, not a renewed policy
+question. Raw quote retention and any paid capacity expansion remain deployment
+preferences; independent coding does not depend on a paid-plan purchase.
+
+The separate documentation website is excluded. Repository/member/API reference
+updates remain part of shipping JoeTrade. Existing draft law activation,
+legacy-capital release and an always-trading simulated market maker are not
+silently added to this release.
+
+APPENDIX A1. BANKING PROGRAMMATIC API — EXISTING SOURCE AUDIT
+
+This is a source audit, not a claim that every route is deployed/configured.
+Current descriptions are in src/delegation.ts, src/economy/openapi.ts,
+src/economy/services.ts, src/economy/commerce.ts and integrations/
+joeauth-bank-client.mjs. Public API inventory is GET /v1/openapi.json, but it
+should be checked against actual handlers; a schema entry alone is not proof.
+
+EXISTING EXTERNAL DELEGATION (full paths):
+  GET  /v1/delegation-scopes
+  GET  /v1/delegated/balance
+  GET  /v1/delegated/receipts
+  GET  /v1/delegated/receivers?query=...
+  POST /v1/delegated/payment-requests
+  GET  /v1/delegated/payment-requests/{id}
+
+The three advertised scopes are bank:balance:read, bank:receipts:read and
+bank:payments:request. The balance belongs to the authorizing member. Receipts
+are their company/bank receiving-payment receipts, NOT complete bank history.
+A payment request creates a short-lived Banking-hosted confirmation link, not
+an immediate debit or authority to charge anyone later. Status is restricted
+to the originating app/member. The bundled helper exposes that limited set.
+
+Delegated JWTs are audience/type checked and rechecked with JoeAuth introspection;
+revocation, current status and scope matter. Ordinary OAuth/app tokens are not
+interchangeable with delegated Banking tokens. Current routes are server-only;
+do not teach websites to embed secrets or bypass that rule with browser fetches.
+
+EXISTING BROWSER / FIRST-PARTY FEATURES:
+  GET /v1/capabilities (public source flags; Banking contacts reflect migration)
+  GET/POST /v1/contacts; PATCH/DELETE /v1/contacts/{id}
+      (Stage 1 native private address book; session/CSRF, no delegated access)
+  GET /v1/me/summary, /v1/me/activity, /v1/me/inbox
+  GET/POST /v1/wires; POST /v1/wires/{id}/{accept|decline|cancel}
+  GET /v1/economy/company-workspace
+  GET /v1/economy/receiving/lookup, /me, /companies/{id}
+      (the last two are relative to /v1/economy/receiving)
+  GET /v1/payment-links/{id}; POST /v1/economy/receiving/preview
+  POST /v1/economy/commands for specifically authorized actions.
+
+Existing command actions include service.request, plan.create, checkout.accept,
+subscription.cancel/retry, payment.refund and private.create. Plans support fixed
+amount purchases or fixed amount subscriptions with a calendar-day interval.
+Exact terms/consent, company authority, renewal jobs and outbox delivery already
+exist. Browser session/CSRF endpoints are NOT a supported automation interface;
+do not copy a user's cookie into a bot or expose generic operator commands.
+
+EXISTING MERCHANT SERVICE DELIVERY:
+  GET  /internal/services/entitlements
+  POST /internal/services/ack
+These authenticate the associated active JoeAuth service and deliver signed,
+service-scoped durable payment/entitlement events. They do not authorize account
+debits or general company management. Internal JoeSE service routes likewise
+are not general third-party Banking APIs.
+
+GAPS RELATIVE TO THE POST:
+complete delegated transaction history; scoped company reports; owner-granted
+unattended company control; programmatic company payments/product management;
+a complete revocable fixed-price mandate interface;
+versioned public integration contracts and delivery/SDK documentation.
+Therefore the post describes an expansion of an existing foundation, not an
+entirely absent API and not functionality already available in full.
+
+APPENDIX A2. PUBLIC INTEGRATION API CONTRACT FOR 1.0.1-beta
+
+New namespace: https://bank.joe-univer.se/v2. EVERY route below is PROPOSED.
+Keep v1 working; version adapters should call the same ledger/consent services.
+Do not operate two separate implementations of balances or subscriptions.
+
+A2.1 Authorization model
+
+Account Info is read-only, opt-in, per JoeAuth member, app, field/scope and expiry.
+Use the integrating website's backend to call Banking. It sends only authorized
+display data to its own page; no confidential client secret, delegated token or
+private Banking iframe URL is exposed in browser code. Rendered data should not
+enter shared/public caches. "My companies" means authorized owner/representative
+information, including entitled founding shareholders; holding ordinary market
+stock alone does not unlock private reports.
+
+Company automation needs a separate owner-authorized grant binding the app to
+specific company IDs, allowed actions/fields, recipients, per-payment and rolling
+budget limits, expiry and any approval threshold. Recheck current ownership /
+management authority and revocation before writes. An app's JoeAuth identity or
+an owner's account-info consent alone gives no company-spending authority.
+Ownership transfers must revoke or require reapproval of affected automation.
+
+Effective permission = verified app/person identity AND current Banking grant
+AND the endpoint scope AND any customer payment mandate AND financial rules.
+The machine must never gain reserve, rate, grant, tax, enforcement or general
+Console privileges through these company scopes. General company payment must
+not bypass wage/invoice/tax classifications or pay another company's liabilities.
+
+Suggested new scope families: bank:transactions:read, bank:companies:read;
+company:accounts:read, company:transactions:read, company:profile:write,
+company:payments:create, company:refunds:create, company:products:write,
+company:subscriptions:read/manage, company:charges:create,
+company:events:read and company:webhooks:manage. Keep the existing balance and
+payment-request scopes compatible. Register/map scopes with JoeAuth where its
+target model supports them, and enforce company-specific grants in Banking.
+The live JoeAuth wiki could not be retrieved during research; verify its current
+registration/token contract before implementing additional token capabilities.
+Do not claim new scopes are already issued or accept a broader token as fallback.
+Use current OAuth security practice as the integration baseline [S8].
+
+A2.2 Proposed endpoints: personal information and member control
+
+Verb   Path                                      Purpose / authority
+GET    /me/accounts                              Own account summaries; balance scope
+GET    /me/transactions                          Own complete, cursor-paginated history
+GET    /me/transactions/{id}                     Own transaction/receipt detail only
+GET    /me/companies                             Own authorized company summaries
+GET    /me/companies/{companyId}                 Scoped report, not arbitrary holdings
+GET    /me/loans                                 Optional separate loan-read permission
+GET    /me/deposits                              Optional deposit-read permission
+GET    /me/consents                              Member's connected apps/permissions
+DELETE /me/consents/{id}                        Revoke an own app consent
+GET    /me/contacts                              Own private contacts
+POST   /me/contacts                              Save verified stable recipient
+PATCH  /me/contacts/{id}                        Edit own nickname, not recipient identity
+DELETE /me/contacts/{id}                        Remove own contact
+GET    /directory/recipients?query=...           Public-safe directory fields, bounded
+POST   /payment-requests                         Exact proposed personal checkout
+GET    /payment-requests/{id}                    Originating app's permitted request status
+POST   /payment-requests/{id}/cancel             Cancel own unexecuted request
+
+Contact editing and consent revocation are native-member controls initially,
+not automatically included in a third party's read-only Account Info access.
+Personal transfers/loan acceptance still require Banking-hosted confirmation.
+Transaction-history access is explicitly broader than today's receipts scope.
+
+A2.3 Proposed endpoints: company authority and cash operations
+
+POST   /company-authorizations                   Owner selects app/company/scopes/limits
+GET    /company-authorizations                   Owner reviews grants; app sees only own
+GET    /company-authorizations/{id}             Inspect authorized grant and limits
+PATCH  /company-authorizations/{id}             Owner adjusts terms; increases need approval
+DELETE /company-authorizations/{id}             Owner revokes future company authority
+GET    /companies                               Only companies allowed to this app
+GET    /companies/{id}                           Authorized fields of company profile
+PATCH  /companies/{id}                           Whitelisted metadata fields only
+GET    /companies/{id}/accounts                  Posted, held, available and committed cash
+GET    /companies/{id}/transactions              Company-scoped, cursor-paginated history
+GET    /companies/{id}/transactions/{txId}       Company-scoped financial detail
+POST   /companies/{id}/payment-quotes            Validate payee, purpose, amount and limits
+POST   /companies/{id}/payments                  Spend company cash within its grant
+GET    /companies/{id}/payments/{paymentId}      Status / ledger receipt / pending reason
+POST   /companies/{id}/payments/{paymentId}/cancel
+                                                  Only if still cancellable/unsettled
+POST   /companies/{id}/payments/{paymentId}/refunds
+                                                  Authorized original-payer refund
+GET    /companies/{id}/refunds/{refundId}        Status, funding/restriction reason
+
+Company formation/listing, ownership, receiving identity, share issuance and
+protected capital are excluded from generic profile PATCH. Native owner flows
+handle them with their own approvals. A payment may execute without a human
+click only if the company's stored grant expressly allows that amount/purpose;
+otherwise return a native approval link. Personal cash is never the fallback
+when the company's available balance is insufficient.
+The payment type must select the correct acceptance/settlement flow; preserve
+pending-recipient acceptance where it applies. A transfer to the bank's manual
+receiving account is not a substitute for an invoice, tax or loan settlement.
+
+A2.4 Proposed endpoints: products, purchases, subscriptions and billing
+
+POST   /companies/{id}/products                  Create a service/product definition
+GET    /companies/{id}/products                  List permitted company's products
+GET    /companies/{id}/products/{productId}      Product and current published versions
+PATCH  /companies/{id}/products/{productId}      Metadata/state; no historical-term rewrite
+POST   /companies/{id}/products/{productId}/versions
+                                                  Immutable price, interval and terms
+POST   /companies/{id}/checkout-sessions          Exact fixed-price quote and checkout
+GET    /companies/{id}/checkout-sessions/{sessionId}
+                                                  Expiry, exact quote and payment status
+POST   /companies/{id}/checkout-sessions/{sessionId}/cancel
+POST   /companies/{id}/subscription-checkouts    Propose recurring terms; no debit yet
+GET    /companies/{id}/subscriptions             Permitted company's subscriptions
+GET    /companies/{id}/subscriptions/{subId}     Terms, mandate, period and status
+POST   /companies/{id}/subscriptions/{subId}/cancel
+                                                  Future charges stop; receipts remain
+POST   /companies/{id}/subscriptions/{subId}/replacement-offers
+                                                  Stop old renewals / new fixed terms / fresh consent
+GET    /me/subscriptions                         Customer's own active/canceled subscriptions
+POST   /me/subscriptions/{id}/cancel             Customer cancellation in Banking
+POST   /me/subscriptions/{id}/retry              Explicit retry of an unpaid invoice
+GET    /me/payment-mandates                      Customer reviews recurring permissions
+POST   /me/payment-mandates/{id}/revoke          Stop future mandate charges
+GET    /companies/{id}/invoices                  Cursor-paginated billing periods
+POST   /companies/{id}/invoices                  Generate invoice, not automatic authority
+GET    /companies/{id}/invoices/{invoiceId}      Exact amount, evidence and status
+POST   /companies/{id}/invoices/{invoiceId}/finalize
+                                                  Freeze invoice terms for collection
+POST   /companies/{id}/invoices/{invoiceId}/collect
+                                                  Charge only under a valid customer mandate
+GET    /companies/{id}/entitlements              Current service access, own service only
+
+Do not confuse a service billing invoice here with an existing B2B contract
+invoice. Implement distinct resource types or explicit schemas and reuse their
+correct accounting/approval paths; do not overwrite existing business invoices.
+
+Fixed-price purchases bind company, product/version, exact amount and J$ currency
+before customer confirmation. A permitted quantity changes the total only under
+a disclosed fixed unit price and a new exact checkout quote; no variable usage
+charge or customer-chosen arbitrary amount is authorized by these endpoints.
+
+Fixed subscriptions reuse the current plan/renewal engine with a fixed-amount
+mandate. A price change stops future old-price renewals and creates a replacement
+offer/notice; fresh member consent is required before any new-price debit. Honor
+current paid-through service, revocation and idempotency. There is no automatic
+price-cap widening, variable mandate or silent migration to the new plan.
+
+At collection, atomically consume the subscription-period/invoice key and post
+P -> C once under the accepted fixed amount. Insufficient funds create a clear
+past-due state rather than an overdraft or repeated automatic duplicate attempts.
+Native member retry remains explicit. Handle cancellation/revocation races with
+a durable cutoff and receipt, not a cache of old consent.
+
+Variable-price/usage-metered billing is a deferred API capability, excluded from
+1.0.1-beta schemas/capabilities. Its former usage-event endpoint is removed from
+this release contract. Service billing invoices below are fixed-amount evidence,
+not permission to collect arbitrary amounts.
+
+Refunds go to the original payer with a cumulative cap at the original amount.
+If partial refunds are introduced, add explicit remaining-refundable accounting;
+do not advertise them merely because an existing full-refund action exists.
+No merchant can refund to an arbitrary new account to bypass payment limits.
+
+A2.4a Additional 1.0.1-beta resource adapters
+
+POST   /me/loan-applications                       Native member loan application
+GET    /me/loan-applications/{id}                  Own decision/offer status
+POST   /companies/{id}/loan-applications           Authorized representative requests company credit
+GET    /companies/{id}/loans                       Company-scoped debt/schedules/payments
+GET    /companies/{id}/loans/{loanId}             Own company loan detail
+POST   /companies/{id}/loans/{loanId}/repayment-quotes
+POST   /companies/{id}/loans/{loanId}/repayments  Native/explicitly authorized company cash repayment
+POST   /me/deposit-quotes                         Exact product/rate/term/funding quote
+POST   /me/deposits                               Native acceptance, never implicit from read scope
+POST   /me/deposits/{id}/redemption-quotes        Exact principal/earned interest/early exit
+POST   /me/deposits/{id}/redemptions              Confirm quoted withdrawal/maturity behavior
+GET    /companies/{id}/public-offering            Owner-authorized admission/finite inventory status
+POST   /companies/{id}/public-offering-drafts     Native ownership-authorized proposal
+POST   /companies/{id}/public-offering-drafts/{offerId}/confirm
+                                                   Native consents and capital reservation
+
+Loan creation/acceptance and public admission are excluded from a generic
+company payment grant. Applications may be prepared by a permitted program;
+Banking still requires the authorized borrower representative to accept the
+exact debt/ownership terms. Program access to statements does not grant that
+acceptance power. External apps never receive the reserve-capital command.
+Order/depth/trade endpoints remain JoeSE APIs under stock.joe-univer.se/v1,
+while actual funds, loan/deposit writes and consent remain Banking operations.
+
+A2.5 Proposed delivery, operations and common API rules
+
+POST   /companies/{id}/webhook-endpoints          Register reviewed HTTPS destination
+GET    /companies/{id}/webhook-endpoints          List own destinations / delivery status
+PATCH  /companies/{id}/webhook-endpoints/{hookId} Update enabled events/destination
+DELETE /companies/{id}/webhook-endpoints/{hookId} Disable future deliveries
+GET    /companies/{id}/events                    Durable cursor-based pull alternative
+POST   /companies/{id}/events/{eventId}/ack      Acknowledge after durable processing
+POST   /companies/{id}/events/{eventId}/redeliver Retry delivery; never repeat money movement
+GET    /operations/{id}                          Only caller's permitted operation status
+GET    /capabilities                             Supported versions/scopes/product features
+GET    /openapi.json                             Published integration contract
+
+Use signed, versioned events, event IDs and replay bounds; at-least-once delivery
+with deduplication, bounded retries and an outbox committed with the transaction.
+No "exactly once webhook" promise. Destination validation must prevent internal
+network access and unsafe redirects. Let consumers fetch canonical payment state
+before granting benefits; a browser success redirect alone is not payment proof.
+
+Every financial POST requires a stable Idempotency-Key bound to app, company,
+route and request hash. Same key/same body replays the result; different body
+returns a conflict. Amounts are integer J$ cents with bounded ranges.
+Budget/mandate usage must be consumed atomically with the financial operation:
+two concurrent requests cannot each spend the same remaining daily allowance.
+Amounts are never rounded from floating-point input after authorization. Use
+stable resource IDs, UTC instants plus disclosed local billing rules, pagination,
+as-of timestamps and revision/terms hashes. Document 401 vs 403, stale quote,
+insufficient funds, restrictions, expired consent, rate limits and pending
+recovery. Rate-limit by app/member/company; optimize delivery instead of letting
+integrations poll full histories every second.
+
+Audit company grant changes and every unattended debit, without logging tokens
+or private credentials. Keep read-only connections usable with no payment scopes.
+Test revoked grants, changed ownership, cross-company IDs, duplicate requests,
+double collection, cancellation races, refunds, stalled recovery and expired
+tokens. No external integration receives administrative money-issuance APIs.
+
+APPENDIX B. RESEARCH, CURRENT EVIDENCE AND SOURCE MAP
+
+External sources checked November 30, 2026. These support comparisons and
+platform facts. The owner decisions and separately labeled design defaults
+above define this version; they are not claims that every real exchange uses
+this exact minute-batched model.
+
+[S1] Cloudflare D1 pricing: daily Free allowances, reset, row-based usage.
+https://developers.cloudflare.com/d1/platform/pricing/
+[S2] Cloudflare D1 Database API: batch behavior and transactional rollback.
+https://developers.cloudflare.com/d1/worker-api/d1-database/
+[S3] Cloudflare D1 limits: payload/query/invocation constraints.
+https://developers.cloudflare.com/d1/platform/limits/
+[S4] Cloudflare D1 metrics and query cost investigation.
+https://developers.cloudflare.com/d1/observability/metrics-analytics/
+https://developers.cloudflare.com/d1/observability/find-expensive-queries/
+[S5] Shanghai Stock Exchange trading mechanism, STAR section; Shenzhen ChiNext
+special trading rules. The 20% / five-day comparison applies to those boards.
+https://english.sse.com.cn/start/trading/mechanism/
+https://www.szse.cn/English/rules/siteRule/P020200811392728112984.pdf
+[S6] Bank of England, Money creation in the modern economy.
+https://www.bankofengland.co.uk/quarterly-bulletin/2014/q1/money-creation-in-the-modern-economy
+[S7] SEC / Investor.gov, Updated Investor Bulletin: Investing in an IPO.
+https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-17
+[S8] IETF RFC 9700, Best Current Practice for OAuth 2.0 Security.
+https://www.rfc-editor.org/rfc/rfc9700.html
+
+[S9] SEC / Investor.gov, Understanding Order Types: limit prices do not guarantee execution.
+https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-14
+[S10] Coinbase Exchange developer documentation, matching engine: price/time
+priority, self-trade prevention and resting-order-price examples. Used as a
+mechanism reference, not as a recommendation to trade real assets or adopt a
+continuous exchange's full policy.
+https://docs.cdp.coinbase.com/exchange/concepts/matching-engine
+
+JoeAuth upstream reference supplied previously; retrieval was unavailable during
+this task, so future endpoint compatibility remains to be verified:
+https://github.com/Histar4522/JoeAuth/wiki
+
+Source review map, relative to JoeTrade:
+Universe/joe-banking/src/{index,membership,banking,delegation}.ts
+Universe/joe-banking/src/economy/{routes,treasury,core,commerce,services,receiving,
+  circulation,company-workspace,openapi}.ts
+Universe/joe-banking/web/{App,EconomyProducts,ReceivingPayments}.tsx
+Universe/joe-stock-exchange/apps/exchange-web/src/features/market/
+  {MarketWorkspace,PriceChart}.tsx
+Universe/joe-stock-exchange/workers/exchange-api/src/routes/{market,connected}.ts
+Universe/joe-stock-exchange/workers/exchange-api/src/lib/{order-book,financial-operations}.ts
+Universe/joe-stock-exchange/packages/market-rules/src/index.ts
+Universe/joe-stock-exchange/workers/market-engine/src/
+  {scheduled-tick,demand-pressure,news-impact,price-engine}.ts
+Universe/shared/economy/{runtime,policy}.ts
+integrations/joeauth-bank-client.mjs
+doc/BETA_1_MEMBERSHIP_UPDATE.md
+doc/archive/Dev_Note.txt
+doc/archive/JoeTrade_Design_Blueprint_V2.txt
+doc/archive/Universe/{staged_dev_note,integrated_money_circulation}.txt
+doc/archive/Universe/joe-banking/docs/{deposits-and-loans,loan-system-proposal}.md
+
+Historical planning-only revision: source reading and research originally
+produced this plan without changing runtime state. The subsequent Stage 1 code,
+checks and remaining work are recorded in the linked Stage 1 report. The earlier
+216-test result is historical and has not been rerun as part of Stage 1.

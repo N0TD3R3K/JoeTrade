@@ -1,6 +1,7 @@
 import type { Env } from "../env";
 import { bank, BankError } from "./banking-client";
 import { HttpError } from "./http";
+import { acquireFinancialLock, releaseFinancialLock, guardTickRecovery, assertTickChild, bindTickChild, tickLeaseFence, type TickChildAuthority } from "./tick-authority";
 export type Statement = { sql: string; params: (string | number | null)[] };
 export type Plan = {
   bank: Record<string, unknown>;
@@ -29,7 +30,7 @@ interface Operation {
   error_json: string;
   created_at: number;
 }
-async function finish(e: Env, op: Operation) {
+async function finish(e: Env, op: Operation, authority?:TickChildAuthority) {
   if (op.state === "complete")
     return JSON.parse(op.response_json) as Record<string, unknown>;
   if (op.state === "failed") {
@@ -42,11 +43,19 @@ async function finish(e: Env, op: Operation) {
       "OPERATION_PLANNING",
       "Another operation is being prepared. Try again shortly.",
     );
+  if(authority)await assertTickChild(e,authority,op.id);
+  const child=authority?await e.DB.prepare("SELECT state FROM market_fill_intents_v101 WHERE id=?").bind(authority.fillId).first<{state:string}>():null;
   try {
-    await bank(e, "/operations", JSON.parse(op.bank_json));
+    if(child?.state!=="bank_committed") {
+      const receipt=await bank<{id?:string;status?:string}>(e, "/operations", JSON.parse(op.bank_json));
+      if(authority&&(receipt.id!==op.id||receipt.status!=="committed"))throw new Error("Unproved bank receipt");
+      if(authority)await e.DB.batch([tickLeaseFence(e,authority,`${op.id}:bank`),e.DB.prepare("UPDATE market_fill_intents_v101 SET state='bank_committed',bank_operation_id=? WHERE id=? AND state='bank_pending'").bind(op.id,authority.fillId)]);
+    }
   } catch (error) {
-    if (error instanceof BankError) {
-      await fail(e, op.id, error);
+    // Authentication failures cannot prove that an earlier lost reply did not
+    // commit cash. Preserve the operation until its receipt can be retrieved.
+    if (error instanceof BankError && [400,409,423].includes(error.status) && error.code!=="IDEMPOTENCY_CONFLICT") {
+      await fail(e, op.id, error,authority);
       throw error;
     }
     throw new HttpError(
@@ -58,6 +67,7 @@ async function finish(e: Env, op: Operation) {
   const effects = JSON.parse(op.statements_json) as Statement[];
   try {
     await e.DB.batch([
+      ...(authority?[tickLeaseFence(e,authority,`${op.id}:effects`)]:[]),
       e.DB.prepare(
         "INSERT INTO financial_receipts(operation_id) VALUES(?)",
       ).bind(op.id),
@@ -65,9 +75,7 @@ async function finish(e: Env, op: Operation) {
       e.DB.prepare(
         "UPDATE financial_operations SET state='complete' WHERE id=?",
       ).bind(op.id),
-      e.DB.prepare("DELETE FROM financial_mutex WHERE operation_id=?").bind(
-        op.id,
-      ),
+      ...(authority?[e.DB.prepare("UPDATE market_fill_intents_v101 SET state='complete' WHERE id=? AND state='bank_committed'").bind(authority.fillId)]:[releaseFinancialLock(e,op.id)]),
     ]);
   } catch {
     const done = await e.DB.prepare(
@@ -84,8 +92,10 @@ async function finish(e: Env, op: Operation) {
   }
   return JSON.parse(op.response_json) as Record<string, unknown>;
 }
-async function fail(e: Env, id: string, error: HttpError) {
+async function fail(e: Env, id: string, error: HttpError,authority?:TickChildAuthority) {
+  if(authority)await assertTickChild(e,authority,id);
   await e.DB.batch([
+    ...(authority?[tickLeaseFence(e,authority,`${id}:failed`)]:[]),
     e.DB.prepare(
       "UPDATE financial_operations SET state='failed',error_json=? WHERE id=? AND state!='complete'",
     ).bind(
@@ -96,7 +106,7 @@ async function fail(e: Env, id: string, error: HttpError) {
       }),
       id,
     ),
-    e.DB.prepare("DELETE FROM financial_mutex WHERE operation_id=?").bind(id),
+    ...(authority?[e.DB.prepare("UPDATE market_fill_intents_v101 SET state='failed' WHERE id=? AND state IN ('planned','bank_pending')").bind(authority.fillId)]:[releaseFinancialLock(e,id)]),
   ]);
 }
 export async function recover(e: Env) {
@@ -104,6 +114,7 @@ export async function recover(e: Env) {
     "SELECT operation_id FROM financial_mutex WHERE id='market'",
   ).first<{ operation_id: string }>();
   if (!lock) return;
+  await guardTickRecovery(e,lock.operation_id);
   const op = await e.DB.prepare("SELECT * FROM financial_operations WHERE id=?")
     .bind(lock.operation_id)
     .first<Operation>();
@@ -153,6 +164,7 @@ export async function execute(
   key: string,
   input: unknown,
   planner: (id: string) => Promise<Plan>,
+  authority?:TickChildAuthority,
 ) {
   if (!/^[A-Za-z0-9_-]{8,128}$/.test(key))
     throw new HttpError(
@@ -162,6 +174,7 @@ export async function execute(
     );
   const id = `exchange_${await digest(`${actor}:${key}`)}`,
     hash = await digest(JSON.stringify(input));
+  if(authority)await assertTickChild(e,authority,id);
   const previous = await e.DB.prepare(
     "SELECT * FROM financial_operations WHERE id=?",
   )
@@ -182,18 +195,17 @@ export async function execute(
       )
         .bind(id, id)
         .run();
-    } else return finish(e, previous);
+    } else if(!(authority&&previous.state==="planning"))return finish(e, previous,authority);
   }
 
-  await recover(e);
+  if(!authority)await recover(e);
   try {
-    await e.DB.batch([
+    if(!(authority&&previous?.state==="planning"))await e.DB.batch([
+      ...(authority?[tickLeaseFence(e,authority,`${id}:create`)]:[]),
       e.DB.prepare(
         "INSERT INTO financial_operations(id,actor_id,request_hash,state) VALUES(?,?,?,'planning')",
       ).bind(id, actor, hash),
-      e.DB.prepare(
-        "INSERT INTO financial_mutex(id,operation_id) VALUES('market',?)",
-      ).bind(id),
+      ...(authority?[await bindTickChild(e,authority,id)]:[acquireFinancialLock(e,id)]),
     ]);
   } catch {
     throw new HttpError(
@@ -214,10 +226,10 @@ export async function execute(
             "INVALID_OPERATION",
             "This operation cannot be prepared.",
           );
-    await fail(e, id, problem);
+    await fail(e, id, problem,authority);
     throw problem;
   }
-  const saved = await e.DB.prepare(
+  const savePlan=e.DB.prepare(
     "UPDATE financial_operations SET state='pending',bank_json=?,statements_json=?,response_json=? WHERE id=? AND state='planning'",
   )
     .bind(
@@ -225,8 +237,8 @@ export async function execute(
       JSON.stringify(plan.statements),
       JSON.stringify(plan.response),
       id,
-    )
-    .run();
+    );
+  const saved=authority?(await e.DB.batch([tickLeaseFence(e,authority,`${id}:plan`),savePlan,e.DB.prepare("UPDATE market_fill_intents_v101 SET state='bank_pending' WHERE id=? AND state='planned'").bind(authority.fillId)]))[1]:await savePlan.run();
   if (saved.meta.changes !== 1)
     throw new HttpError(
       409,
@@ -238,6 +250,7 @@ export async function execute(
     (await e.DB.prepare("SELECT * FROM financial_operations WHERE id=?")
       .bind(id)
       .first<Operation>())!,
+    authority,
   );
 }
 export async function releaseJobs(e: Env, limit = 5) {

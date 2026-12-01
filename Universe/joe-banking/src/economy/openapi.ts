@@ -1,3 +1,13 @@
+import { RELEASE_VERSION } from "../../../shared/releases/v101";
+
+const nativeSecurity = [{ bankingSession: [] }];
+const contactId = { in: "path", name: "id", required: true, schema: { type: "integer", minimum: 1 } };
+const contactCsrf = { in: "header", name: "X-CSRF-Token", required: true, schema: { type: "string" } };
+const contactMutation = (summary: string) => ({
+  summary, security: nativeSecurity, parameters: [contactCsrf],
+  description: "Native Banking session, exact Banking Origin and CSRF token required. Private address-book changes never move funds or authorize payment. No delegated app access.",
+  responses: { 200: { description: "JSON data envelope" }, 400: { description: "Invalid fields" }, 401: { description: "Sign in required" }, 403: { description: "Origin or CSRF rejected" }, 404: { description: "Saved recipient not found for this member" }, 409: { description: "Unavailable recipient or saved-recipient limit" }, 429: { description: "Too many changes" }, 503: { description: "Apply Banking migration 0011 before enabling contacts" } },
+});
 const read = (summary: string) => ({
   summary,
   responses: {
@@ -39,11 +49,32 @@ export const bankingEconomyOpenApi = {
   openapi: "3.1.0",
   info: {
     title: "Joe Banking economy API",
-    version: "0.4.0-beta.1",
+    version: RELEASE_VERSION,
     description:
       "Fictional nonredeemable J$ only. Versioned approved terms and explicit member consent are required.",
   },
+  externalDocs:{description:"Scoped server integration API v2",url:"https://bank.joe-univer.se/v2/openapi.json"},
   paths: {
+    "/capabilities": { get: {
+      summary: "Installed capabilities and actual program activation state; migrations do not activate policy",
+      responses: { 200: { description: "JSON data envelope with targetVersion, stage and explicit capability flags; contacts reflects migration availability" } },
+    } },
+    "/contacts": {
+      get: { ...read("Own saved recipients, with current names, handles and availability; 50 per page"), security: nativeSecurity,
+        parameters: [{ in: "query", name: "before", required: false, schema: { type: "string", pattern: "^[1-9][0-9]{0,14}$" } }],
+        responses: { 200: { description: "Private saved-recipient page", content: { "application/json": { schema: { type: "object", required: ["data"], properties: { data: { type: "object", required: ["items", "nextCursor"], properties: { items: { type: "array", maxItems: 50, items: { $ref: "#/components/schemas/SavedRecipient" } }, nextCursor: { type: ["string", "null"] } } } } } } } }, 401: { description: "Sign in required" }, 503: { description: "Migration 0011 required" } },
+      },
+      post: { ...contactMutation("Save an active member, company or bank recipient; duplicate identity returns the existing contact"),
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["recipientType", "recipientId"], properties: { recipientType: { enum: ["member", "company", "bank"] }, recipientId: { type: "string", minLength: 1, maxLength: 128, description: "Stable member ID, or decimal receiving-directory ID for a company/bank; never a nickname" }, nickname: { type: "string", maxLength: 80 } } } } } },
+        responses: { ...contactMutation("").responses, 201: { description: "Saved; data contains id and saved=true. At most 500 contacts per member." } },
+      },
+    },
+    "/contacts/{id}": {
+      patch: { ...contactMutation("Change only your private nickname; recipient identity cannot be changed"), parameters: [contactId, contactCsrf],
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", additionalProperties: false, properties: { nickname: { type: "string", maxLength: 80, default: "" } } } } } },
+      },
+      delete: { ...contactMutation("Remove your saved recipient without affecting previous payments"), parameters: [contactId, contactCsrf] },
+    },
     "/delegation-scopes": {get:{summary:"Public JoeAuth target scopes; delegation requires member consent",responses:{200:{description:"Banking target and supported scope definitions"}}}},
     "/delegated/balance": {get:read("JoeAuth delegated bank:balance:read; own active linked member only; live grant introspection")},
     "/delegated/receipts": {get:read("JoeAuth delegated bank:receipts:read; own receiving-account receipts only")},
@@ -87,5 +118,11 @@ export const bankingEconomyOpenApi = {
     "/rates/history": {
       get: read("Applied rate history with actual effective times"),
     },
+  },
+  components: {
+    securitySchemes: { bankingSession: { type: "apiKey", in: "cookie", name: "__Host-joebank_session", description: "Use the native Banking sign-in session. Local HTTP uses joebank_session." } },
+    schemas: { SavedRecipient: { type: "object", required: ["id", "recipientType", "recipientId", "nickname", "name", "handle", "accountNumber", "active"], properties: {
+      id: { type: "integer", minimum: 1 }, recipientType: { enum: ["member", "company", "bank"] }, recipientId: { type: "string" }, nickname: { type: "string", maxLength: 80 }, name: { type: "string" }, handle: { type: ["string", "null"] }, accountNumber: { type: ["string", "null"] }, active: { type: "boolean" },
+    } } },
   },
 };

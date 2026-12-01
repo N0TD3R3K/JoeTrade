@@ -48,11 +48,13 @@ export interface Recipient {
 
 export async function api<T>(
   path: string,
-  options?: { body?: unknown; csrf?: string | null; key?: string },
+  options?: { body?: unknown; csrf?: string | null; key?: string; method?:"POST"|"PATCH"|"DELETE" },
+  signal?: AbortSignal,
 ): Promise<T> {
   const response = await fetch(`/v1${path}`, {
-    method: options ? "POST" : "GET",
+    method: options?.method ?? (options ? "POST" : "GET"),
     credentials: "same-origin",
+    signal,
     headers: options
       ? {
           "content-type": "application/json",

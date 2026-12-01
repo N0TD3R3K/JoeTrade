@@ -1,3 +1,4 @@
+import { RELEASE_VERSION } from "../../../../shared/releases/v101";
 const body = (properties: Record<string, unknown>, required: string[]) => ({
   required: true,
   content: {
@@ -69,9 +70,9 @@ export const connectedOpenApi = {
   openapi: "3.1.0",
   info: {
     title: "JoeTrade connected JOESE API",
-    version: "0.2.0",
+    version: RELEASE_VERSION,
     description:
-      "Fictional J$ only. JoeAuth supplies identity; Joe Banking owns liquid J$. Same-origin /v1 proxy recommended. Sign in through /sso/member/login or /sso/console/login; get a CSRF token from /sso/session. New accounts require an approved product and bank subject link. No password, deposit, cash-out, loan-disbursement or bank-redemption API is exposed here.",
+      "Fictional J$ only. JoeAuth supplies identity; Joe Banking owns liquid J$. Same-origin /v1 proxy recommended. Sign in through /sso/member/login or /sso/console/login; get a CSRF token from /sso/session. Every verified JoeAuth sign-in can link a personal Banking account; staff authority is separate. Inspect /capabilities: Minute settlement starts only after explicit closed-session cutover; inspect the active market model.",
   },
   servers: [{ url: "/v1" }],
   components: {
@@ -89,6 +90,9 @@ export const connectedOpenApi = {
     },
   },
   paths: {
+    "/market/candles/{ticker}":{get:{summary:"Range-aware settled-trade candles; no synthetic trade volume",parameters:[{in:"path",name:"ticker",required:true,schema:{type:"string"}},{in:"query",name:"range",schema:{enum:["1D","1W","1M","ALL"],default:"1D"}},{in:"query",name:"limit",schema:{type:"integer",minimum:1,maximum:500}},{in:"query",name:"before",schema:{type:"integer"}}],responses:{200:{description:"Trade candles with revision, asOf, interval and optional nextBefore"},304:{description:"Unchanged ETag"},400:{description:"Invalid range or cursor"},404:{description:"Unknown ticker"}}}},
+    "/console/market-model":{get:op("Operator: engine heartbeat, recovery states and actual market model"),post:op("Operator: reviewed closed-session cutover or bounded continuation",true,body({action:{enum:["begin","continue"]},confirm:{const:true},version:{const:"1.0.1-beta"}},["action"]))},
+    "/capabilities": { get: { summary: "Public capabilities and active legacy/cutover/v101 market model", responses: { 200: { description: "JSON data envelope with targetVersion, stage, service and explicit capabilities" } } } },
     "/companies": {
       get: op(
         "Company reports for the founder or settled frozen-share holders; ordinary stock investments do not qualify",

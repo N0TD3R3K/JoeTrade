@@ -1,3 +1,4 @@
+import {CompanyAppAccess} from "./ProgramAccess";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CompanyView } from "../../shared/economy/runtime";
 import { stockAccountUrl } from "../../shared/economy/links";
@@ -8,6 +9,7 @@ import "./CompanyWorkspace.css";
 import { CompanyReceiving } from "./ReceivingPayments";
 import { V2Form, Field, Consent } from "./V2Workspace";
 import { CompanyBusiness } from "./CompanyBusiness";
+import { CompanyAdmission,FixedBillingReplacement } from "./CompanyAdmission";
 const money = (cents: number | null | undefined) => cents == null ? "Unavailable" : `J$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const toCents = (value: FormDataEntryValue | null) => {
   const cents = parseCents(String(value ?? ""));
@@ -241,6 +243,8 @@ export function MyCompany({ csrf, memberId, onChanged, available }: { available:
           {company.bank?.manager && (
             <CompanyBusiness key={company.id} companyId={company.id} csrf={csrf} memberId={memberId} />
           )}
+          {company.bank?.manager&&<CompanyAppAccess key={`apps:${company.id}`} companyId={company.id} csrf={csrf}/>}
+          {company.bank?.manager&&<CompanyAdmission key={`admission:${company.id}`} companyId={company.id} memberId={memberId} csrf={csrf} onChanged={async()=>{await load();await onChanged();}}/>}
           {company.bank?.manager && (
             <div className="company-manager-grid">
               <section className="workspace-card">
@@ -356,6 +360,7 @@ export function MyCompany({ csrf, memberId, onChanged, available }: { available:
                     </a>
                   </div>
                 ))}
+                <FixedBillingReplacement plans={company.bank.plans??[]} csrf={csrf} onChanged={load}/>
               </section>
               <section className="workspace-card">
                 <h2>Employees & revenue allocation</h2>

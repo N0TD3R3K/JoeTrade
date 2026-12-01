@@ -269,10 +269,19 @@ export async function handleExchange(
           "INVALID_CREDITS",
           "Invalid settlement credit.",
         );
-      const item = raw as { customer_id?: unknown; amount_cents?: unknown },
+      const item = raw as { customer_id?: unknown; amount_cents?: unknown; company_id?:unknown; admission_id?:unknown; quantity?:unknown; price_cents?:unknown },
         amount = amountField(item.amount_cents);
       let target: string;
-      if (item.customer_id === null)
+      if(item.company_id!==undefined) {
+        if(action!=="settle")throw new ApiError(400,"INVALID_PRIMARY_SETTLEMENT","Company credits here require a funded primary share sale.");
+        const company=textField(item.company_id,"company",128),admission=textField(item.admission_id,"admission",128),quantity=amountField(item.quantity),price=amountField(item.price_cents);
+        if(quantity>1000000)throw new ApiError(400,"INVALID_PRIMARY_SETTLEMENT","Primary shares must fit their finite inventory.");
+        const a=await e.DB.prepare("SELECT e.account_id FROM bank_company_admissions a JOIN economy_accounts e ON e.company_id=a.company_id AND e.purpose='company_operating' WHERE a.id=? AND a.company_id=? AND a.state='public' AND a.owner_id!=?").bind(admission,company,payer.id).first<{account_id:string}>();
+        if(!a||amount>quantity*price)throw new ApiError(409,"PRIMARY_INVENTORY_CONFLICT","This approved primary sale is unavailable.");
+        target=a.account_id;
+        sql.push(e.DB.prepare("INSERT INTO bank_primary_receipts(operation_id,admission_id,buyer_id,quantity,price_cents,net_cents) VALUES(?,?,?,?,?,?)").bind(id,admission,payer.id,quantity,price,amount));
+      }
+      else if (item.customer_id === null)
         target = action === "capital" ? "joese-capital" : "joese-clearing";
       else {
         const c = await customer(
@@ -328,10 +337,12 @@ export async function handleExchange(
           "HOLD_CONFLICT",
           "Reservation does not cover this fill.",
         );
+      const remaining=b.remaining_hold_cents===undefined?h.remaining_cents-debit:typeof b.remaining_hold_cents==="number"&&Number.isSafeInteger(b.remaining_hold_cents)&&b.remaining_hold_cents>=0&&b.remaining_hold_cents<=h.remaining_cents-debit?b.remaining_hold_cents:-1;
+      if(remaining<0)throw new ApiError(409,"HOLD_CONFLICT","The remaining reservation exceeds the funded balance.");
       sql.push(
         e.DB.prepare(
-          "UPDATE exchange_holds SET remaining_cents=remaining_cents-?,status=CASE WHEN remaining_cents=? THEN 'settled' ELSE 'active' END WHERE id=?",
-        ).bind(debit, debit, b.hold_id),
+          "UPDATE exchange_holds SET remaining_cents=?,status=CASE WHEN ?=0 THEN 'settled' ELSE 'active' END WHERE id=?",
+        ).bind(remaining,remaining,b.hold_id),
       );
     }
     sql.push(
@@ -382,6 +393,7 @@ export async function handleExchange(
     const concurrent = await saved();
     if (concurrent) return json(concurrent);
     const msg = String(error);
+    if(msg.includes("PRIMARY_INVENTORY_CONFLICT"))throw new ApiError(409,"PRIMARY_INVENTORY_CONFLICT","The approved finite primary inventory is unavailable.");
     if (msg.includes("FINANCIAL_RESTRICTION")) throw new ApiError(423, "ACTION_RESTRICTED", "An effective cash restriction covers this operation. Existing property remains recorded.");
     if (msg.includes("INSUFFICIENT_FUNDS"))
       throw new ApiError(

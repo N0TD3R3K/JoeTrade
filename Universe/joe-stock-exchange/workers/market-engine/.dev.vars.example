@@ -1,2 +1,10 @@
 INTERNAL_API_KEY=replace-with-the-same-long-random-local-secret-used-by-the-api
 
+
+# The updated engine settles through Banking itself after market cutover.
+# Provision these separately on the engine Worker as real Cloudflare secrets.
+# Use the registered service client and scopes already allowed by Joe Banking.
+BANKING_API_URL=https://bank.joe-univer.se
+JOEAUTH_ISSUER=https://auth.joe-univer.se
+JOEAUTH_SERVICE_CLIENT_ID=
+JOEAUTH_SERVICE_CLIENT_SECRET=

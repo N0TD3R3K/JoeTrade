@@ -22,5 +22,7 @@
   "vars": {
     "BANKING_MODE": "connected",
     "ENVIRONMENT": "production",
+    "BANKING_API_URL": "https://bank.joe-univer.se",
+    "JOEAUTH_ISSUER": "https://auth.joe-univer.se",
   },
 }

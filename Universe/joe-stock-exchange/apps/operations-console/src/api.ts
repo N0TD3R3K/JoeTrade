@@ -15,6 +15,9 @@ const API_BASE =
   ) || "/v1";
 export const demoMode = import.meta.env.VITE_DEMO_MODE === "true";
 export const apiReferenceUrl = `${API_BASE}/openapi.json`;
+export interface MarketModelStatus {model:string;session:string;health:{heartbeat_at:number;bindings_ready:number;error:string|null}|null;batches:{id:string;tick_key:string;state:string;market_revision:number;lease_expires_at:number}[];pending:{state:string;n:number}[]}
+export const loadMarketModel=()=>request<MarketModelStatus>("/console/market-model");
+export const changeMarketModel=(action:"begin"|"continue",key:string)=>request("/console/market-model",{method:"POST",headers:{"idempotency-key":key},body:JSON.stringify({action,confirm:true,version:"1.0.1-beta"})});
 
 export interface CreatedInvitation {
   id: string;

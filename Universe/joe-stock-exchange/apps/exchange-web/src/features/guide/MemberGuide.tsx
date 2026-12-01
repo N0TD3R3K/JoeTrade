@@ -13,7 +13,7 @@ const chapters = [
   ["circulation", "8. Income, tax and money circulation"],
   ["banking", "9. Bank reserves and the Joe Rate"],
   ["loans", "10. Loans and repayment"],
-  ["deposits", "11. Deposits: current availability"],
+  ["deposits", "11. Demand and fixed deposits"],
   ["community", "12. News, Posts and Discussion"],
   ["help", "13. Receipts, mistakes and getting help"],
   ["rules", "14. Rules, policies and the V2 design"],
@@ -139,8 +139,7 @@ export function MemberGuide() {
                   Receive transfers the cash; Decline releases the sender's hold.</li>
               </ol>
               <p>Pending wires can be canceled by their sender through Joe Banking. A completed wire
-                cannot be canceled like an unaccepted one. There is no wire fee, payment-request feature
-                or automatic reversal. Agree a return transfer or ask an operator about a recorded mistake.</p>
+                cannot be canceled like an unaccepted one. There is no wire fee or automatic reversal. Apps can create separate requests that require native Banking confirmation. Agree a return transfer or ask an operator about a recorded mistake.</p>
               <h3>Sell frozen shares through a private offer</h3>
               <ol className="guide-steps">
                 <li>Under <strong>Shareholdings</strong>, choose <strong>Offer</strong> for your company.</li>
@@ -163,71 +162,20 @@ export function MemberGuide() {
             </Chapter>
 
             <Chapter index={3}>
-              <p>A stock is a unit in a fictional company listing. Stocks have three-letter tickers,
-                such as JAI. Read its profile, price history and news before deciding what to do.
-                Price movements are part of the simulation and do not guarantee gains.</p>
-              <ol className="guide-steps">
-                <li>In <strong>Stock Listings</strong>, select a listing under <strong>Equities</strong> or <strong>Crypto</strong>.</li>
-                <li>In the order ticket choose Buy or Sell. Stocks use whole shares; simulated crypto
-                  allows two decimal places, with a minimum unit of 0.01.</li>
-                <li>Check your available cash or unreserved holdings, quantity and estimated value.</li>
-                <li><strong>Open buy order</strong> or <strong>Open sell order</strong> submits immediately.
-                  Read the result before submitting again.</li>
-                <li>A matched fill exchanges cash and assets. An unmatched or partially filled order
-                  stays open until filled or canceled. Only an unfilled remainder can be canceled.</li>
-              </ol>
-              <p>The standard quote spread is 0.5% in total, with the buy quote above and sell quote
-                below the reference price. A fee of 0.25% on each side also applies, rounded to a cent.
-                The displayed chart price is a reference, not a guaranteed execution price or bank redemption offer.</p>
-              <p>Account Overview → Your orders shows your recent orders, actual filled quantities and a cancel button for unfilled portions.
-                Open buy orders hold cash; open sell orders reserve assets. Cancellation releases
-                the unfilled portion, while completed fills remain final. A company with only frozen
-                founder shares uses private offers rather than the ordinary Sell ticket.</p>
-              <p>The authenticated exchange API supports order cancellation. The current member site
-                has no order-history or cancellation panel; keep the order reference and ask an operator
-                for help checking an open order. An opposite order does not cancel the first one.</p>
-              <h3 id="crypto">Simulated crypto stays inside JoeSE</h3>
-              <p>Crypto listings have four-letter tickers, such as CORN. These are fictional units,
-                not outside cryptocurrency. There is no blockchain wallet, external deposit or withdrawal.
-                The same matching, cash holds, fees and cancellation rules apply.</p>
-              <h3>Market timing and delisting</h3>
-              <p>The normal order session is daily in the New York afternoon and evening, with brief
-                database locks while a minute price tick is being applied. Follow the live market badge. Local testing may keep
-                order entry open while the price engine still follows its normal minute-tick session.</p>
-              <p>Prices incorporate the market model, trades and eligible news within movement caps.
-                A stock closing below J$1 on three consecutive days is delisted: its shares have zero
-                market value and founding or purchase costs are not automatically refunded.</p>
+              <p>Stocks are whole units of a fictional company. Read its profile, ownership, news and liquidity before ordering. JoeSE uses J$ with no external cash value. The 1.0.1-beta minute market becomes available after the operator completes the reviewed cutover; older quote history remains labeled legacy history.</p>
+              <ol className="guide-steps"><li>Open Stock Listings and select a company. Choose Buy or Sell, whole shares, and your maximum buy price or minimum sell price per share.</li><li>Review cash including the separate 0.25% fee, or your unreserved shares. A buy reserves cash; a sell reserves existing shares. Neither is a trade yet.</li><li>The accepted order becomes eligible at the next minute boundary. Compatible eligible orders match by price, then acceptance order. Both sides receive one common execution price, normally the resting order's limit, within both limits.</li><li>A partial fill leaves only the unfilled quantity pending; price improvement and unused holds are released. Cancel an unfilled remainder from Account Overview. DAY orders expire at the New York session close.</li></ol>
+              <p>Trading runs daily from 2 PM to 10 PM New York time, including the closing minute. There is no guaranteed buyer or seller. Repeated bids improve the displayed best bid only when people actually place higher funded bids. An order does not manufacture an owner, cash or volume.</p>
+              <p>A stock's daily band is ±20% of its previous session close, rounded to whole cents. A settled trade at either boundary halts that listing for the rest of the session: all unfilled public orders are canceled and released, and private share sales pause. The first public session is exempt. The next session resets the band and halt. Crypto does not use this stock band.</p>
+              <p>The last printed price changes only after a Banking-settled trade. A separate indicative estimate can move each minute with order depth, seeded small noise and eligible news; it is not cash, a promise or a trade. No-counterparty minutes create no fake volume. Candles show true open, high, low and close; hollow carried bars have zero trades. Choose 1D for minutes, 1W for hours, 1M or ALL for days; ALL can load older pages.</p>
+              <p>A stock closing below J$1 on three consecutive sessions is delisted. Founding costs and purchase prices are not automatically refunded.</p>
             </Chapter>
 
             <Chapter index={4}>
-              <h3>Establish a company</h3>
-              <ol className="guide-steps">
-                <li>Use <strong>Stock Listings → + Add Listing</strong>. Provide a unique three-letter ticker,
-                  company name, description, HTTPS project URL, contribution and whole share count.</li>
-                <li>The founder needs at least J$5,000 disposable cash. Submit the proposal for operator
-                  review; submission alone does not debit cash.</li>
-                <li>After approval, return to <strong>Your listing requests</strong>, check the exact contribution
-                  and shares, and explicitly confirm <strong>Fund &amp; launch</strong>.</li>
-                <li>Funding records locked company capital and gives the founder the specified frozen shares.
-                  The company becomes available in My Company.</li>
-              </ol>
-              <p>A staff-prepared proposal still requires the founder's consent. Launching does not
-                automatically create public float, extra partner shares, company operating cash or website permissions.</p>
-              <h3>Build a joint venture</h3>
-              <p>Agree the project, duties, ownership split, quantities and fee treatment with your partners.
-                The current launch accepts one founder. After launch, use private share offers to
-                allocate ownership to other members. A wire can cover a separate contribution or reimbursement,
-                but does not assign any shares.</p>
-              <div className="guide-example">
-                <h3>Alice 70%, Bob 30%</h3>
-                <p>Alice contributes J$5,000 for 1,000 frozen shares. She offers Bob 300 shares for a
-                  bundle price of J$1,500. If Bob accepts, he pays J$1,503.75 and Alice receives J$1,496.25.
-                  Alice keeps 700 shares and Bob owns 300.</p>
-                <p>The company still has the original J$5,000 of locked capital. Bob's payment went to
-                  Alice for her shares, not into the company operating account.</p>
-              </div>
-              <p>There is no automatic multi-founder funding, free allocation, escrow or link between
-                a preliminary wire and a later offer. Keep your agreement clear before anyone transfers J$.</p>
+              <h3>Turn an existing private company into a public listing</h3>
+              <ol className="guide-steps"><li>Create and operate your company in Joe Banking → My Company. Customers use its receiving number, @handle or payment link.</li><li>The founder opens Going public after discussing the terms with any other managers. Total company cash must be at least J$5,000, with at least J$1,000 uncommitted and available.</li><li>Choose a unique three-letter ticker, total post-offer shares, public shares and initial price. Public shares must be at least 50% of all shares. Their offered value must be at least J$2,500 and at least that fraction of the pre-lock company cash. Initial price is at least J$5 per share.</li><li>Review and confirm the exact terms. Exactly J$1,000 moves from company operating cash into locked capital, regardless of how much company cash exists. Cancel an unclaimed admission to return this lock once; a claimed publication is reconciled between Banking and JoeSE.</li><li>The exchange publishes a finite primary ask. Buyers pay the company, less its selling fee; their cash is transferred, not created. The retained founder shares remain frozen assets. Receiving accounts, services, subscriptions and loans keep their identities.</li></ol>
+              <div className="guide-example"><h3>A J$5,000 company</h3><p>With 1,000 total shares and 500 offered at J$5, the company locks J$1,000 and retains J$4,000 operating cash before sales. Its finite 500-share primary offer is worth J$2,500. Each actual purchase adds net proceeds to company cash. Unsold shares do not count as revenue.</p></div>
+              <p>After all primary shares sell, later trading still needs a willing seller and buyer. A resale pays the selling member, not the company. Unsold primary shares can reopen next session at the original price only when that price fits the day's band; there is no endless issuer refill.</p>
+              <h3>Joint ventures</h3><p>Agree roles, ownership, contribution and fees in advance. A cash wire or customer payment does not assign shares or management access. Private frozen-share offers transfer only the specified existing shares and their agreed bundled payment. A public market investor sees public information; investing does not grant private My Company statistics or app permissions. A sale pays the seller and does not unlock the company's capital into personal cash.</p>
             </Chapter>
 
             <Chapter index={5}>
@@ -355,6 +303,7 @@ export function MemberGuide() {
             </Chapter>
 
             <Chapter index={7}>
+              <p>Company managers can authorize selected JoeAuth app permissions in My Company, with expiry and optional payment ceilings. Revoke there immediately if access is no longer needed. Apps cannot grant themselves management access or debit arbitrary personal accounts. If a fixed subscription price changes, old renewals stop, paid service remains valid, and the replacement needs fresh customer consent. Review the Banking Inbox notice and new offer.</p>
               <h3>Ways J$ moves through the system</h3>
               <Table label="Money circulation" headings={["Activity", "Where the cash goes"]} rows={[
                 ["Reviewed opening grant", "Once-only opening cash is issued to an eligible new member. Existing grants must be reconciled."],
@@ -375,7 +324,7 @@ export function MemberGuide() {
                 expected wages are not spendable cash until actually posted.</p>
               <h3>Weekly income tax</h3>
               <p>A New York week starts Monday at midnight. Taxable income includes posted wages,
-                posted deposit interest if that product becomes available, and net realized stock,
+                posted deposit interest, and net realized stock,
                 crypto and frozen-share gains after exact costs and fees. Trading losses offset
                 that week's trading gains, not wages.</p>
               <p>Wires, loan principal, opening grants, redistribution and unrealized price changes
@@ -404,7 +353,7 @@ export function MemberGuide() {
               <p><a href={bankSiteUrl(window.location.hostname)}>Open Joe Banking</a> to see Account Balance,
                 Transaction, Interest Rate, Deposits, Loans and Inbox. The same identity link and
                 available balance connect it to JoeSE.</p>
-              <p>The bank starts with J$100,000 of its own reserve cash. Below J$90,000 is a danger warning.
+              <p>The 1.0.1-beta capital target is J$500,000 after an explicit capitalization event, with J$450,000 protected from new lending. The Console distinguishes actual reserve cash, protected interest commitments and remaining member/company credit pools.
                 This reserve is separate from member balances and company capital. Loan payments can
                 return cash to it; unpaid interest and market-valued shares are not reserve cash.</p>
               <h3>Reading the weekly Joe Rate</h3>
@@ -413,11 +362,11 @@ export function MemberGuide() {
                 A rate adjustment is a change of 0.005–0.200 percentage points in 0.005 steps,
                 with at most two effective adjustments in a New York week.</p>
               <p>For example, moving from 1.000% to 0.995% is a decrease of 0.005 percentage points.
-                A future operation can be canceled before execution. A change affects variable loan
-                interest prospectively; accepted fixed terms keep their rate. It does not automatically
+                A future operation can be canceled before execution. A change affects demand deposit interest prospectively and any legacy variable loan
+                under its existing terms; new fixed loans and fixed deposits keep their accepted rates. It does not automatically
                 credit interest to member transaction cash.</p>
-              <p>Effective changes create a published bulletin. A cut adds a mild positive model signal
-                for one eligible stock tick, and an increase adds a mild negative signal. Crypto is
+              <p>Effective changes create a published bulletin. After market cutover, a cut adds a mild positive indicative signal
+                and an increase adds a mild negative indicative signal. Neither creates a settled trade. Crypto is
                 excluded from this particular signal. Price caps and other inputs still apply; a
                 bulletin does not promise that every affected stock will move in that direction.</p>
               <p>The console's daily snapshot is due at New York noon. A late capture shows when it
@@ -427,57 +376,20 @@ export function MemberGuide() {
             </Chapter>
 
             <Chapter index={9}>
-              <div className="guide-note"><strong>Current offers and proposed rules are different.</strong>
-                The bank already supports explicit loan offers and repayments. Products and a lending
-                budget must be approved before offers can be made. A member application flow and
-                overdue penalties are still a proposal; no proposed penalty applies to an existing loan.
-              </div>
-              <ol className="guide-steps">
-                <li>An operator offers a product from the approved catalog. If none is enabled,
-                  no member loan is currently available; ask the bank operator rather than a company manager.</li>
-                <li>Open the offer in Account Overview → Banking activity or Joe Banking → Loans.
-                  Read principal, weekly rate, fixed/variable type, term, expiry and repayment terms.</li>
-                <li>Explicitly accept the exact displayed terms to receive reserve-funded cash,
-                  or decline. No principal or interest begins merely because an offer exists.</li>
-                <li>Repay from available transaction cash with the Repayment amount and Repay loan button.
-                  Check the updated principal, interest and receipt.</li>
-              </ol>
-              <h3>What interest and repayment mean</h3>
-              <p>Current loan interest is simple on outstanding principal and prorated for elapsed time.
-                Unpaid interest is not itself principal for compounding. Fractional cents are carried
-                until they become a whole cent. Early principal repayment reduces later interest.
-                Each repayment pays accrued interest first, then principal; overpayment is rejected.</p>
-              <p>A fixed loan keeps its accepted weekly rate. A variable loan follows the Joe Rate
-                plus its accepted spread, split at actual effective rate changes. If the starting
-                variable rate changes before acceptance, the bank must provide a refreshed offer.</p>
-              <div className="guide-example"><h3>A simple loan example</h3>
-                <p>At an unchanged 1.000% weekly rate, J$100 outstanding for seven complete days
-                  accrues J$1 interest. A J$20 repayment then pays J$1 interest and J$19 principal,
-                  leaving J$81 principal. Actual shorter intervals and rate changes alter the amount.</p>
-              </div>
-              <p>The displayed due date is not automatic forgiveness. Under the current engine,
-                simple contractual interest continues while principal remains outstanding. There are
-                no automatic late fees, forced asset sales or new penalty rates. If you cannot pay,
-                contact an operator with the loan reference and an affordable proposed repayment plan.
-                Reading access and your identity are not a form of collateral.</p>
+              <p>After the bank activates the selected 1.0.1-beta rules, open Joe Banking → Loans. Existing accepted legacy loans retain their own displayed terms. A company application and repayment use the company account; its manager is not personally charged.</p>
+              <ol className="guide-steps"><li>Select yourself or a company you manage. Explain the purpose and repayment plan, choose two or four weeks, and request J$100–1,000 personally or J$1,000–30,000 for a company.</li><li>The bank reviews the request and can issue a funded offer, decline it or withdraw it. An offer reserves capacity for 48 hours but creates no borrower cash or debt.</li><li>Read the immutable principal, quoted fixed weekly rate, installment schedule and grace/fee terms. Accept with consent before expiry to receive reserve cash and matching debt, or decline.</li><li>Pay from disposable cash with the repayment control. A repayment covers accrued interest first, principal second and assessed fees last. Weekly principal installments remain due until paid; full early repayment reduces later interest.</li></ol>
+              <p>Bank capital is J$500,000 after explicit capitalization; J$450,000 plus protected obligations is unavailable to new lending. Outstanding principal and reserved offers share a J$50,000 credit ceiling: J$20,000 for members and J$30,000 for companies. Unused company allocation is not reassigned to personal borrowers. Lack of capacity means waiting or declining the offer, not issuing extra currency or using protected deposits.</p>
+              <p>Interest is simple on outstanding principal, prorated by elapsed time, with fractional cents carried. The accepted fixed weekly rate remains unchanged if the public rate later changes. Loans do not move stock prices. Cash and debt rise together at disbursement; principal is not income.</p>
+              <div className="guide-example"><h3>Interest example</h3><p>At 1.000% weekly, J$100 principal accrues J$1 over a full week. A J$20 repayment covers that J$1 interest and J$19 principal, leaving J$81 principal.</p></div>
+              <p>A due installment starts a fee-free 24-hour reminder. After that, the loan receives at most one fee of 1% of scheduled principal still overdue at the first unpaid grace cutoff, capped at J$10 for the entire loan. Later missed installments do not create more fees. Simple contractual interest continues on outstanding principal. There are no automatic personal debits for company debt or forced share sales. Contact the bank early with the loan reference if you cannot pay.</p>
             </Chapter>
 
             <Chapter index={10}>
-              <div className="guide-note"><strong>Deposit funding is currently unavailable.</strong>
-                Seeing a deposit catalog, a flexible-savings figure or the Joe Rate does not open
-                a savings contract, lock money or earn a payment. Term maturity and deposit-interest
-                posting are not active features.</div>
-              <p>A future deposit would move existing J$ from disposable cash into a separate savings
-                product. It would not accept outside money or create a real-world claim. Planned
-                flexible deposits would permit withdrawal and use the variable Joe Rate; planned term
-                deposits would lock principal and keep their accepted fixed weekly rate.</p>
-              <Table label="Deposit catalog preview only" headings={["Planned term", "Preview fixed weekly rate"]} rows={[
-                ["2 weeks", "1.000%"], ["4 weeks", "1.500%"], ["8 weeks", "2.250%"],
-              ]} />
-              <p>These are catalog previews, not available products or payment promises. Before deposit
-                funding is released, members must be shown principal, withdrawal and maturity rules,
-                interest method, reserve funding and exact accepted terms. Do not send a member wire
-                expecting it to create a deposit or earn interest.</p>
+              <p>Joe Banking → Deposits shows funded demand and fixed programs after activation. Review the exact quote and consent before opening. Principal moves from disposable cash to a protected savings account, stays part of currency in circulation and is not loaned onward.</p>
+              <p>Demand savings follow the public weekly Joe Rate at its actual effective times. You can top up, withdraw part or close. Accrued fractional cents carry between checkpoints. Interest is credited weekly, and only credited interest is capitalized. Funding for each next period must be reserved; if renewal cannot be funded, principal and earned funded interest return to disposable cash without a fee. A delayed due rollover can temporarily require waiting for the worker before a top-up or partial withdrawal.</p>
+              <Table label="Fixed savings terms" headings={["Term", "Fixed weekly rate", "Full-term simple interest"]} rows={[["2 weeks","1.000%","2%"],["4 weeks","1.500%","6%"],["8 weeks","2.250%","18%"]]}/>
+              <p>A fixed deposit keeps its accepted weekly rate and pays principal plus simple interest at maturity. Early closure returns all principal and the lower of accrued fixed interest and the demand-rate interest earned over the same time. There is no principal penalty. Demand rates can later exceed the two- or four-week fixed rate, so choosing a fixed program can mean earning less than a floating program.</p>
+              <p>The bank protects the maximum promised interest from free reserve before accepting a position; it does not print interest or spend protected principal. If this commitment cannot be funded, opening or topping up is rejected before any principal moves. Keep the contract and receipt; a normal wire to the bank does not open a deposit.</p>
             </Chapter>
 
             <Chapter index={11}>
