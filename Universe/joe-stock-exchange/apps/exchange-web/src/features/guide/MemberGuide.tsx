@@ -43,7 +43,7 @@ function Table({ label, headings, rows }: { label: string; headings: string[]; r
 export function MemberGuide() {
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "JoeSE Member Guide — Joe Universe";
+    document.title = "JoeSE Member Guide v1.0.1-beta — Joe Universe";
     return () => { document.title = previousTitle; };
   }, []);
   return (
@@ -51,13 +51,13 @@ export function MemberGuide() {
       <a className="guide-skip" href="#guide-content">Skip to guide</a>
       <header className="guide-header">
         <a className="guide-brand" href="/" aria-label="JoeSE home">
-          <span className="brand-gem">J</span><strong>JOESE</strong><span>Member guide</span>
+          <span className="brand-gem">J</span><strong>JOESE</strong><span>Guide v1.0.1-beta</span>
         </a>
         <a className="guide-return" href="/account">Back to exchange</a>
       </header>
       <main className="guide-shell" id="guide-content">
         <div className="guide-hero">
-          <span className="guide-kicker"><BookOpen size={18} aria-hidden="true" /> THE MEMBER HANDBOOK</span>
+          <span className="guide-kicker"><BookOpen size={18} aria-hidden="true" /> MEMBER HANDBOOK · v1.0.1-beta</span>
           <h1>Your place in<br />the Joe economy.</h1>
           <p>A practical guide to JoeSE, Joe Banking, company ownership and the J$ that connects them.</p>
           <div className="guide-simulation">
@@ -76,22 +76,23 @@ export function MemberGuide() {
           </nav>
           <div className="guide-article">
             <div className="guide-getting-started">
-              <span className="guide-kicker">CURRENT RELEASE</span>
+              <span className="guide-kicker">v1.0.1-beta · Updated December 1, 2026</span>
               <h2>One identity. One spendable balance.</h2>
               <p>JoeAuth identifies you. Joe Banking records your cash. JoeSE records your listings,
                 holdings and trades. A purchase in either product uses the same available J$.</p>
-              <p>Loan offers work only when the bank has approved products and a lending budget.
-                The new application and penalty design is awaiting approval. Deposit funding and
-                Discussion posting are not available yet. Their sections below explain these limits.</p>
+              <p>This release includes member/company loans, funded deposits, private companies and public admission,
+                minute limit-order trading, company payments, employee rosters and weekly wages, fixed subscriptions
+                and scoped app permissions. A product can await operator activation; read its on-screen availability
+                and exact accepted terms. General Discussion posting remains planned; listing comments and company Posts work now.</p>
             </div>
 
             <Chapter index={0}>
-              <p>Use your JoeAuth identity to sign in when the live service is connected. Membership,
-                account linking and operator permissions are reviewed separately; signing in does not
-                give someone staff access or another opening balance.</p>
+              <p>Sign in with JoeAuth. Every verified active JoeAuth identity can link a personal Banking account,
+                including a staff member. Console roles and private company management are separate permissions;
+                signing in never grants staff authority or repeats an opening grant.</p>
               <p>The intended starting balance is a once-only J$10,000 grant for a reviewed eligible
-                member. Existing accounts need their earlier grant checked rather than receiving it again.
-                Alice and Bob are fictional local test accounts whose existing balances are kept.</p>
+                member. The Console can initialize and assign it after checking any earlier grant. A new linked
+                account can show zero until this operation is completed. Signing in again does not issue more money.</p>
               <Table label="Member navigation" headings={["Section", "What you can do"]} rows={[
                 ["Account Overview", "Compare disposable cash, holdings, held money and debt. Open transactions and Inbox; manage payments, bank offers and employee agreements."],
                 ["Stock Listings", "Search stocks and crypto, read profiles and charts, place orders and use + Add Listing."],
@@ -138,6 +139,9 @@ export function MemberGuide() {
                 <li>The named receiver chooses <strong>Receive</strong> or <strong>Decline</strong>.
                   Receive transfers the cash; Decline releases the sender's hold.</li>
               </ol>
+              <p>Use Banking → Transaction → Add recipient to save a member or company for later. Saved recipients
+                keep a stable identity, so verify the current name, handle and account number before paying. Nicknames
+                do not change who receives money.</p>
               <p>Pending wires can be canceled by their sender through Joe Banking. A completed wire
                 cannot be canceled like an unaccepted one. There is no wire fee or automatic reversal. Apps can create separate requests that require native Banking confirmation. Agree a return transfer or ask an operator about a recorded mistake.</p>
               <h3>Sell frozen shares through a private offer</h3>
@@ -167,6 +171,14 @@ export function MemberGuide() {
               <p>Trading runs daily from 2 PM to 10 PM New York time, including the closing minute. There is no guaranteed buyer or seller. Repeated bids improve the displayed best bid only when people actually place higher funded bids. An order does not manufacture an owner, cash or volume.</p>
               <p>A stock's daily band is ±20% of its previous session close, rounded to whole cents. A settled trade at either boundary halts that listing for the rest of the session: all unfilled public orders are canceled and released, and private share sales pause. The first public session is exempt. The next session resets the band and halt. Crypto does not use this stock band.</p>
               <p>The last printed price changes only after a Banking-settled trade. A separate indicative estimate can move each minute with order depth, seeded small noise and eligible news; it is not cash, a promise or a trade. No-counterparty minutes create no fake volume. Candles show true open, high, low and close; hollow carried bars have zero trades. Choose 1D for minutes, 1W for hours, 1M or ALL for days; ALL can load older pages.</p>
+              <h3>How the indicative estimate fluctuates</h3>
+              <p>Buy/sell depth produces a smoothed demand signal. Eligible news adds a small sentiment signal, and
+                a deterministic asset/minute seed supplies small noise. The noise term contributes at most ±0.02%
+                per calculation and the combined indicated step is capped at ±0.15%, constrained near the last trade
+                and any applicable daily band. With both bid and ask, the estimate also fits their spread; a crossed
+                or incompatible book can show no estimate. An empty book derives a fresh hint from the current minute
+                and price anchor. Retrying the same minute uses the same noise. None of this changes submitted limits,
+                creates a buyer, changes the official trade price or adds volume. A daily halt freezes the estimate too.</p>
               <p>A stock closing below J$1 on three consecutive sessions is delisted. Founding costs and purchase prices are not automatically refunded.</p>
             </Chapter>
 
@@ -199,7 +211,8 @@ export function MemberGuide() {
                 or right to withdraw company funds. Company cash can fund genuine work and invoices through
                 their existing approved workflows. Private companies do not have market capitalization,
                 publicly traded shares or the JoeSE acquisition workflow. Becoming a listed company later
-                requires a separate ownership and formation process; creating a private account does not do it.</p>
+                uses the founder's Going public wizard described above, preserving the same company account,
+                receiving number and obligations. Creating a private account alone does not create a listing.</p>
               <p><strong>Listed-company reports are for companies you established or own frozen company shares in.</strong>
                 Ordinary stock-market purchases remain visible in Account Overview and Stock Listings;
                 they do not unlock My Company statistics or private bank reports. A pending private
@@ -217,8 +230,8 @@ export function MemberGuide() {
                 <li>Request approval for a company service and its JoeAuth app. After operator approval,
                   create an exact-price purchase or recurring plan.</li>
                 <li>Manage service plans, inspect payment receipts, and issue or retry a full service refund.</li>
-                <li>Set the employee revenue pool, invite employees with allocation weights, and run funded
-                  payroll for a closed revenue week.</li>
+                <li>Manage employee revenue-sharing agreements or fixed weekly employee wages, inspect receipts,
+                  and send company-funded income or company-to-company payments.</li>
               </ol>
               <p>Other frozen shareholders can read aggregate reports and share quantities. They do
                 not receive another manager's customer receipts, employee records or payment controls.
@@ -230,6 +243,20 @@ export function MemberGuide() {
                 Approved pending refunds protect incoming cash against new discretionary payroll.
                 An underfunded refund remains owed and is not marked paid. A temporarily unavailable employee's
                 allocation is preserved for review rather than reassigned to coworkers.</p>
+              <h3>Employee roster and fixed weekly wages</h3>
+              <ol className="guide-steps"><li>In My Company → Employees, wages &amp; company payments, the owner enters an employee's Banking username or ID and their exact weekly wage.</li><li>The employee opens Banking → Inbox, reviews the company and amount, and chooses Accept exact weekly wage or Decline. An invitation alone pays nothing.</li><li>The first agreed payment falls after seven New York calendar days. The roster shows each employee, wage, status, due date and total active weekly cost. Payment receipts identify each paid period.</li><li>The automatic payer uses only uncommitted company cash. Insufficient funds or restrictions leave the wage overdue for retry; neither the bank reserve nor the manager's wallet is charged.</li><li>End a schedule to stop future weeks. The current full agreed week remains payable. For a new wage, end the old terms and make a fresh offer for acceptance; replacement starts after the old final covered week.</li></ol>
+              <p>Fixed weekly wages and the employee revenue-sharing pool are different agreements. They can both
+                produce payments if you intentionally set up both; a fixed wage is not deducted from the revenue pool
+                automatically. Owner/manager compensation still uses independently reviewed work agreements. No share
+                purchase automatically makes its buyer an employee or grants an automatic dividend.</p>
+              <h3>Company payments and one-time member income</h3>
+              <p>Use the company payment form to search another company by name, @handle or receiving account number,
+                select its exact account, enter the amount and service or sponsorship purpose, then confirm. This
+                debits company cash and credits the receiving company's account. You can also pay a named ordinary
+                member or employee one-time work income. Owner/manager self-pay uses the separate reviewed process.</p>
+              <p>A direct company payment does not mark an existing invoice paid. Use the invoice's Pay control when
+                paying an accepted invoice. Keep the receipt and reference; posted direct transfers cannot simply
+                be canceled. A correction requires a separately authorized return payment or the relevant refund workflow.</p>
               <h3>Fixed work, company contracts and acquisitions</h3>
               <p>Company operations has Work agreements, Contracts &amp; invoices, and Ownership &amp; acquisition tabs.
                 New actions stay unavailable until the relevant approved policy becomes effective. Existing company
@@ -277,9 +304,9 @@ export function MemberGuide() {
                 mark debt paid or release the reserved cash. Product-specific allocation remains a separate workflow.</p>
               <h3>Authorize a company payment</h3>
               <ol className="guide-steps">
-                <li>Follow an approved service's checkout link to <strong>Account Overview → Banking activity</strong>.</li>
+                <li>Follow the service's checkout link to its Joe Banking confirmation page. A request can ask you to sign in first.</li>
                 <li>Read the named company, item, exact amount and terms. A recurring plan also shows its interval.</li>
-                <li>Check the consent box and choose <strong>Authorize</strong>. A link alone cannot debit your J$.</li>
+                <li>Check the consent box and choose the displayed Confirm payment or Authorize control. A link alone cannot debit your J$.</li>
                 <li>Keep the payment receipt/reference. Your cash and the company's funded revenue update after posting.</li>
               </ol>
               <p>Purchase means one payment. Subscription means an initial payment followed by the
@@ -322,6 +349,13 @@ export function MemberGuide() {
               <p>Payroll uses a closed New York week and funded company operating cash. It cannot spend
                 held member cash or locked founding capital. Underfunded payroll needs funding and retry;
                 expected wages are not spendable cash until actually posted.</p>
+              <h3>Why rising prices do not print money</h3>
+              <p>Primary share buyers pay the company; resales pay another member; fees move into exchange clearing.
+                Buying an asset transfers existing J$, rather than turning every J$ into a share or creating new currency.
+                Capital locks and savings reduce disposable cash but remain recorded money in separate accounts. Bank
+                interest, wages and loans transfer existing funded cash. New currency comes only from an authorized
+                issuance such as an opening grant or reserve capitalization, not from a price chart. Cash can become
+                concentrated or unavailable, so liquidity and funded spending matter even when valuations rise.</p>
               <h3>Weekly income tax</h3>
               <p>A New York week starts Monday at midnight. Taxable income includes posted wages,
                 posted deposit interest, and net realized stock,
@@ -449,11 +483,11 @@ export function MemberGuide() {
               <p>Ask the receiver about a pending wire, the company manager about a service purchase
                 or refund, and a bank/exchange operator about account access, settlements, tax evidence
                 or loan terms. A guide explanation does not replace the exact terms shown on an offer.</p>
-              <h3>Local testing</h3>
-              <p>Alice/Bob switches are available only in the local test environment. The console's
-                operator is separate from member trading. Demonstration records persist after reloads;
-                switching accounts or signing in does not restore J$10,000 or erase debt. No password
-                is needed for these synthetic test accounts.</p>
+              <h3>Reading a recovering market</h3>
+              <p>A minute can take longer when a prior batch is still settling. Market updating or recovering means
+                a completed Banking payment may still need its share receipt reconciled. Keep the original reference;
+                do not send a second payment or try to force an order through. A disabled listing's committed trades
+                finish recovery, while its unfilled orders are canceled and unused holds released.</p>
             </Chapter>
             <Chapter index={13}>
               <p><a href={bankRulesUrl(window.location.hostname)}>Read Rules &amp; Policies in Joe Banking</a>.

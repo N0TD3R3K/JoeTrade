@@ -105,16 +105,22 @@ async function publish(e:Env,parent:Row) {
   const data=await e.DB.batch<Row>([
     e.DB.prepare("SELECT t.*,i.fill_sequence FROM market_fill_intents_v101 i JOIN financial_operations f ON f.id=i.exchange_operation_id JOIN trades t ON t.id=json_extract(f.response_json,'$.trade') WHERE i.parent_id=? AND i.state='complete' ORDER BY i.fill_sequence").bind(parent.id),
     e.DB.prepare("SELECT asset_id,MAX(CASE WHEN side='buy' THEN limit_price_cents END) AS bid,MIN(CASE WHEN side='sell' THEN limit_price_cents END) AS ask,SUM(CASE WHEN side='buy' THEN remaining_quantity ELSE 0 END) AS bids,SUM(CASE WHEN side='sell' THEN remaining_quantity ELSE 0 END) AS asks FROM orders WHERE pricing_model='v101' AND status IN ('open','partially_filled') GROUP BY asset_id"),
-    e.DB.prepare("SELECT * FROM assets WHERE active=1 AND price_model='trade' ORDER BY ticker"),
+    e.DB.prepare(`SELECT * FROM assets WHERE price_model='trade' AND (active=1
+      OR id IN (SELECT asset_id FROM orders WHERE pricing_model='v101' AND status IN ('open','partially_filled'))
+      OR id IN (SELECT asset_id FROM trades WHERE model_version='v101' AND tick_key=?)) ORDER BY ticker`).bind(parent.tick_key),
     e.DB.prepare("SELECT quotes_json FROM market_indicative_runtime WHERE singleton=1")]);
   const trades=data[0].results,depth=new Map(data[1].results.map(r=>[r.asset_id,r])),indications:Record<string,unknown>={},statements:D1PreparedStatement[]=[];
   const previous=data[3].results[0]?JSON.parse(data[3].results[0].quotes_json):{};
   for(const a of data[2].results) {
     const fills=trades.filter(t=>t.asset_id===a.id),last=fills.at(-1),lastPrice=last?Number(last.price_cents):a.last_trade_price_cents??a.reference_price_cents??a.current_price_cents;
+    // A listing can be disabled while a Banking receipt is being recovered.
+    // Finish committed fills, and release every remaining inactive order.
+    if(!a.active){statements.push(...cancelDayOrders(e,a));if(!fills.length)continue;}
     const book=depth.get(a.id),old=previous[a.id],sentiment=snapshot.news.filter(n=>n.assetId===a.id).reduce((sum,n)=>sum+n.sentiment,0);
     // Quiet empty books derive their seeded hint from the published clock and
     // last trade on read. Persist only meaningful depth/news/decaying pressure.
     if(book||sentiment||Math.abs(old?.pressure??0)>0.000001)indications[a.id]={...indicativeEstimate({assetId:a.id,tickKey:parent.tick_key,lastTradeCents:lastPrice,previousEstimateCents:old?.estimateCents??lastPrice,previousPressure:old?.pressure??0,bidDepth:Number(book?.bids??0),askDepth:Number(book?.asks??0),bestBidCents:book?.bid??undefined,bestAskCents:book?.ask??undefined,newsSentiment:sentiment,band:bandFor(a,snapshot.session)}),bestBidCents:book?.bid??null,bestAskCents:book?.ask??null};
+    if(a.limit_halt_session===snapshot.session)indications[a.id]={estimateCents:lastPrice,pressure:old?.pressure??0,reason:"daily_halt",bestBidCents:book?.bid??null,bestAskCents:book?.ask??null};
     const opening=a.market_session_date!==snapshot.session;
     if(opening&&a.limit_halt_session&&a.limit_halt_session!==snapshot.session)statements.push(e.DB.prepare("UPDATE assets SET limit_halt_session=NULL,limit_halt_direction=NULL,limit_halt_at=NULL WHERE id=?").bind(a.id));
     if(fills.length||opening||snapshot.closing) {

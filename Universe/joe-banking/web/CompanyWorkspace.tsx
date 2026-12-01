@@ -1,3 +1,4 @@
+import {CompanyPayroll} from "./CompanyPayroll";
 import {CompanyAppAccess} from "./ProgramAccess";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CompanyView } from "../../shared/economy/runtime";
@@ -243,6 +244,7 @@ export function MyCompany({ csrf, memberId, onChanged, available }: { available:
           {company.bank?.manager && (
             <CompanyBusiness key={company.id} companyId={company.id} csrf={csrf} memberId={memberId} />
           )}
+          {company.bank?.manager&&<CompanyPayroll companyId={company.id} csrf={csrf} onChanged={load}/>}
           {company.bank?.manager&&<CompanyAppAccess key={`apps:${company.id}`} companyId={company.id} csrf={csrf}/>}
           {company.bank?.manager&&<CompanyAdmission key={`admission:${company.id}`} companyId={company.id} memberId={memberId} csrf={csrf} onChanged={async()=>{await load();await onChanged();}}/>}
           {company.bank?.manager && (

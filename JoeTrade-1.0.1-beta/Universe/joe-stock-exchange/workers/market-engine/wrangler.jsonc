@@ -1,0 +1,30 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "joese-market-engine",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-11",
+  "upload_source_maps": true,
+  "workers_dev": false,
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "joese",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../database/migrations"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "BANKING_MODE": "connected",
+    "ENVIRONMENT": "production",
+    "BANKING_API_URL": "https://bank.joe-univer.se",
+    "JOEAUTH_ISSUER": "https://auth.joe-univer.se"
+  }
+}

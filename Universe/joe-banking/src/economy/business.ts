@@ -209,5 +209,8 @@ export async function businessRevenue(c: Pick<Context, "e">, companyId: string, 
       if(p.created_at>=start && p.created_at<end){gross+=p.amount_cents;if(p.refund_state === "paid")refunds+=p.amount_cents;}
     }
   }
+  if(await (await import("./stage4")).stage4Installed(c.e)){
+    const receipts=await one(c.e,"SELECT COALESCE(SUM(amount_cents),0) AS n FROM company_native_payments WHERE recipient_kind='company' AND recipient_id=? AND created_at>=? AND created_at<?",companyId,start,end);gross+=Number(receipts?.n??0);
+  }
   return { gross, refunds, net: gross - refunds };
 }

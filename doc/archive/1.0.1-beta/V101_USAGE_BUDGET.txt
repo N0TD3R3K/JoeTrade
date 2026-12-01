@@ -1,5 +1,5 @@
 JOETRADE 1.0.1-beta — SHARED CLOUDFLARE USAGE BUDGET
-November 30, 2026, America/New_York
+Updated December 1, 2026, America/New_York — Stage 4
 
 The owner confirmed the account now uses the $5 Workers Paid plan. JoeTrade
 must share its included usage with the other websites. Free-plan ceilings are
@@ -16,9 +16,9 @@ These allowances are shared, and excess usage can be billed. A database's hard
 size ceiling is not an included-storage budget. See primary references below.
 
 INITIAL JOETRADE PLANNING ENVELOPE
-Use at most 10% of included monthly usage as an initial project target:
-- D1: 2.5 billion rows read, 5 million rows written, 0.5 GB storage.
-- KV: 1 million reads; 100,000 writes/deletes/lists each; 0.1 GB storage.
+Use at most 25% of included monthly usage as an initial project target:
+- D1: 6.25 billion rows read, 12.5 million rows written, 1.25 GB storage.
+- KV: 2.5 million reads; 250,000 writes/deletes/lists each; 0.25 GB storage.
 These are conservative engineering targets, not a reservation or enforcement
 of Cloudflare's account quota. Stage 2 adds no KV binding or KV polling writes.
 The other websites' existing consumption has not been measured here. Their

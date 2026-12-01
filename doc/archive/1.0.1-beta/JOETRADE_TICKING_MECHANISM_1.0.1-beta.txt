@@ -1,0 +1,130 @@
+JOETRADE 1.0.1-beta — HOW THE MINUTE MARKET WORKS
+December 1, 2026, America/New_York
+
+ACTIVATION
+This describes the v101 engine after the reviewed Console market cutover.
+Installing code alone leaves the legacy model active. J$ and all listings are
+fictional; shares and displayed valuations do not create spendable currency.
+
+1. THREE DIFFERENT PRICE CONCEPTS
+Last trade: the price of the latest completed, Banking-settled execution.
+Reference: the initial offer or cutover quote before any new-model execution.
+Indicative estimate: an experimental display estimate influenced by real order
+depth, eligible news and small seeded noise. It is not a trade or an executable
+promise. Best bid/ask separately show actual pending order limits.
+
+2. THE CLOCK
+A scheduled invocation runs each minute. Normal trading is daily from 14:00 to
+22:00 America/New_York, including a closing batch at 22:00. New York daylight
+saving time determines the UTC schedule; this is not a fixed UTC-hour window.
+Each batch has a unique minute key, acceptance cutoff and recovery lease.
+The engine finishes a pending batch before starting another. A busy batch can
+span invocations; it is not falsely published as a completed minute.
+A delayed closing batch catches up and expires only its own session's orders.
+
+3. HOW ORDERS AFFECT EXECUTIONS
+A buy has a maximum price and a sell has a minimum price. Submitting an order
+reserves cash or existing shares; it does not immediately change the last trade.
+The accepted order first becomes eligible at the next minute boundary. The
+batch's recorded acceptance sequence excludes orders arriving after its cutoff.
+
+Buy priority is highest price first. Sell priority is lowest price first.
+Equal prices use server acceptance order (FIFO). Compatible funded orders can
+fill when buy limit >= sell limit, subject to restrictions, available quantities,
+self-trade prevention and the day's price band. Each fill uses a common price
+for buyer and seller, normally the resting order's limit, within both limits.
+A price reaching someone's desired level is therefore necessary but not enough:
+a real compatible funded counterparty is also required.
+
+Example: a resting seller asks J$20.05. A buyer permits up to J$20.10. At the
+eligible tick, available shares can trade at J$20.05. Banking transfers the
+actual gross plus separately accounted fees; the buyer's unused reservation is
+released. An unmatched remainder stays pending until filled, canceled, halted
+or expired as a DAY order. Buying and selling fees are 0.25% per side, with
+integer-cent cumulative rounding across partial fills.
+
+More buying orders increase demand and can raise the best bid if members
+actually submit higher limits. The engine does not automatically raise a
+member's limit or spend extra cash without their authorization. Cancellations
+reduce depth and release the corresponding reservations; they are not trades.
+
+4. WHEN THE OFFICIAL PRICE CHANGES
+Banking owns money; JoeSE owns shares/orders. The exchange saves intended fills,
+settles money through Banking, then commits the matching share and order effects.
+The minute publication uses completed receipts to update last trade, high/low,
+OHLC candles and actual volume. If a reply is lost, the same financial reference
+is recovered rather than paying or creating a trade twice.
+
+No compatible counterparty means no trade, no new printed price and no volume.
+A minute with no trades still runs. Historical quiet candles may carry the last
+known real close with zero trades/volume; a reference is never invented volume.
+When a batch has several fills, its final completed execution sets the minute's
+last price. OHLC includes all its actual completed fills in execution order.
+
+5. RANDOM FACTORS — INDICATIVE ESTIMATE ONLY
+The official print is not randomly overwritten. The indicative calculation is:
+
+  imbalance = (buy depth - sell depth) / (buy depth + sell depth)
+              or zero when both depths are zero
+  pressure = 0.8 * previous pressure + 0.2 * imbalance
+  return = clamp(0.001 * pressure + 0.0002 * noise
+                 + 0.0003 * news sentiment, -0.0015, +0.0015)
+  candidate = round(previous estimate * (1 + return))
+
+Pressure and news sentiment are bounded to [-1, 1]. Noise is a deterministic
+value in [-1, 1] seeded from the asset ID and minute key. Retrying the same tick
+therefore produces the same noise, rather than repeatedly drawing for a better
+outcome. The noise term alone contributes at most +/-0.02% per calculation;
+the combined return is capped at +/-0.15%. Whole-cent rounding can hide a small
+change. These coefficients are simulation parameters, not economic predictions.
+
+The candidate is constrained to +/-2% around the latest trade/reference and,
+for a capped stock, the daily band. With both bid and ask present, the permitted
+interval also intersects their spread. A crossed book or an empty permissible
+interval produces no numeric estimate; it does not invent an execution.
+Quiet empty books derive a seeded hint from the published clock and trade/
+reference anchor on read, rather than persisting an endless random price tape.
+Thus the empty-book display need not follow a cumulative random walk.
+
+Eligible news affects sentiment for its intended listing. A bank rate cut can
+supply a positive indicative signal and an increase a negative signal; neither
+forces a trade, moves member order limits or guarantees a price direction.
+Loan applications/disbursements are not stock-price inputs.
+
+6. DAILY LIMITS AND HALTS
+Stocks normally have a +/-20% band from the previous session close, rounded to
+whole cents. The first public session is exempt; crypto does not use this stock
+band. A real settled execution at a boundary triggers the rest-of-session halt.
+Unfilled public orders are canceled and holds/shares released; private share
+sales pause. Neither noise nor a displayed estimate can trigger a trading halt.
+After the Stage 3 fix, a halted listing's indicative estimate also stays at its
+last settled price. The next session clears the expired daily halt and rebases
+its band. Separate legal/manual restrictions and delisting are preserved.
+
+7. PUBLIC OFFERS AND CURRENCY
+Public admission locks exactly J$1,000 after the company's J$5,000 cash minimum
+and offering terms are verified. Primary inventory is finite and initially asks
+the owner's approved price. Actual primary purchases pay company operating cash
+less fees; later resales pay the selling member. Unsold shares are not revenue.
+Next-session primary inventory can reopen at its original price only when that
+price is permitted by the current band. There is no infinite issuer refill.
+
+A stock price or valuation rising does not mint J$. Cash moves between existing
+accounts, including company accounts and fee clearing. Separate approved reserve
+capitalization/opening grants are issuance events; a price tick is not one.
+
+8. CAPACITY AND RECOVERY
+The paid-plan default starts at most eight fills per invocation and stops
+starting another fill after 20 seconds. Saved progress continues safely later.
+Current indications occupy one aggregate runtime row; permanent minute summaries
+stay compact. Charts request selected ranges and derive quiet carried bars on
+read. These choices preserve room for the other websites on the shared account.
+Actual billed row usage still needs Cloudflare measurements, not estimates from
+SQL call counts. See V101_USAGE_BUDGET.txt.
+
+SOURCE REFERENCES
+Universe/shared/releases/market-v101.ts
+Universe/joe-stock-exchange/workers/exchange-api/src/lib/minute-market.ts
+Universe/joe-stock-exchange/workers/exchange-api/src/lib/market-quotes.ts
+Universe/joe-stock-exchange/workers/exchange-api/src/routes/connected.ts
+Universe/joe-stock-exchange/workers/exchange-api/src/routes/market-history.ts

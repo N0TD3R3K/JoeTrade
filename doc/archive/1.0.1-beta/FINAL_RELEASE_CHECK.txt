@@ -1,0 +1,78 @@
+JOETRADE v1.0.1-beta — FINAL SOURCE AND PACKAGE RELEASE CHECK
+December 1, 2026, America/New_York
+
+RESULT
+Source verification passed and a clean distribution is prepared for configuration.
+This is an offline release check, not certification of live Cloudflare/JoeAuth
+settings or a claim that every possible runtime failure has been eliminated.
+
+FIXES VERIFIED
+1. Recovery no longer waits forever when a listing becomes inactive after Banking
+   commits cash or while a later fill remains planned. Committed plans recover
+   without re-debiting; uncommitted impossible fills terminate; inactive remainders
+   cancel/release; the parent financial lock can finish.
+2. Large legacy restriction lists use bounded JSON parameters rather than exceeding
+   D1's 100-bound-parameter ceiling during the upgrade window.
+3. Rejected service tokens are removed from cache. Malformed token metadata cannot
+   poison its expiry/cache and strand future authentication attempts.
+4. Engine launch configuration now gets the trusted Banking service identity and
+   requires its service secret. Proxy/API service bindings and release schema are
+   checked before deployment. Linked staff get personal Bank accounts too.
+5. The exchange initializer refuses human identities/trading activity when used
+   outside its empty-database bootstrap workflow. Upgrades never need reset seeds.
+6. Final frontend builds explicitly use same-origin /v1, JoeAuth identity and demo
+   mode disabled, independent of development dotenv defaults.
+
+VERIFICATION
+npm run test:release — 93 checks passed:
+- 59 Banking checks: economic contracts, private APIs, funded programs, payroll,
+  circulation, native consent, new/old database initialization and upgrade rehearsal.
+- 32 exchange checks: arithmetic, leases, exact settlement/recovery, finite primary
+  offers, long-term charts, closing catch-up, halts, workload bounds and service auth.
+- 2 launch/guide checks: generated engine/DB/staff wiring, and static HTML rendering
+  of all 14 public handbook chapters and valid contents links.
+Banking typecheck and all Exchange workspace typechecks passed.
+All three frontends built with production settings. Bank production Worker,
+Exchange API, market engine and both website proxies passed Wrangler dry runs.
+Wrangler output was redirected to /private/tmp; no cloud deploy was run.
+
+PACKAGING
+JoeTrade-1.0.1-beta/ includes current source, builds, lockfiles, migration chains,
+required governance texts, integrations and launch tools. Only launch guide and
+update log are included as release operational documents. Other development
+notes/reports live in doc/archive/1.0.1-beta, outside the portable release.
+The package generator clears configured IDs/inline credential fields and copies
+only launch templates, never generated staff SQL, local settings, node_modules,
+state databases or test member seeds. A manifest records release-file hashes.
+The ZIP generator checks CRC/path integrity and emits an adjacent SHA-256 file.
+Distribution verification is completed against the actual generated archive.
+
+UPGRADE CONTRACT
+Bank migrations through 0015_stage4_company_payroll.sql and Exchange through
+0014_v101_release_stability.sql are required. Preserve existing databases,
+balances, grants, companies and histories. Reviewed banking activation/capital
+increase and closed-session market cutover remain deliberate Console operations.
+No saved local/remote database was migrated or reset during this check.
+The original JoeTrade-Beta-1/ and release-beta-1.zip are retained.
+
+LIMITS OF THIS CHECK
+No interactive desktop/mobile or real member session was launched. No Alice/Bob
+accounts were created. Live secret values, JoeAuth delegation/consent, actual
+Cloudflare billed rows/CPU/storage, backup restore and domain routing require
+operator smoke testing during deployment. Failed retrieval of upstream JoeAuth
+wiki content was not treated as proof of live compatibility. The existing service
+contract is exercised with isolated signed-token and real in-memory worker tests.
+The shared D1/KV usage target remains 25%; no billing alert or quota was provisioned.
+
+FINAL ARCHIVE VERIFICATION
+JoeTrade-1.0.1-beta.zip: 1,351,528 bytes, 281 files.
+SHA-256: e3b1fa723032621b57722857686ca1970c6afac8b230e89c1085bef92e6f7784
+ZIP CRC and path checks passed. Every archive file matches the release folder;
+all 273 immutable manifest hashes passed. All 566 relative source-module imports
+resolve inside the release. Required migrations and compiled v1.0.1-beta guide
+are present. All configuration templates have placeholder database IDs and no
+inline credential fields. Runtime dependency license notices are included.
+Packaged launch verification passed. No state stores, test seeds, development
+archives, dependency folders or source maps were bundled. doc/ contains only
+LAUNCH_GUIDE.md, UPDATE_LOG.md and archive/. The original first-beta ZIP checksum
+is unchanged, and its tracked files were not modified.

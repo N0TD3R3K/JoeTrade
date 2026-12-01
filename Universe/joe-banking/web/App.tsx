@@ -1,3 +1,4 @@
+import {CompanyPayroll} from "./CompanyPayroll";
 import {BankPlanCheckout,ProgramNotices} from "./ProgramAccess";
 import { ReleasePrograms } from "./ReleasePrograms";
 import { SavedRecipients } from "./SavedRecipients";
@@ -713,6 +714,7 @@ function BankApp() {
                   </section>
                 </div>
               )}
+              {page === "Inbox" && <CompanyPayroll csrf={auth?.csrf_token??null} onChanged={load}/>}
               {page === "Inbox" && <ProgramNotices/>}
               {page === "Inbox" && (
                 <section className="panel">

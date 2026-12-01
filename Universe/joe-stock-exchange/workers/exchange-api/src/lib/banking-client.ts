@@ -57,6 +57,8 @@ export async function bank<T>(
         access_token: string;
         expires_in: number;
       };
+      if(typeof data.access_token!=="string"||!data.access_token||!Number.isFinite(data.expires_in)||data.expires_in<=0)
+        throw new HttpError(503,"BANK_UNAVAILABLE","Settlement service returned invalid token metadata. Retry the original operation.");
       t = {
         token: data.access_token,
         expires: Date.now() + Math.min(data.expires_in, 3600) * 1000,
@@ -92,6 +94,9 @@ export async function bank<T>(
     );
   }
   if (!response.ok) {
+    // Do not keep presenting a revoked service token until its cached expiry.
+    // The caller retries its original operation key after reauthentication.
+    if(response.status===401&&e.JOEAUTH_SERVICE_CLIENT_ID)tokens.delete(e.JOEAUTH_SERVICE_CLIENT_ID);
     if (response.status < 500)
       throw new BankError(
         response.status,

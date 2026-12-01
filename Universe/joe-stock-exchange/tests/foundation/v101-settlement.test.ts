@@ -75,6 +75,14 @@ async function setup(scheduledAt?:Date) {
   return {bank,stock,env,staff,buyer,seller,tick,command,order,asset,money,lose:()=>{loseReply=true;},settleRequests:()=>settleRequests,close:()=>{bank.db.close();stock.db.close();}};
 }
 describe("minute settlement with a real Banking worker and no servers or demo seeds",()=>{
+  it("keeps legacy matching within the parameter limit with many restricted identities",async()=>{
+    const f=await setup();try{
+      f.stock.db.exec("UPDATE market_model_runtime SET model='legacy'");f.env.ENFORCE_TRADING_SCHEDULE='false';const asset=f.asset();await f.order("fixture-legacy-ask",f.seller.id,asset,"sell",1,2005);await f.order("fixture-legacy-bid",f.buyer.id,asset,"buy",1,2010);
+      const originalFetch=globalThis.fetch;vi.stubGlobal('fetch',async(input:RequestInfo|URL,init?:RequestInit)=>String(input instanceof Request?input.url:input).includes('/economy/trading-restrictions')?Response.json({data:Array.from({length:80},(_,i)=>({customerId:`fixture-restricted-${i}`}))}):originalFetch(input,init));
+      const prepare=f.stock.prepare.bind(f.stock);f.stock.prepare=(sql:string)=>{const statement=prepare(sql),bind=statement.bind.bind(statement);statement.bind=(...values:any[])=>{expect(values.length).toBeLessThanOrEqual(100);return bind(...values);};return statement;};
+      const {matchConnected}=await import('../../workers/exchange-api/src/routes/connected');expect(await matchConnected(f.env,asset,1)).toBe(1);
+    }finally{f.close();}
+  });
   it("ticks a quiet book without fabricating price prints, volume or currency",async()=>{
     const f=await setup();try{
       const asset=f.asset(),before=await f.money();await runMinuteMarket(f.env,f.tick);
@@ -123,6 +131,26 @@ describe("minute settlement with a real Banking worker and no servers or demo se
       expect((await runMinuteMarket(f.env,f.tick)).status).toBe("busy_or_duplicate");
     }finally{f.close();}
   });
+  it("recovers committed cash after share-write failure and listing deactivation",async()=>{
+    const f=await setup();try{
+      const asset=f.asset();await f.order("fixture-recovery-ask",f.seller.id,asset,"sell",1,2005);await f.order("fixture-recovery-bid",f.buyer.id,asset,"buy",2,2010);
+      f.stock.db.exec("CREATE TRIGGER fixture_effect_failure BEFORE INSERT ON trades BEGIN SELECT RAISE(ABORT,'fixture_write_failure'); END");
+      await expect(runMinuteMarket(f.env,f.tick)).rejects.toMatchObject({code:"SETTLEMENT_PENDING"});
+      const cash=f.bank.db.prepare("SELECT posted_cents FROM bank_accounts WHERE id='fixture-buyer:cash'").get()?.posted_cents;expect(f.settleRequests()).toBe(1);
+      f.stock.db.exec("DROP TRIGGER fixture_effect_failure");f.stock.db.prepare("UPDATE assets SET active=0 WHERE id=?").run(asset);
+      expect((await runMinuteMarket(f.env,f.tick)).status).toBe("complete");expect(f.settleRequests()).toBe(1);
+      expect(f.stock.db.prepare("SELECT COUNT(*) AS n FROM trades").get()?.n).toBe(1);expect(f.bank.db.prepare("SELECT posted_cents FROM bank_accounts WHERE id='fixture-buyer:cash'").get()?.posted_cents).toBe(cash);
+      expect(f.stock.db.prepare("SELECT COUNT(*) AS n FROM financial_mutex").get()?.n).toBe(0);expect(f.bank.db.prepare("SELECT COUNT(*) AS n FROM exchange_holds WHERE status='active'").get()?.n).toBe(0);
+    }finally{f.close();}
+  });
+  it("resolves an uncommitted planned fill whose listing is disabled during backlog",async()=>{
+    const f=await setup();try{
+      const asset=f.asset();await f.order("fixture-disable-ask-1",f.seller.id,asset,"sell",1,2000);await f.order("fixture-disable-ask-2",f.seller.id,asset,"sell",1,2001);await f.order("fixture-disable-bid",f.buyer.id,asset,"buy",3,2010);
+      expect((await runMinuteMarket(f.env,f.tick,1)).status).toBe("recovering");f.stock.db.prepare("UPDATE assets SET active=0 WHERE id=?").run(asset);
+      expect((await runMinuteMarket(f.env,f.tick)).status).toBe("complete");expect(f.settleRequests()).toBe(1);
+      expect(f.stock.db.prepare("SELECT COUNT(*) AS n FROM financial_mutex").get()?.n).toBe(0);expect(f.bank.db.prepare("SELECT COUNT(*) AS n FROM exchange_holds WHERE status='active'").get()?.n).toBe(0);
+    }finally{f.close();}
+  });
   it("halts at the boundary, cancels all remaining orders and releases unused holds",async()=>{
     const f=await setup();try{
       const asset=f.asset();await f.order("fixture-bid",f.buyer.id,asset,"buy",2,2400);await f.order("fixture-ask",f.seller.id,asset,"sell",1,2390);await f.order("fixture-spare-bid",f.buyer.id,asset,"buy",1,2300);
@@ -130,6 +158,7 @@ describe("minute settlement with a real Banking worker and no servers or demo se
       expect(f.stock.db.prepare("SELECT limit_halt_direction,current_price_cents FROM assets WHERE id=?").get(asset)).toMatchObject({limit_halt_direction:"up",current_price_cents:2400});
       expect(f.stock.db.prepare("SELECT COUNT(*) AS n FROM orders WHERE status IN ('open','partially_filled')").get()?.n).toBe(0);
       expect(f.bank.db.prepare("SELECT COUNT(*) AS n FROM exchange_holds WHERE status='active'").get()?.n).toBe(0);
+      await runMinuteMarket(f.env,new Date(f.tick.getTime()+60000));const indication=JSON.parse(String(f.stock.db.prepare("SELECT quotes_json FROM market_indicative_runtime").get()!.quotes_json))[asset];expect(indication).toMatchObject({estimateCents:2400,reason:"daily_halt"});
     }finally{f.close();}
   });
   it("publishes a private company once and pays finite primary-sale proceeds to its bank account",async()=>{

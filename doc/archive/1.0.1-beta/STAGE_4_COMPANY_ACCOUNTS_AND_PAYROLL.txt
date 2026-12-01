@@ -1,0 +1,84 @@
+JOETRADE — STAGE 4: COMPANY ACCOUNTS, PAYMENTS AND WEEKLY EMPLOYEES
+December 1, 2026, America/New_York
+Status: Source implementation and focused verification complete; not deployed.
+
+CONFIRMED EXISTING CAPABILITIES
+Every registered company has separate operating cash and an immutable receiving
+account number. Members can find the company by name, @handle or account number,
+then pay for services or use a company payment link. Fixed purchases/subscriptions
+also credit the company account. Ownership investments are not customer revenue.
+Existing reviewed work agreements, employee revenue pools and business contracts/
+invoices remain available. They are separate from Stage 4 fixed weekly wages.
+
+NEW MEMBER FLOW
+Open Joe Banking > My Company > Employees, wages & company payments.
+The owner adds an employee using their Banking username or member ID and enters
+that employee's exact weekly wage. The employee reviews/accepts it in Banking
+Inbox. Invited employees do not get automatic payments until they accept.
+The roster shows each wage, state and due date; active wages sum to weekly cost.
+Changing wages requires ending the old schedule and inviting/accepting new terms;
+amounts cannot silently change underneath an accepted agreement. Replacement
+schedules start after the old schedule's final covered week, avoiding overlap.
+
+Weekly payments start after seven New York calendar days, preserving the local
+hour across DST. The minute Banking job pays up to five due schedules per run,
+rotating past failed items so one unfunded company cannot starve everyone else.
+The unique (schedule, due date) receipt and command key prevent double payment.
+Money moves from uncommitted company cash into the employee's personal account.
+Wages are recorded as employee income; this neither mints J$ nor uses bank reserves.
+Company shares, locked capital and the owner's personal wallet cannot fund it.
+
+When cash is insufficient, the full period stays overdue and is retried. There
+is no partial payment falsely marked complete. Missed completed weeks are paid
+individually as funding becomes available, not collapsed into a single week.
+Ending an active schedule preserves the current full agreed week's payment;
+it stops future weeks, not an already-promised wage. The roster preserves past
+employees and recent payment receipts. If the authorizing owner loses authority
+or a legal restriction prevents payment, the debt needs review, not silent erasure.
+
+Company managers/owners cannot bypass the existing independent compensation
+review by adding themselves to this automatic payroll or using one-time member
+income for self-payment. Their compensation uses the existing reviewed work
+agreement flow and its effective policy. Ordinary employees and members can be
+paid directly for work, including a one-time income payment with a recorded purpose.
+No automatic shareholder dividends or changes to existing revenue-pool weights
+are introduced by this stage.
+
+COMPANY-TO-COMPANY PAYMENTS
+Use the company payment form's existing receiving search. Search the company's
+name, handle or account number, select the exact recipient, enter amount and
+service/sponsorship purpose, then confirm. Routing uses the selected immutable
+receiving ID, never a possibly ambiguous display name. Both companies keep their
+separate cash accounts. Receipt history and the recipient's service revenue
+include the transfer. An existing accepted invoice should be paid through its
+invoice control; a direct payment does not automatically settle that invoice.
+
+Implementation routes:
+GET  /v1/economy/stage4[?companyId=...] — private roster/cost/receipts or own invitations
+POST /v1/economy/commands — native session + CSRF + stable idempotency key
+  stage4.employee.add / accept / decline / stop
+  stage4.company.pay
+  stage4.payroll.tick — internal worker only, never a native public command
+No general company app scope is extended to create recurring employee wages.
+
+DEPLOYMENT AND VERIFICATION
+New migration: Universe/joe-banking/database/migrations/0015_stage4_company_payroll.sql
+Apply the complete ordered Banking migration chain on a verified backup/copy
+before deployment. No migration has been applied to saved or remote databases.
+The existing Banking scheduled handler runs payroll; no new Worker/KV is required.
+Owner authority is the native company's existing manager authority, narrowed to
+its recorded private-company owner when that ownership record exists.
+
+Focused suite: 82 checks (55 Banking, 27 exchange) passed. New checks verify
+employee consent, once-only periods, final-week payment after termination,
+unfunded retry, self-pay protection, personal-wallet isolation, B2B receipts,
+company revenue and total currency conservation. Banking typecheck and build/
+Worker dry-run packaging pass. No local servers, demo seeds or Alice/Bob accounts
+were created. Live activation and interactive acceptance remain rollout work.
+
+RESOURCE ALLOCATION UPDATE
+The owner authorized an engineering target of up to 25% of shared D1/KV included
+allowances. V101_USAGE_BUDGET.txt now records this target and retained account-wide
+headroom/alert guidance. This is not a Cloudflare-enforced allocation. Actual
+billed rows/storage and other websites' use must still be monitored. Work remains
+bounded; the feature adds no KV writes and does not expand the tick fill budget.

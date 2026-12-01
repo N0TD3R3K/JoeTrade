@@ -14,7 +14,7 @@ function run(bin,args,cwd=root,capture=false){const r=spawnSync(bin,args,{cwd,en
 const npm=(args,project="")=>run(process.platform==="win32"?"npm.cmd":"npm",args,path.join(root,project));
 const wrangler=(name,args,capture=false)=>run(process.execPath,[path.join(root,name==="bank"?bank:exchange,"node_modules/wrangler/bin/wrangler.js"),...args,"--config",path.join(root,configs[name])],root,capture);
 const sql=(s)=>"'"+String(s).replaceAll("'","''")+"'";
-const requiredSecrets={bank:["SESSION_SECRET","JOEAUTH_CLIENT_SECRET","JOEAUTH_WEBHOOK_SECRET","JOEAUTH_SERVICE_CLIENT_SECRET","ECONOMY_DELIVERY_SECRET"],api:["SESSION_SECRET","JOEAUTH_CLIENT_SECRET","JOEAUTH_CONSOLE_CLIENT_SECRET","JOEAUTH_WEBHOOK_SECRET","JOEAUTH_CONSOLE_WEBHOOK_SECRET","JOEAUTH_SERVICE_CLIENT_SECRET"],engine:["INTERNAL_API_KEY"]};
+const requiredSecrets={bank:["SESSION_SECRET","JOEAUTH_CLIENT_SECRET","JOEAUTH_WEBHOOK_SECRET","JOEAUTH_SERVICE_CLIENT_SECRET","ECONOMY_DELIVERY_SECRET"],api:["SESSION_SECRET","JOEAUTH_CLIENT_SECRET","JOEAUTH_CONSOLE_CLIENT_SECRET","JOEAUTH_WEBHOOK_SECRET","JOEAUTH_CONSOLE_WEBHOOK_SECRET","JOEAUTH_SERVICE_CLIENT_SECRET"],engine:["INTERNAL_API_KEY","JOEAUTH_SERVICE_CLIENT_SECRET"]};
 function refreshBuiltHashes(){
  if(!existsSync(path.join(root,"release-manifest.json")))return;
  const manifest=read("release-manifest.json");
@@ -23,7 +23,7 @@ function refreshBuiltHashes(){
   else if(filename.includes("/dist/"))delete manifest.files[filename];
  }
  const visit=dir=>{for(const item of readdirSync(dir,{withFileTypes:true})){const full=path.join(dir,item.name);if(item.isDirectory())visit(full);else if(!/\.(?:map|md|txt)$/.test(item.name)){const rel=path.relative(root,full).split(path.sep).join("/");manifest.files[rel]=sha(readFileSync(full));}}};
- for(const dir of [`${bank}/dist/client`,`${exchange}/apps/exchange-web/dist`,`${exchange}/apps/operations-console/dist`])visit(path.join(root,dir));
+ for(const dir of [`${bank}/dist/client`,`${bank}/dist/worker`,`${exchange}/apps/exchange-web/dist`,`${exchange}/apps/operations-console/dist`,`${exchange}/workers/exchange-api/dist`,`${exchange}/workers/market-engine/dist`])visit(path.join(root,dir));
  write("release-manifest.json",manifest);
 }
 function configured(){if(!existsSync(path.join(root,"launch/configured.json")))throw new Error("Configure your Cloudflare IDs, JoeAuth app IDs and reviewed member identities first: npm run beta:configure -- --file launch/settings.local.json");return read("launch/configured.json");}
@@ -34,7 +34,7 @@ function membersSQL(members){
   if(!m.subject||/REPLACE|^demo-/i.test(m.subject)||seen.has(m.subject)||!m.name||!m.username||!/^[a-zA-Z0-9_.-]{2,60}$/.test(m.username)||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.email)||!["member","operator","administrator"].includes(m.role))throw new Error("Each member needs a unique verified JoeAuth subject, name, valid username/email and explicit role.");
   seen.add(m.subject);const id=`beta_${sha(m.subject).slice(0,24)}`;
   b.push(`INSERT INTO bank_customers(id,joe_auth_user_id,display_name,username,email,role,status) VALUES(${[id,m.subject,m.name,m.username,m.email,m.role,"active"].map(sql).join(",")});`);
-  if(m.role==="member")for(const [suffix,kind]of[["transaction","transaction"],["savings","flexible_deposit"]])b.push(`INSERT INTO bank_accounts(id,customer_id,account_kind) VALUES(${sql(id+"-"+suffix)},${sql(id)},${sql(kind)});`);
+  for(const [suffix,kind]of[["transaction","transaction"],["savings","flexible_deposit"]])b.push(`INSERT INTO bank_accounts(id,customer_id,account_kind) VALUES(${sql(id+"-"+suffix)},${sql(id)},${sql(kind)});`);
   x.push(`INSERT INTO users(id,joe_auth_user_id,bank_customer_id,email,username,password_hash,password_salt,role,status,verified_at) VALUES(${[id,m.subject,id,m.email,m.username,"NO_PASSWORD_LOGIN","NO_PASSWORD_LOGIN",m.role,"active"].map(sql).join(",")},CURRENT_TIMESTAMP);`);
  }
  return {bank:b.join("\n")+"\n",exchange:x.join("\n")+"\n"};
@@ -57,6 +57,7 @@ async function main(){
    if(c.d1_databases)c.d1_databases[0].database_id=settings.databases[name==="bank"?"bank":"exchange"];
    if(name==="bank")Object.assign(c.vars,{JOEAUTH_CLIENT_ID:settings.auth.bank.clientId,JOEAUTH_APP_ID:settings.auth.bank.appId,JOEAUTH_APP_SLUG:settings.auth.bank.slug??"",JOEAUTH_SERVICE_CLIENT_ID:settings.auth.bankService.clientId,JOESE_CLIENT_ID:settings.auth.stockService.clientId,JOESE_APP_ID:settings.auth.stockService.appId});
    if(name==="api")Object.assign(c.vars,{JOEAUTH_CLIENT_ID:settings.auth.stock.clientId,JOEAUTH_APP_ID:settings.auth.stock.appId,JOEAUTH_CONSOLE_CLIENT_ID:settings.auth.console.clientId,JOEAUTH_CONSOLE_APP_ID:settings.auth.console.appId,JOEAUTH_SERVICE_CLIENT_ID:settings.auth.stockService.clientId,BANKING_CLIENT_ID:settings.auth.bankService.clientId,BANKING_APP_ID:settings.auth.bankService.appId});
+   if(name==="engine")Object.assign(c.vars,{JOEAUTH_SERVICE_CLIENT_ID:settings.auth.stockService.clientId,BANKING_API_URL:"https://bank.joe-univer.se",JOEAUTH_ISSUER:"https://auth.joe-univer.se"});
    write(filename,c);
   }
   writeFileSync(path.join(root,"launch/bank-members.local.sql"),membership.bank,{mode:0o600});writeFileSync(path.join(root,"launch/exchange-members.local.sql"),membership.exchange,{mode:0o600});
@@ -74,7 +75,9 @@ async function main(){
   const manifest=read("release-manifest.json");for(const [filename,hash]of Object.entries(manifest.files)){if(sha(readFileSync(path.join(root,filename)))!==hash)throw new Error(`Release file changed: ${filename}`);}
   const b=read(configs.bank),a=read(configs.api),en=read(configs.engine),s=read(configs.stock),c=read(configs.console);
   if(b.vars.ENVIRONMENT!=="production"||b.vars.ALLOW_LOCAL_DEMO!=="false"||a.vars.LOCAL_DEMO!=="false"||a.vars.ENFORCE_TRADING_SCHEDULE!=="true"||en.vars.ENVIRONMENT!=="production"||en.triggers.crons[0]!=="* * * * *")throw new Error("Production or minute-tick settings are invalid.");
-  if(b.vars.APP_ORIGIN!=="https://bank.joe-univer.se"||b.vars.JOESE_API_URL!=="https://stock.joe-univer.se"||a.vars.APP_ORIGIN!=="https://stock.joe-univer.se"||a.vars.CONSOLE_ORIGIN!=="https://stock-console.joe-univer.se"||a.vars.BANKING_API_URL!==b.vars.APP_ORIGIN||s.routes[0].pattern!=="stock.joe-univer.se"||c.routes[0].pattern!=="stock-console.joe-univer.se"||a.routes?.length)throw new Error("The three-site domain wiring is inconsistent.");
+  if(b.vars.APP_ORIGIN!=="https://bank.joe-univer.se"||b.vars.JOESE_API_URL!=="https://stock.joe-univer.se"||a.vars.APP_ORIGIN!=="https://stock.joe-univer.se"||a.vars.CONSOLE_ORIGIN!=="https://stock-console.joe-univer.se"||a.vars.BANKING_API_URL!==b.vars.APP_ORIGIN||en.vars.BANKING_API_URL!==b.vars.APP_ORIGIN||en.vars.JOEAUTH_ISSUER!==a.vars.JOEAUTH_ISSUER||s.routes[0].pattern!=="stock.joe-univer.se"||c.routes[0].pattern!=="stock-console.joe-univer.se"||a.routes?.length)throw new Error("The three-site domain wiring is inconsistent.");
+  if(existsSync(path.join(root,"launch/configured.json"))&&(!en.vars.JOEAUTH_SERVICE_CLIENT_ID||en.vars.JOEAUTH_SERVICE_CLIENT_ID!==a.vars.JOEAUTH_SERVICE_CLIENT_ID||en.d1_databases[0].database_id!==a.d1_databases[0].database_id))throw new Error("The engine must share the Exchange DB and trusted Banking service identity with the API.");
+  if(s.services?.find(x=>x.binding==="EXCHANGE_API")?.service!==a.name||c.services?.find(x=>x.binding==="EXCHANGE_API")?.service!==a.name)throw new Error("Both website proxies must bind the configured Exchange API Worker.");
   const visit=(dir)=>{for(const entry of readdirSync(dir,{withFileTypes:true})){if(entry.name==="node_modules")continue;const file=path.join(dir,entry.name);if(entry.isSymbolicLink())throw new Error("Release must contain no external symbolic links.");if(entry.isDirectory()){if([".git","doc","docs"].includes(entry.name))throw new Error(`Private/history directory in release: ${file}`);if(entry.name===".wrangler"){const scan=dir=>{for(const item of readdirSync(dir,{withFileTypes:true})){if(item.name==="state"||/\.(?:sqlite|sqlite3|db)$/.test(item.name))throw new Error(`Local database state in release: ${dir}`);if(item.isDirectory())scan(path.join(dir,item.name));}};scan(file);}else visit(file);}else if((/^\.env/.test(entry.name)&&!entry.name.endsWith(".example"))||/^\.dev\.vars/.test(entry.name)||/\.(?:sqlite|sqlite3|db|log|zip)$/.test(entry.name))throw new Error(`Private or local state in release: ${file}`);}};
   visit(root);console.log(`Verified ${Object.keys(manifest.files).length} immutable release files, domain wiring, production guards and no bundled local stores/secrets.`);return;
  }
@@ -84,6 +87,11 @@ async function main(){
   if(command==="secrets"){for(const [name,keys]of Object.entries(requiredSecrets))console.log(`${name}: ${keys.join(", ")}`);return;}
   if(command==="preflight"||command==="deploy"){
    for(const [name,required]of Object.entries(requiredSecrets)){const present=JSON.parse(wrangler(name,["secret","list"],true)).map(s=>s.name);for(const key of required)if(!present.includes(key))throw new Error(`Missing ${name} Worker secret: ${key}`);}
+   for(const [name,tables]of [["bank",["bank_release_runtime","bank_primary_receipts","bank_company_app_grants","company_weekly_employees"]],["api",["market_model_runtime","market_indicative_runtime","market_lease_assertions","v101_trades_tick"]]] ){
+    const query=`SELECT COUNT(*) AS n FROM sqlite_master WHERE name IN (${tables.map(sql).join(",")})`;
+    const result=JSON.parse(wrangler(name,["d1","execute",read(configs[name]).d1_databases[0].database_name,"--remote","--command",query,"--json"],true));
+    if(result[0]?.results[0]?.n!==tables.length)throw new Error(`Missing ${name} release migrations. Back up existing data, then run beta:migrate; never bootstrap an upgrade.`);
+   }
    console.log("Required Worker secret names and local configuration are present. Live SSO and permission checks still require launch smoke testing.");if(command==="preflight")return;
   }
   if(command==="migrate"||command==="bootstrap"){
@@ -96,10 +104,9 @@ async function main(){
   }
   if(command==="deploy"){
    run(process.execPath,[fileURLToPath(import.meta.url),"verify"]);
-   for(const name of ["bank","api"]){const result=JSON.parse(wrangler(name,["d1","execute",read(configs[name]).d1_databases[0].database_name,"--remote","--command","SELECT version FROM beta_initialization","--json"],true));if(result[0]?.results[0]?.version!=="beta-1")throw new Error("Initialize the fresh beta databases before deployment.");}
    for(const name of ["api","bank","stock","console","engine"])wrangler(name,["deploy"]);console.log("Workers deployed. Complete live JoeAuth, role, delegation, payment and cron checks before inviting members.");return;
   }
  }
- console.log("Beta commands: install, configure --file <settings>, build, verify, secrets, preflight, migrate, bootstrap (new empty cloud databases only), deploy. See the launch guide in the sibling doc folder. Preparation alone never deploys or resets cloud data.");
+ console.log("Release commands: install, configure --file <settings>, build, verify, secrets, preflight, migrate, bootstrap (new empty cloud databases only), deploy. See LAUNCH_GUIDE.md in the release folder. Preparation alone never deploys or resets cloud data.");
 }
 main().catch(error=>{console.error(error.message);process.exitCode=1;});

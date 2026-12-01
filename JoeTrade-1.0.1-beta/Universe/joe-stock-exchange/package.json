@@ -1,0 +1,49 @@
+{
+  "name": "joe-stock-exchange",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "workers/*"
+  ],
+  "scripts": {
+    "dev:exchange": "npm run dev -w @joese/exchange-web",
+    "dev:console": "npm run dev -w @joese/operations-console",
+    "dev:api": "npm run dev -w @joese/exchange-api",
+    "dev:engine": "npm run dev -w @joese/market-engine",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "db:migrate:local": "wrangler d1 migrations apply joese --local --persist-to .wrangler/state --config workers/exchange-api/wrangler.jsonc",
+    "db:migrate:remote": "wrangler d1 migrations apply joese --remote --config workers/exchange-api/wrangler.jsonc",
+    "db:seed:local": "wrangler d1 execute joese --local --persist-to .wrangler/state --config workers/exchange-api/wrangler.jsonc --file database/seed/0001_reference_data.sql",
+    "deploy:exchange": "npm run deploy -w @joese/exchange-web",
+    "deploy:console": "npm run deploy -w @joese/operations-console",
+    "deploy:api": "npm run deploy -w @joese/exchange-api",
+    "deploy:engine": "npm run deploy -w @joese/market-engine",
+    "dev:api:local": "npm run dev:local -w @joese/exchange-api",
+    "dev:exchange:test": "npm run dev:test -w @joese/exchange-web",
+    "dev:console:test": "npm run dev:test -w @joese/operations-console",
+    "db:migrate:test": "wrangler d1 migrations apply joese-local --local --persist-to .wrangler/state --config workers/exchange-api/wrangler.local.jsonc",
+    "db:seed:test": "wrangler d1 execute joese-local --local --persist-to .wrangler/state --config workers/exchange-api/wrangler.local.jsonc --file database/seed/0001_reference_data.sql && wrangler d1 execute joese-local --local --persist-to .wrangler/state --config workers/exchange-api/wrangler.local.jsonc --file database/seed/local-members.sql",
+    "prepare:local": "node scripts/prepare-local-service.mjs",
+    "test:stage1": "vitest run tests/foundation/v101-market.test.ts tests/foundation/v101-schema-and-lease.test.ts",
+    "profile:stage1": "vitest run tests/foundation/v101-cost-baseline.test.ts --reporter=verbose",
+    "test:stage2": "vitest run tests/foundation/v101-market.test.ts tests/foundation/v101-schema-and-lease.test.ts tests/foundation/v101-settlement.test.ts tests/foundation/v101-cost.test.ts",
+    "test:release": "vitest run tests/foundation/v101-market.test.ts tests/foundation/v101-schema-and-lease.test.ts tests/foundation/v101-settlement.test.ts tests/foundation/v101-cost.test.ts tests/foundation/v101-service-token.test.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261110.1",
+    "@vitejs/plugin-react": "^6.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.3",
+    "vitest": "^4.0.18",
+    "wrangler": "^4.158.0"
+  },
+  "dependencies": {
+    "jose": "^6.2.18"
+  }
+}

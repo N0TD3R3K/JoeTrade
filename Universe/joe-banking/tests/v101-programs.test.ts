@@ -13,18 +13,18 @@ function person(db:TestD1,id:string,role="member") {
   db.db.prepare("INSERT INTO bank_accounts(id,customer_id,account_kind) VALUES(?,?,'transaction')").run(`${id}:cash`,id);
   return db.db.prepare("SELECT * FROM bank_customers WHERE id=?").get(id) as unknown as Customer;
 }
-function funds(db:TestD1,account:string,amount:number,id=crypto.randomUUID()) {
+function funds(db:TestD1,account:string,amount:number,id:string=crypto.randomUUID()) {
   db.db.prepare("INSERT INTO ledger_transactions(id,transaction_type,business_reference,description) VALUES(?,'opening_grant',?,'Isolated fixture cash')").run(id,id);
   db.db.prepare("INSERT INTO ledger_lines(id,transaction_id,account_id,amount_cents) VALUES(?,?,?,-?)").run(`${id}-out`,id,"economy-issuance",amount);
   db.db.prepare("INSERT INTO ledger_lines(id,transaction_id,account_id,amount_cents) VALUES(?,?,?,?)").run(`${id}-in`,id,account,amount);
   db.db.prepare("UPDATE ledger_transactions SET state='posted' WHERE id=?").run(id);
 }
-async function setup() {
+async function setup(capitalize=true) {
   const db=new TestD1(true,false),staff=person(db,"fixture-staff","administrator"),member=person(db,"fixture-member");
   db.db.exec("INSERT INTO economy_policy_versions(id,version,state,rules_json,approved_by,approved_at) VALUES('fixture-base',1,'approved','{\"initialRatePpm\":10000,\"lendingBudgetCents\":1000000,\"openingGrantsEnabled\":false,\"loans\":[]}','fixture-staff',1); UPDATE economy_runtime SET active_policy_id='fixture-base',rate_ppm=10000,rate_version=1,rate_checkpoint=1796065200; INSERT INTO economy_rate_history(version,rate_ppm,effective_at) VALUES(1,10000,1796065200)");
   let n=0;const run=(actor:Customer,action:string,input:Record<string,unknown>,now=T,key?:string)=>economyCommand(db.env(),actor,key??`fixture_op_${++n}`,action,input,now,/\.(tick|expire|claim|complete|notify|execute)$/.test(action)) as Promise<any>;
   await run(staff,"v101.activate",{confirm:true,rulesHash:await sha256(JSON.stringify(V101_POLICY))});
-  await run(staff,"v101.capital.increase",{confirm:true});funds(db,`${member.id}:cash`,1000000);
+  if(capitalize)await run(staff,"v101.capital.increase",{confirm:true});else db.db.exec("INSERT OR IGNORE INTO bank_accounts(id,account_kind) VALUES('economy-issuance','internal_clearing')");funds(db,`${member.id}:cash`,1000000);
   const money=async()=>{const component=await bankComponent(db.env(),T);return (component as any).metrics.globalCurrencyCents;};
   return {db,staff,member,run,money};
 }
@@ -38,6 +38,45 @@ function company(f:Awaited<ReturnType<typeof setup>>,cash=500000) {
   if(cash)funds(f.db,"company:fixture-company:operating",cash);return "fixture-company";
 }
 describe("1.0.1-beta real bank commands on unseeded memory fixtures",()=>{
+  it("Stage 4 accepts weekly employee consent and pays each due period once",async()=>{
+    const f=await setup();try{company(f);const employee=person(f.db,"fixture-employee"),before=await f.money();
+      const offer=await f.run(f.member,"stage4.employee.add",{companyId:"fixture-company",employee:employee.username,weeklyCents:10000,consent:true});
+      await expect(f.run(f.member,"stage4.employee.accept",{id:offer.id,termsHash:offer.termsHash,consent:true})).rejects.toMatchObject({code:"CONSENT_REQUIRED"});
+      await f.run(employee,"stage4.employee.accept",{id:offer.id,termsHash:offer.termsHash,consent:true});
+      const {stage4View}=await import("../src/economy/stage4");expect((await stage4View(f.db.env(),f.member,"fixture-company")).weeklyCostCents).toBe(10000);
+      await f.run(f.member,"stage4.payroll.tick",{id:offer.id},T+WEEK_SECONDS,"fixture_wage_once");await f.run(f.member,"stage4.payroll.tick",{id:offer.id},T+WEEK_SECONDS,"fixture_wage_once");
+      expect(f.db.db.prepare("SELECT posted_cents FROM bank_accounts WHERE id=?").get(`${employee.id}:cash`)?.posted_cents).toBe(10000);expect(f.db.db.prepare("SELECT COUNT(*) AS n FROM company_weekly_payments").get()?.n).toBe(1);expect(await f.money()).toBe(before);
+      await f.run(f.member,"stage4.employee.stop",{id:offer.id},T+WEEK_SECONDS+60);await f.run(f.member,"stage4.payroll.tick",{id:offer.id},T+2*WEEK_SECONDS);await f.run(f.member,"stage4.payroll.tick",{id:offer.id},T+3*WEEK_SECONDS);expect(f.db.db.prepare("SELECT COUNT(*) AS n FROM company_weekly_payments").get()?.n).toBe(2);
+    }finally{f.db.db.close();}
+  });
+  it("Stage 4 leaves unfunded wages due and prevents owner self-pay bypass",async()=>{
+    const f=await setup();try{company(f,0);const employee=person(f.db,"fixture-employee");
+      await expect(f.run(f.member,"stage4.employee.add",{companyId:"fixture-company",employee:f.member.id,weeklyCents:10000,consent:true})).rejects.toThrow("independently reviewed");
+      const offer=await f.run(f.member,"stage4.employee.add",{companyId:"fixture-company",employee:employee.id,weeklyCents:10000,consent:true});await f.run(employee,"stage4.employee.accept",{id:offer.id,termsHash:offer.termsHash,consent:true});
+      await expect(f.run(f.member,"stage4.payroll.tick",{id:offer.id},T+WEEK_SECONDS)).rejects.toMatchObject({code:"PAYROLL_UNFUNDED"});expect(f.db.db.prepare("SELECT COUNT(*) AS n FROM company_weekly_payments").get()?.n).toBe(0);
+      funds(f.db,"company:fixture-company:operating",10000);await f.run(f.member,"stage4.payroll.tick",{id:offer.id},T+WEEK_SECONDS+60);expect(f.db.db.prepare("SELECT COUNT(*) AS n FROM company_weekly_payments").get()?.n).toBe(1);
+    }finally{f.db.db.close();}
+  });
+  it("Stage 4 pays another company and recognizes the recipient's service revenue",async()=>{
+    const f=await setup();try{company(f);f.db.db.exec("INSERT INTO economy_companies(id,exchange_asset_id,state,display_name) VALUES('fixture-vendor','private-vendor','active','Fixture Vendor'); INSERT INTO private_company_profiles(company_id,owner_id,handle,description,created_at) VALUES('fixture-vendor','fixture-member','fixture-vendor','Service vendor',1); INSERT INTO bank_accounts(id,account_kind) VALUES('company:fixture-vendor:operating','internal_clearing'); INSERT INTO economy_accounts(account_id,company_id,purpose) VALUES('company:fixture-vendor:operating','fixture-vendor','company_operating')");
+      const receiver=f.db.db.prepare("SELECT id FROM bank_receiving_accounts WHERE company_id='fixture-vendor'").get()!.id,before=await f.money();await f.run(f.member,"stage4.company.pay",{companyId:"fixture-company",recipientKind:"company",recipientId:receiver,amountCents:25000,description:"Service sponsorship",consent:true});expect(f.db.db.prepare("SELECT posted_cents FROM bank_accounts WHERE id='company:fixture-vendor:operating'").get()?.posted_cents).toBe(25000);expect(await f.money()).toBe(before);
+      const {businessRevenue}=await import("../src/economy/business");expect((await businessRevenue({e:f.db.env()},"fixture-vendor")).gross).toBe(25000);
+    }finally{f.db.db.close();}
+  });
+  it("Stage 4 sends company-funded member income without debiting the owner's wallet",async()=>{
+    const f=await setup();try{company(f);const employee=person(f.db,"fixture-employee"),before=await f.money(),personal=f.db.db.prepare("SELECT posted_cents FROM bank_accounts WHERE id=?").get(`${f.member.id}:cash`)?.posted_cents;
+      await f.run(f.member,"stage4.company.pay",{companyId:"fixture-company",recipientKind:"member",recipientId:employee.id,amountCents:12345,description:"Delivered service income",consent:true});expect(f.db.db.prepare("SELECT posted_cents FROM bank_accounts WHERE id=?").get(`${employee.id}:cash`)?.posted_cents).toBe(12345);expect(f.db.db.prepare("SELECT posted_cents FROM bank_accounts WHERE id=?").get(`${f.member.id}:cash`)?.posted_cents).toBe(personal);expect(await f.money()).toBe(before);
+    }finally{f.db.db.close();}
+  });
+  it("upgrades an existing capital basis without resetting spent reserve cash",async()=>{
+    const f=await setup(false);try{await f.run(f.staff,"reserve.initialize",{});funds(f.db,"economy-reserve",-1000000,"fixture-old-reserve-spending");await f.run(f.staff,"v101.capital.increase",{confirm:true});expect(f.db.db.prepare("SELECT posted_cents FROM bank_accounts WHERE id='economy-reserve'").get()?.posted_cents).toBe(49000000);await f.run(f.staff,"v101.capital.increase",{confirm:true});expect(f.db.db.prepare("SELECT posted_cents FROM bank_accounts WHERE id='economy-reserve'").get()?.posted_cents).toBe(49000000);}finally{f.db.db.close();}
+  });
+  it("preserves earned demand interest through a partial withdrawal",async()=>{
+    const f=await setup();try{const before=await f.money(),q=await savingsQuote(f.db.env(),"demand",20000,null),s=await f.run(f.member,"v101.savings.open",{kind:"demand",principalCents:20000,termsHash:q.termsHash,consent:true});await f.run(f.member,"v101.savings.withdraw",{id:s.id,amountCents:10000},T+WEEK_SECONDS/2);const closed=await f.run(f.member,"v101.savings.close",{id:s.id},T+WEEK_SECONDS);expect(closed.interestCents).toBe(150);expect(await f.money()).toBe(before);}finally{f.db.db.close();}
+  });
+  it("returns principal and lower demand interest on early fixed exit",async()=>{
+    const f=await setup();try{const before=await f.money(),q=await savingsQuote(f.db.env(),"fixed",100000,8),s=await f.run(f.member,"v101.savings.open",{kind:"fixed",principalCents:100000,termWeeks:8,termsHash:q.termsHash,consent:true});const closed=await f.run(f.member,"v101.savings.close",{id:s.id},T+WEEK_SECONDS);expect(closed.principalCents).toBe(100000);expect(closed.interestCents).toBe(1000);expect(await f.money()).toBe(before);}finally{f.db.db.close();}
+  });
   it("applies a scheduled rate once at its due minute and accrues demand at actual rate boundaries",async()=>{
     const f=await setup();try{
       const q=await savingsQuote(f.db.env(),"demand",1000000,null),s=await f.run(f.member,"v101.savings.open",{kind:"demand",principalCents:1000000,consent:true,termsHash:q.termsHash});

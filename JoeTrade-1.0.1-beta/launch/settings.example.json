@@ -1,0 +1,12 @@
+{
+  "accountId": "REPLACE_WITH_CLOUDFLARE_ACCOUNT_ID",
+  "databases": {"bank": "REPLACE_WITH_BANK_D1_UUID", "exchange": "REPLACE_WITH_EXCHANGE_D1_UUID"},
+  "auth": {
+    "bank": {"clientId": "REPLACE_BANK_CLIENT_ID", "appId": "REPLACE_BANK_INTERNAL_APP_ID", "slug": ""},
+    "stock": {"clientId": "REPLACE_STOCK_CLIENT_ID", "appId": "REPLACE_STOCK_INTERNAL_APP_ID"},
+    "console": {"clientId": "REPLACE_CONSOLE_CLIENT_ID", "appId": "REPLACE_CONSOLE_INTERNAL_APP_ID"},
+    "bankService": {"clientId": "REPLACE_BANK_SERVICE_CLIENT_ID", "appId": "REPLACE_BANK_SERVICE_INTERNAL_APP_ID"},
+    "stockService": {"clientId": "REPLACE_STOCK_SERVICE_CLIENT_ID", "appId": "REPLACE_STOCK_SERVICE_INTERNAL_APP_ID"}
+  },
+  "members": []
+}

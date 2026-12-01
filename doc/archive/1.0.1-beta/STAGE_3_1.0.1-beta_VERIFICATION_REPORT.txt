@@ -1,0 +1,36 @@
+JOETRADE 1.0.1-beta — STAGE 3 VERIFICATION PROGRESS
+December 1, 2026, America/New_York
+
+Implemented and verified:
+- Halted listings now freeze their indicative estimate at the settled halt price.
+  Previously the official print halted but the estimate could keep fluctuating.
+- Added a real-engine regression check that advances another tick after a halt
+  and verifies its indication remains fixed, with the daily_halt reason.
+- Added existing-bank capitalization coverage: a J$100,000 capital basis with
+  J$90,000 actual reserve becomes J$490,000, rather than resetting actual cash to
+  J$500,000. Repeating capitalization does not issue more cash.
+- Added protected demand partial-withdrawal and early fixed-redemption tests;
+  earned interest and principal reconcile and total currency is conserved.
+- Wrote JOETRADE_TICKING_MECHANISM_1.0.1-beta.txt from the actual source, covering
+  minute eligibility, common execution prices, price/volume publication, seeded
+  indicative randomness, daily halts, closing recovery and bounded paid-plan work.
+
+Verification results:
+- 78 focused checks passed: 51 Banking, 27 exchange.
+- Banking and all exchange workspace TypeScript checks passed.
+- All three frontend builds and backend Wrangler dry-run bundles passed.
+- git diff --check passed.
+- All financial test fixtures remained unseeded, in-memory and isolated.
+
+Acceptance not yet completed:
+- Interactive desktop/mobile review of the three sites.
+- Remaining Stage 2 handoff stress cases, especially stale-worker races,
+  cross-company API denial matrices, rollover funding failure and renewal races.
+- Live JoeAuth registration/token-distribution checks and actual Cloudflare
+  billed-row/CPU/storage measurements across the shared account.
+- Existing-data migration rehearsal, production activation, cutover and new ZIP.
+
+This is not a production-release signoff or a claim that all Stage 3 acceptance
+is complete. No saved databases, Cloudflare settings or first-beta artifacts were
+changed. No Alice/Bob accounts were created and no local servers were started.
+The shared paid-plan usage budget remains unchanged.

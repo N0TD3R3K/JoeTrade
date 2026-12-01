@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+!.env*.example
+launch/settings.local.json
+launch/*-members.local.sql
+launch/configured.json
+*.log
+*.tsbuildinfo

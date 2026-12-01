@@ -132,14 +132,16 @@ function holdingCredit(
 async function matchPair(e: Env, asset: string) {
   const blocked = await bank<Array<{ customerId: string }>>(e, `/economy/trading-restrictions?asset=${encodeURIComponent(asset)}`);
   const blockedIds = [...new Set(blocked.map((r) => r.customerId))];
-  const filter = blockedIds.length ? ` AND b.user_id NOT IN (SELECT id FROM users WHERE bank_customer_id IN (${blockedIds.map(() => "?").join(",")})) AND s.user_id NOT IN (SELECT id FROM users WHERE bank_customer_id IN (${blockedIds.map(() => "?").join(",")}))` : "";
+  // JSON keeps the query below D1's bound-parameter ceiling even when many
+  // identities are restricted during a legacy-to-v101 deployment window.
+  const filter = blockedIds.length ? ` AND b.user_id NOT IN (SELECT id FROM users WHERE bank_customer_id IN (SELECT value FROM json_each(?))) AND s.user_id NOT IN (SELECT id FROM users WHERE bank_customer_id IN (SELECT value FROM json_each(?)))` : "";
   return e.DB.prepare(
     `SELECT b.id AS bid,b.user_id AS buyer,b.remaining_quantity AS bq,b.limit_price_cents AS bp,b.reserved_cash_cents AS reserve,
  s.id AS sid,s.user_id AS seller,s.remaining_quantity AS sq,s.limit_price_cents AS sp,a.asset_type FROM orders b JOIN orders s ON s.asset_id=b.asset_id JOIN assets a ON a.id=b.asset_id
  WHERE b.asset_id=? AND a.active=1 AND b.side='buy' AND s.side='sell' AND b.status IN ('open','partially_filled') AND s.status IN ('open','partially_filled') AND b.remaining_quantity>0 AND s.remaining_quantity>0 AND b.limit_price_cents>=s.limit_price_cents AND b.user_id!=s.user_id
  ${filter} ORDER BY b.limit_price_cents DESC,b.created_at,b.id,s.limit_price_cents,s.created_at,s.id LIMIT 1`,
   )
-    .bind(asset, ...blockedIds, ...blockedIds)
+    .bind(asset,...(blockedIds.length?[JSON.stringify(blockedIds),JSON.stringify(blockedIds)]:[]))
     .first<Row>();
 }
 export interface TickExecution {authority:TickChildAuthority;idempotencyKey:string;tickKey:string;effectiveAt:number;sessionDate:string}
@@ -156,14 +158,16 @@ export async function matchConnected(e: Env, asset: string, maxFills = 2,tick?:T
   if(!tick&&await marketModel(e)!=="legacy")return 0;
   let trades = 0;
   for (let pass = 0; pass < (tick?1:maxFills); pass++) {
-    const found = tick?await tickPair(e,tick):await matchPair(e, asset);
-    if (!found) break;
-    const stamp = JSON.stringify([found.bid, found.sid, found.bq, found.sq]),
+    // A saved Banking commit must recover from its immutable financial plan,
+    // even if a listing or account was suspended after the cash moved.
+    const found = tick?null:await matchPair(e, asset);
+    if (!tick&&!found) break;
+    const stamp = found?JSON.stringify([found.bid, found.sid, found.bq, found.sq]):"",
       trade = `trade_${await digest(tick?tick.authority.fillId:stamp)}`;
     await execute(e, tick?"minute-matcher":"matcher", tick?.idempotencyKey??trade, { trade }, async (bankOperation) => {
       if(!tick)windowOpen(e);
       const m = tick?await tickPair(e,tick):await matchPair(e, asset);
-      if (!m || JSON.stringify([m.bid, m.sid, m.bq, m.sq]) !== stamp)
+      if (!m || (!tick&&JSON.stringify([m.bid, m.sid, m.bq, m.sq]) !== stamp))
         throw new HttpError(
           409,
           "MATCH_CHANGED",

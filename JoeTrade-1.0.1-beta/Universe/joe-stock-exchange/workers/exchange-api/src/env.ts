@@ -1,0 +1,37 @@
+export interface Env {
+  DB: D1Database;
+  BANKING_MODE?: string;
+  BANKING_API_URL?: string;
+  BANKING_CLIENT_ID?: string;
+  BANKING_APP_ID?: string;
+  LOCAL_DEMO?: string;
+  LOCAL_SERVICE_SECRET?: string;
+  APP_ORIGIN?: string;
+  CONSOLE_ORIGIN?: string;
+  JOEAUTH_ISSUER?: string;
+  JOEAUTH_CLIENT_ID?: string;
+  JOEAUTH_CLIENT_SECRET?: string;
+  JOEAUTH_CONSOLE_CLIENT_ID?: string;
+  JOEAUTH_CONSOLE_CLIENT_SECRET?: string;
+  JOEAUTH_APP_ID?: string;
+  JOEAUTH_CONSOLE_APP_ID?: string;
+  JOEAUTH_WEBHOOK_SECRET?: string;
+  JOEAUTH_CONSOLE_WEBHOOK_SECRET?: string;
+  JOEAUTH_SERVICE_CLIENT_ID?: string;
+  JOEAUTH_SERVICE_CLIENT_SECRET?: string;
+  ENVIRONMENT: string;
+  ALLOWED_EMAIL_DOMAINS: string;
+  ALLOWED_ORIGINS: string;
+  REQUIRE_INVITE: string;
+  ENFORCE_TRADING_SCHEDULE: string;
+  RESEND_FROM_EMAIL: string;
+  EMAIL_VERIFICATION_TTL_MINUTES?: string;
+  SESSION_SECRET: string;
+  RESEND_API_KEY?: string;
+  RESEND_WEBHOOK_SECRET?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  INTERNAL_API_KEY: string;
+  JOE_BANK_MAX_LOAN_CENTS?: string;
+  JOE_BANK_DEFAULT_RATE_BPS?: string;
+  JOE_BANK_MAX_RATE_BPS?: string;
+}

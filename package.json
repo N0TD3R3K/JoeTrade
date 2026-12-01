@@ -11,7 +11,10 @@
     "dev:all": "VITE_AUTO_DEMO=true VITE_IDENTITY_MODE=joeauth VITE_DEMO_MODE=false node scripts/local-dev.mjs",
     "stop:local": "node scripts/local-dev.mjs --stop",
     "test:stage1": "npm --prefix Universe/joe-banking run test:stage1 && npm --prefix Universe/joe-stock-exchange run test:stage1",
-    "test:stage2": "npm --prefix Universe/joe-banking run test:stage2 && npm --prefix Universe/joe-stock-exchange run test:stage2"
+    "test:stage2": "npm --prefix Universe/joe-banking run test:stage2 && npm --prefix Universe/joe-stock-exchange run test:stage2",
+    "test:stage4": "npm run test:stage2",
+    "test:release": "npm --prefix Universe/joe-banking run test:release && npm --prefix Universe/joe-stock-exchange run test:release && node --test tests/release-tools.test.mjs",
+    "release:package": "node scripts/package-v101.mjs"
   },
   "version": "1.0.1-beta"
 }

@@ -1,3 +1,4 @@
+import {stage4Installed} from "./economy/stage4";
 import { publicPaymentLink } from "./economy/receiving";
 import { contactsInstalled, handleContacts } from "./contacts";
 import { V101_CAPABILITIES } from "../../shared/releases/v101";
@@ -49,7 +50,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   if(request.method==="GET" && url.pathname==="/v1/capabilities") {
     const installed=Boolean(await releaseInstalled(env));
-    return json({...V101_CAPABILITIES,stage:installed?"stage2-programs":"stage1-foundations",service:"joe-banking",contacts:await contactsInstalled(env),companyLoans:installed,privateToPublic:Boolean(await admissionInstalled(env)),fundedDeposits:installed,reserveCapitalCommand:installed,programsActive:installed&&Boolean(await releasePolicy(env)),apiV2:Boolean(await appsInstalled(env)),externalCompanySpending:Boolean(await appsInstalled(env))});
+    return json({...V101_CAPABILITIES,stage:await stage4Installed(env)?"stage4-company-payroll":installed?"stage2-programs":"stage1-foundations",weeklyPayroll:Boolean(await stage4Installed(env)),service:"joe-banking",contacts:await contactsInstalled(env),companyLoans:installed,privateToPublic:Boolean(await admissionInstalled(env)),fundedDeposits:installed,reserveCapitalCommand:installed,programsActive:installed&&Boolean(await releasePolicy(env)),apiV2:Boolean(await appsInstalled(env)),externalCompanySpending:Boolean(await appsInstalled(env))});
   }
   const apiV2=await handleApiV2(request,env);if(apiV2)return apiV2;
   const delegated = await handleDelegated(request,env);

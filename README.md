@@ -1,30 +1,14 @@
 # JoeTrade
 
-JoeTrade connects Joe Banking, JoeSE and the Operations Console through JoeAuth.
-J$ is fictional, nonredeemable currency with no real-world value.
+JoeTrade v1.0.1-beta connects Joe Banking, JoeSE and the Operations Console through JoeAuth. J$ is fictional and nonredeemable.
 
-Development targets **1.0.1-beta**. Stage 2 implements funded loans and deposits,
-private-company public admission, minute limit-order settlement, real-trade
-candles, scoped company APIs and fixed billing consent. The Console exposes
-reviewed activation and cutover controls. Migrations preserve the existing
-legacy mode until those controls are deliberately used.
+The release includes funded loans and deposits, private company accounts and payments, employee rosters and weekly wages, finite public offerings, minute limit-order trading, real-trade charts and scoped company APIs. The public JoeSE member guide explains the current rules and workflows.
 
-Read the **[three-stage plan](doc/JOETRADE_NEXT_FIX_AND_API_PLAN_2026-11-30.txt)**,
-**[Stage 2 report and Stage 3 handoff](doc/STAGE_2_1.0.1-beta_REPORT_AND_STAGE_3_HANDOFF.txt)**,
-**[Banking API v2 guide](doc/V101_BANKING_API_V2.md)** and
-**[shared Paid-plan usage budget](doc/V101_USAGE_BUDGET.txt)**.
-`npm run test:stage2` runs the focused suite using unseeded in-memory databases.
-No new migrations, capitalization or cutover have been executed against saved
-local or cloud data. No local sites or Alice/Bob preview accounts were started.
-`/v1/capabilities` reports installed features and actual runtime activation.
-The [Stage 1 report](doc/STAGE_1_1.0.1-beta_REPORT_AND_STAGE_2_HANDOFF.txt) remains historical.
-
-The portable first beta is in **[JoeTrade-Beta-1](JoeTrade-Beta-1/)**. Compress that
-folder to distribute that earlier release; it has not been refreshed for 1.0.1-beta.
-It includes the three built websites, backend
-workers, shared code, database migrations, clean initial seeds, locked dependency
-files and launch tools. It contains no local databases, credentials or seeded demo
-identities. Its production domains are:
+- [Launch guide](doc/LAUNCH_GUIDE.md): existing-data upgrades, first installation, identities, secrets and reviewed activation.
+- [Update log](doc/UPDATE_LOG.md): features, stability fixes and verification limits.
+- [Development archive](doc/archive/1.0.1-beta/): plans, API notes, tick explanation and stage reports.
+- [Prepared release folder](JoeTrade-1.0.1-beta/) and [ZIP](JoeTrade-1.0.1-beta.zip), with [SHA-256](JoeTrade-1.0.1-beta.zip.sha256).
+- [GitHub release notes](GITHUB_RELEASE_1.0.1-beta.md).
 
 | Website | Address |
 | --- | --- |
@@ -32,23 +16,8 @@ identities. Its production domains are:
 | JoeSE | https://stock.joe-univer.se |
 | Console | https://stock-console.joe-univer.se |
 
-Prices tick once per minute during the 2–10 PM New York session, including the
-single 10 PM closing tick. Trading closes at 10 PM. JoeAuth delegation supports
-scoped balance/receipt reads and member-confirmed payment requests.
+Source is in `Universe/`. `npm run test:release` runs isolated financial, recovery, migration and packaging/guide checks without demo seeds or saved databases. Use each project's typecheck/build scripts for compile verification. `npm run release:package` prepares a new folder and ZIP after production builds (Python 3 is required for archive creation); it refuses to overwrite an existing artifact.
 
-Read **[the beta launch guide](doc/BETA_1_LAUNCH_GUIDE.md)** before deploying.
-Cloudflare IDs, JoeAuth registrations/secrets and reviewed member/admin identities
-must be supplied by the deployment owner. Regular users automatically become linked members when signing in with JoeAuth; only staff access needs explicit provisioning. No cloud deployment has been performed.
+No production deployment or balance reset is performed by packaging. New banking programs and the minute matcher require reviewed activation/cutover. The deployment owner supplies real Cloudflare IDs and JoeAuth secrets. JoeTrade's engineering target is 25% of shared D1/KV included usage; actual account consumption and headroom need monitoring.
 
-The **[release report](doc/BETA_1_RELEASE_REPORT.txt)** records validation, the
-requested data reset and remaining launch setup. Historical plans and handoffs
-are preserved in **[doc/archive](doc/archive/)**. The three rule TXT files under
-`Universe/shared/governance/` remain in the runtime source because the websites
-display them. The `doc` folder is outside the beta release.
-
-The original development source remains under `Universe/`. Historical data-reset
-details belong to the beta release report. Stages 1 and 2 preserve existing saved
-databases and create no preview accounts. The beta package uses production
-settings with local demo access disabled and no test member seed.
-`npm run dev:all` and `npm run stop:local` still control the development preview;
-these are separate from the beta launch tools.
+`JoeTrade-Beta-1/` and `release-beta-1.zip` remain historical first-beta artifacts. Do not use bootstrap/reset seeds to upgrade existing databases. Runtime governance TXT files stay with the source because the websites display them; other development documents are archived outside the portable release.

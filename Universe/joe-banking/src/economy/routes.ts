@@ -1,3 +1,4 @@
+import {stage4Action,stage4View,stage4Installed} from "./stage4";
 import { receivingAction, lookupReceivers, previewDirectPayment, receivingMemberView, receivingCompanyView, bankIncomingView } from "./receiving";
 import { paymentRequestView } from "../delegation";
 import { catchUpPeriods } from "./catch-up";
@@ -40,6 +41,7 @@ import { fiscalAction } from "./fiscal";
 import { companyV2, consoleV2, memberV2 } from "./v2-views";
 import { companySettlement } from "./company-settlement";
 const internalOnly = new Set([
+  "stage4.payroll.tick",
   "case.finalize",
   "formation.settle",
   "acquisition.settle",
@@ -92,6 +94,7 @@ export async function economyCommand(
     action,
     input,
     async (c) => {
+      if(action.startsWith("stage4."))return stage4Action(c,action,input);
       if(action.startsWith("v101."))return releaseAction(c,action,input);
       if(["loan.offer","loan.accept"].includes(action)&&await releasePolicy(e))fail("Use the 1.0.1-beta credit application and funded offer workflow.","USE_RELEASE_CREDIT");
       if (actor.role !== "member" && !["case.acknowledge", "case.respond", "case.appeal", "report.submit", "conflict.declare"].includes(action)) await assertNotRestricted(c, "member", actor.id, "administrative");
@@ -533,6 +536,7 @@ export async function handleEconomyMember(
   if (r.method === "GET" && u.pathname === "/v1/economy/v101/apps") return json(await (await import("./app-access")).appAccessView(e,actor,str(u.searchParams.get("companyId"))));
   if (r.method === "GET" && u.pathname === "/v1/economy/v101/console") return json(await releaseView(e,actor,true));
   if (r.method === "GET" && u.pathname === "/v1/economy/v101/savings-quote") return json(await savingsQuote(e,u.searchParams.get("kind")??"demand",Number(u.searchParams.get("principalCents")),u.searchParams.has("termWeeks")?Number(u.searchParams.get("termWeeks")):null));
+  if(r.method==="GET"&&u.pathname==="/v1/economy/stage4")return json(await stage4View(e,actor,u.searchParams.get("companyId")??undefined));
   if (r.method === "GET" && u.pathname === "/v1/economy/v101/admission-quote") return json(await admissionQuote(e,actor,{companyId:u.searchParams.get("companyId"),ticker:u.searchParams.get("ticker"),totalShares:Number(u.searchParams.get("totalShares")),publicShares:Number(u.searchParams.get("publicShares")),initialPriceCents:Number(u.searchParams.get("initialPriceCents"))}));
   if (r.method === "GET" && u.pathname === "/v1/economy/receiving/lookup") return json(await lookupReceivers(e,u.searchParams.get("query") ?? ""));
   if (r.method === "GET" && u.pathname === "/v1/economy/receiving/me") return json(await receivingMemberView(e,actor));
@@ -630,6 +634,14 @@ async function executeEconomyJobs(e: Env, now: number) {
       );
     if (await v2Installed(e)) await catchUpPeriods(e, now, run);
     await runReleaseJobs(e,now,run);
+    if(await stage4Installed(e))for(const wage of await dueItems(e,"stage4_weekly_wages","SELECT *,id AS item_id FROM company_weekly_employees WHERE state IN ('active','ended') AND next_due<=? AND (ends_at IS NULL OR next_due<=ends_at)",[now])){
+      await attemptJob(e,"stage4_weekly_wages",{item_id:wage.id},now,async()=>{
+        const signer=await one<Customer>(e,"SELECT * FROM bank_customers WHERE id=? AND status='active'",wage.authorized_by);
+        if(!signer)fail("Payroll authority needs review.");
+        return economyCommand(e,signer,`wage_${await hash(wage.id+':'+wage.next_due)}`,"stage4.payroll.tick",{id:wage.id},now,true);
+      });
+    }
+
     for (const sub of await dueItems(
       e,
       "renewals",

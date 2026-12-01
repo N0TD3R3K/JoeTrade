@@ -17,7 +17,8 @@
     "db:migrate:local": "wrangler d1 migrations apply joe-banking-local --local --persist-to .wrangler/state",
     "db:seed:local": "wrangler d1 execute joe-banking-local --local --persist-to .wrangler/state --file database/seed/local-demo.sql",
     "test:stage1": "vitest run tests/v101-contracts.test.ts tests/v101-foundation-api.test.ts",
-    "test:stage2": "vitest run tests/v101-contracts.test.ts tests/v101-foundation-api.test.ts tests/v101-programs.test.ts tests/v101-api-v2.test.ts"
+    "test:stage2": "vitest run tests/v101-contracts.test.ts tests/v101-foundation-api.test.ts tests/v101-programs.test.ts tests/v101-api-v2.test.ts",
+    "test:release": "vitest run tests/v101-contracts.test.ts tests/v101-foundation-api.test.ts tests/v101-programs.test.ts tests/v101-api-v2.test.ts tests/v101-release-migrations.test.ts"
   },
   "dependencies": {
     "jose": "^6.1.0",
