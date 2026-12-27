@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy, RefreshCw, ShieldOff } from "lucide-react";
 import { api, money, date, parseCents } from "./api";
 import type { ProgramView } from "../../shared/releases/program-view";
+import type { CoreScope } from "../src/transactions/service-auth";
 
 export function BankPlanCheckout({
   id,
@@ -173,10 +174,7 @@ type CompanyToken = {
   lastUsedAt: number | null;
 };
 
-const SCOPE_GROUPS: Array<{
-  title: string;
-  items: Array<{ key: string; label: string }>;
-}> = [
+const SCOPE_GROUPS = [
   {
     title: "Company Account",
     items: [
@@ -193,20 +191,42 @@ const SCOPE_GROUPS: Array<{
   {
     title: "Transaction Core",
     items: [
+      { key: "core:config:read", label: "Read core configuration" },
+      { key: "core:accounts:read", label: "Read core accounts" },
+      { key: "core:accounts:write", label: "Manage core accounts" },
+      { key: "core:transfers:read", label: "Read transfers" },
       { key: "core:transfers:write", label: "Create & manage transfers" },
-      { key: "core:bills:write", label: "Create & manage bills" },
       { key: "core:refunds:write", label: "Issue refunds" },
+      { key: "core:bills:read", label: "Read bills" },
+      { key: "core:bills:write", label: "Create & manage bills" },
+      { key: "core:events:read", label: "Read core events" },
     ],
   },
   {
     title: "Payment Gateway",
     items: [
-      { key: "gateway:checkout:write", label: "Checkout sessions" },
+      { key: "gateway:checkout:read", label: "Read checkout sessions" },
+      { key: "gateway:checkout:write", label: "Create & manage checkout sessions" },
+      { key: "gateway:mandates:read", label: "Read billing mandates" },
       { key: "gateway:mandates:charge", label: "Charge billing mandates" },
+      { key: "gateway:subscriptions:manage", label: "Manage gateway subscriptions" },
       { key: "gateway:webhooks:manage", label: "Manage webhooks" },
     ],
   },
-];
+] as const;
+
+type AdminOnlyCoreScope = "core:config:write" | "core:credentials:manage";
+type GrantableCompanyScope = Exclude<CoreScope, AdminOnlyCoreScope>;
+type UiScopeKey = (typeof SCOPE_GROUPS)[number]["items"][number]["key"];
+const _assertAllGrantableScopesCovered: Record<
+  Exclude<GrantableCompanyScope, UiScopeKey> | Exclude<UiScopeKey, GrantableCompanyScope>,
+  never
+> = {};
+void _assertAllGrantableScopesCovered;
+
+const ALL_COMPANY_SCOPES: string[] = SCOPE_GROUPS.flatMap((group) =>
+  group.items.map((item) => item.key),
+);
 
 export function CompanyAppAccess({
   companyId,
@@ -347,6 +367,25 @@ export function CompanyAppAccess({
             onChange={(e) => setName(e.target.value)}
           />
         </label>
+
+        <div className="token-scope-toolbar">
+          <span className="token-scope-count">
+            Scopes ({scopes.length}/{ALL_COMPANY_SCOPES.length})
+          </span>
+          <button
+            type="button"
+            className="btn-secondary token-scope-toggle"
+            onClick={() =>
+              setScopes(
+                scopes.length === ALL_COMPANY_SCOPES.length
+                  ? []
+                  : [...ALL_COMPANY_SCOPES],
+              )
+            }
+          >
+            {scopes.length === ALL_COMPANY_SCOPES.length ? "Clear" : "Select all"}
+          </button>
+        </div>
 
         <div className="token-scope-groups">
           {SCOPE_GROUPS.map((group) => (
