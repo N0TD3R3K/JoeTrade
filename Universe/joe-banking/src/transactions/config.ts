@@ -21,6 +21,8 @@ export interface TransactionConfig {
   maxAccountsPerCompany: number;
   restrictionsApplyOwnerWide: boolean;
   clearingBatchSize: number;
+  companyWireAutoConfirmEnabled: boolean;
+  companyWireAutoConfirmSeconds: number;
   updatedAt: number;
   updatedBy: string | null;
 }
@@ -44,6 +46,8 @@ type ConfigRow = {
   max_accounts_per_company: number;
   restrictions_apply_owner_wide: number;
   clearing_batch_size: number;
+  company_wire_auto_confirm_enabled: number;
+  company_wire_auto_confirm_seconds: number;
   updated_at: number;
   updated_by: string | null;
 };
@@ -76,6 +80,8 @@ function mapConfig(r: ConfigRow): TransactionConfig {
     maxAccountsPerCompany: r.max_accounts_per_company,
     restrictionsApplyOwnerWide: r.restrictions_apply_owner_wide === 1,
     clearingBatchSize: r.clearing_batch_size,
+    companyWireAutoConfirmEnabled: r.company_wire_auto_confirm_enabled === 1,
+    companyWireAutoConfirmSeconds: r.company_wire_auto_confirm_seconds,
     updatedAt: r.updated_at,
     updatedBy: r.updated_by,
   };
@@ -130,6 +136,7 @@ export async function updateTransactionConfig(
     maxAccountsPerMember: ["max_accounts_per_member", 1, 100],
     maxAccountsPerCompany: ["max_accounts_per_company", 1, 200],
     clearingBatchSize: ["clearing_batch_size", 1, 200],
+    companyWireAutoConfirmSeconds: ["company_wire_auto_confirm_seconds", 0, 2592000],
   };
 
   const boolFields: Record<string, string> = {
@@ -139,6 +146,7 @@ export async function updateTransactionConfig(
     allowP2pRefunds: "allow_p2p_refunds",
     allowPartialRefunds: "allow_partial_refunds",
     restrictionsApplyOwnerWide: "restrictions_apply_owner_wide",
+    companyWireAutoConfirmEnabled: "company_wire_auto_confirm_enabled",
   };
 
   for (const [key, value] of Object.entries(patch)) {

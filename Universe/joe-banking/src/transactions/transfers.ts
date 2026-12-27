@@ -325,6 +325,14 @@ export async function createTransfer(
   } else if (isInternal && config.internalTransferInstant) {
     settlementMode = "instant";
     settleAt = now;
+  } else if (source.owner_type === "company") {
+    if (config.companyWireAutoConfirmEnabled && config.companyWireAutoConfirmSeconds === 0) {
+      settlementMode = "instant";
+      settleAt = now;
+    } else {
+      settlementMode = "standard";
+      settleAt = now + config.companyWireAutoConfirmSeconds;
+    }
   } else if (config.defaultSettlementDelaySeconds === 0) {
     settlementMode = "instant";
     settleAt = now;
@@ -646,6 +654,9 @@ async function failTransferInternal(
     ),
   );
   await e.DB.batch(stmts);
+  if (await (await import("../gateway/config")).gatewayInstalled(e)) {
+    await (await import("../gateway/checkout")).syncCheckoutOnTransferChange(e, row.id, "failed", now);
+  }
 }
 
 export async function settleTransfer(
@@ -776,6 +787,10 @@ export async function settleTransfer(
       return formatTransfer((await loadTransferWithNumbers(e, "t.id = ?", txId))!);
     }
     throw error;
+  }
+
+  if (await (await import("../gateway/config")).gatewayInstalled(e)) {
+    await (await import("../gateway/checkout")).syncCheckoutOnTransferChange(e, row.id, "settled", now);
   }
 
   return formatTransfer((await loadTransferWithNumbers(e, "t.id = ?", txId))!);
@@ -1013,7 +1028,12 @@ export async function clearDueTransfers(e: Env, now = seconds()): Promise<number
   const items = await dueItems(
     e,
     "transfer_clearing",
-    "SELECT id AS item_id, id FROM bank_transfers WHERE status IN ('pending', 'clearing') AND settle_at <= ?",
+    `SELECT t.id AS item_id, t.id
+     FROM bank_transfers t
+     JOIN bank_account_registry s ON s.account_id = t.source_account_id
+     WHERE t.status IN ('pending', 'clearing')
+       AND t.settle_at <= ?
+       AND (s.owner_type != 'company' OR (SELECT company_wire_auto_confirm_enabled FROM transaction_system_config WHERE singleton = 1) = 1)`,
     [now],
     config.clearingBatchSize,
   );

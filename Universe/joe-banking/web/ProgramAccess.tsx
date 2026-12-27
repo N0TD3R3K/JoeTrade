@@ -15,13 +15,62 @@ export function ProgramNotices(){
   return <section className="panel"><h2>Banking notices</h2>{error&&<p role="alert">{error}</p>}{!items.length&&!error&&<p>No loan, savings, admission or billing notices.</p>}{items.map(n=>{const next=/Replacement: ([a-zA-Z0-9:_-]+)/.exec(n.message)?.[1];return <article className="release-position" key={n.id}><p>{n.message}</p><small>{date(n.created_at)} · New York time</small>{next&&<p><a href={`/pay/plan/${encodeURIComponent(next)}`}>Review the new fixed-price offer</a></p>}</article>;})}</section>;
 }
 
-type Grant={id:string;source_client_id:string;granted_by:string;scopes_json:string;maximum_transfer_cents:number;daily_budget_cents:number;expires_at:number;state:string};
-const labels:Record<string,string>={"profile:read":"Read company profile","accounts:read":"Read company balances","transactions:read":"Read company transaction history","pay":"Send company payments and original-payer refunds","products:manage":"Manage fixed products and checkout links","subscriptions:manage":"Manage consented subscriptions","profile:write":"Edit public description","events:read":"Read company event receipts"};
+type CompanyToken={id:string;name:string;keyPrefix:string;scopes:string[];maxTransferCents:number;dailyBudgetCents:number;expiresAt:number|null;state:string;createdAt:number;lastUsedAt:number|null};
+const TOKEN_SCOPES=[
+  {key:"bank:company:profile:read",label:"Read company profile"},
+  {key:"bank:company:profile:write",label:"Edit public description"},
+  {key:"bank:company:accounts:read",label:"Read company balances"},
+  {key:"bank:company:transactions:read",label:"Read company transaction history"},
+  {key:"bank:company:pay",label:"Send company payments and refunds"},
+  {key:"bank:company:products:manage",label:"Manage products and checkouts"},
+  {key:"bank:company:subscriptions:manage",label:"Manage subscriptions"},
+  {key:"bank:company:events:read",label:"Read company events"},
+  {key:"core:transfers:write",label:"Core transfers API"},
+  {key:"core:bills:write",label:"Core billing API"},
+  {key:"core:refunds:write",label:"Core refunds API"},
+  {key:"gateway:checkout:write",label:"Gateway checkout sessions"},
+  {key:"gateway:mandates:charge",label:"Gateway mandate charges"},
+  {key:"gateway:webhooks:manage",label:"Gateway webhooks"},
+];
 export function CompanyAppAccess({companyId,csrf}:{companyId:string;csrf:string|null}){
-  const [view,setView]=useState<{installed:boolean;scopes:string[];grants:Grant[]}|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[client,setClient]=useState(""),[scopes,setScopes]=useState<string[]>([]),[max,setMax]=useState("10.00"),[daily,setDaily]=useState("50.00"),[days,setDays]=useState("30"),[consent,setConsent]=useState(false),keys=useRef(new Map<string,string>()),grantClock=useRef(Math.floor(Date.now()/1000));
-  const load=()=>api<NonNullable<typeof view>>(`/economy/v101/apps?companyId=${encodeURIComponent(companyId)}`).then(setView);
+  const [tokens,setTokens]=useState<CompanyToken[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false),[name,setName]=useState(""),[scopes,setScopes]=useState<string[]>(["bank:company:accounts:read"]),[max,setMax]=useState("10.00"),[daily,setDaily]=useState("50.00"),[days,setDays]=useState("30"),[issuedKey,setIssuedKey]=useState<string|null>(null);
+  const load=()=>api<CompanyToken[]>(`/core/credentials?ownerType=company&ownerId=${encodeURIComponent(companyId)}`).then(setTokens);
   useEffect(()=>{void load().catch(e=>setError((e as Error).message));},[companyId]);
-  async function run(action:string,input:unknown){setBusy(true);setError("");const signature=JSON.stringify({action,input});if(!keys.current.has(signature))keys.current.set(signature,crypto.randomUUID());try{await api("/economy/commands",{csrf,key:keys.current.get(signature),body:{action,input}});keys.current.delete(signature);setConsent(false);await load();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
-  const spending=scopes.includes("bank:company:pay");
-  return <section className="workspace-card release-programs"><h2>Company app permissions</h2><p>Approve a JoeAuth application's exact client ID and company permissions. Personal account access is separately consented through JoeAuth. Revoke an existing grant before changing its terms; permissions also stop when the granting manager loses company access.</p>{error&&<p role="alert">{error}</p>}{view?.installed&&<><form className="economy-form" onSubmit={e=>{e.preventDefault();void run("v101.apps.grant",{companyId,clientId:client.trim(),scopes,maximumTransferCents:spending?parseCents(max):0,dailyBudgetCents:spending?parseCents(daily):0,expiresAt:grantClock.current+Number(days)*86400,consent:true});}}><label>JoeAuth client ID<input required value={client} onChange={e=>{setClient(e.target.value);setConsent(false);}}/></label><fieldset><legend>Allowed company actions</legend>{view.scopes.map(scope=><label className="consent" key={scope}><input type="checkbox" checked={scopes.includes(scope)} onChange={e=>{setScopes(s=>e.target.checked?[...s,scope]:s.filter(x=>x!==scope));setConsent(false);}}/>{labels[scope.replace("bank:company:","")]??scope}</label>)}</fieldset>{spending&&<><label>Maximum single payment (J$)<input required inputMode="decimal" value={max} onChange={e=>{setMax(e.target.value);setConsent(false);}}/></label><label>Daily budget (J$, New York day)<input required inputMode="decimal" value={daily} onChange={e=>{setDaily(e.target.value);setConsent(false);}}/></label></>}<label>Expires in days<input type="number" min="1" max="90" value={days} onChange={e=>{setDays(e.target.value);setConsent(false);}} required/></label><label className="consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I approve this app's selected actions and any spending limits for this company.</label><button disabled={busy||!consent||!scopes.length}>Grant company access</button></form><h3>Current and revoked grants</h3>{!view.grants.length&&<p>No company apps approved.</p>}{view.grants.map(g=><article className="release-position" key={g.id}><strong>{g.source_client_id}</strong><p>{JSON.parse(g.scopes_json).map((s:string)=>labels[s.replace("bank:company:","")]??s).join(", ")}</p><p>{g.state} · expires {date(g.expires_at)} · payment ceiling {money(g.maximum_transfer_cents)} · daily {money(g.daily_budget_cents)}</p>{g.state==="active"&&<button disabled={busy} onClick={()=>void run("v101.apps.revoke",{id:g.id})}>Revoke immediately</button>}</article>)}</>}</section>;
+  const spending=scopes.includes("bank:company:pay")||scopes.includes("core:transfers:write")||scopes.includes("gateway:mandates:charge");
+  async function create(e:React.FormEvent){
+    e.preventDefault();setBusy(true);setError("");setIssuedKey(null);
+    try{
+      const created=await api<{apiKey:string}>("/core/credentials",{csrf,body:{ownerType:"company",ownerId:companyId,name:name.trim(),scopes,maxTransferCents:spending?parseCents(max):0,dailyBudgetCents:spending?parseCents(daily):0,expiresAt:Math.floor(Date.now()/1000)+Number(days)*86400}});
+      setIssuedKey(created.apiKey);setName("");await load();
+    }catch(err){setError((err as Error).message);}finally{setBusy(false);}
+  }
+  async function action(id:string,kind:"rotate"|"revoke"){
+    setBusy(true);setError("");setIssuedKey(null);
+    try{
+      const res=await api<{apiKey?:string}>(`/core/credentials/${encodeURIComponent(id)}/${kind}`,{csrf,body:{}});
+      if(res.apiKey)setIssuedKey(res.apiKey);
+      await load();
+    }catch(err){setError((err as Error).message);}finally{setBusy(false);}
+  }
+  return <section className="workspace-card release-programs">
+    <h2>Company API tokens</h2>
+    <p>Create and manage self-maintained JoeBank API tokens (<code>jbk_live_...</code>) for this company. No JoeAuth delegation is required. Tokens stop working immediately when revoked or if the issuing manager loses company access.</p>
+    {error&&<p role="alert">{error}</p>}
+    {issuedKey&&<div role="status" className="release-position"><strong>Copy this API token now (shown once):</strong><p><code>{issuedKey}</code></p></div>}
+    <form className="economy-form" onSubmit={e=>void create(e)}>
+      <label>Token name<input required placeholder="e.g. Joe Shop Backend" value={name} onChange={e=>setName(e.target.value)}/></label>
+      <fieldset><legend>Allowed permissions</legend>{TOKEN_SCOPES.map(s=><label className="consent" key={s.key}><input type="checkbox" checked={scopes.includes(s.key)} onChange={e=>setScopes(prev=>e.target.checked?[...prev,s.key]:prev.filter(x=>x!==s.key))}/>{s.label}</label>)}</fieldset>
+      {spending&&<><label>Maximum single payment (J$)<input required inputMode="decimal" value={max} onChange={e=>setMax(e.target.value)}/></label><label>Daily budget (J$, New York day)<input required inputMode="decimal" value={daily} onChange={e=>setDaily(e.target.value)}/></label></>}
+      <label>Expires in days<input type="number" min="1" max="365" value={days} onChange={e=>setDays(e.target.value)} required/></label>
+      <button disabled={busy||!name.trim()||!scopes.length}>Create API token</button>
+    </form>
+    <h3>Active and revoked tokens</h3>
+    {!tokens.length&&<p>No company API tokens created yet.</p>}
+    {tokens.map(t=><article className="release-position" key={t.id}>
+      <strong>{t.name}</strong> (<code>{t.keyPrefix}…</code>)
+      <p>{t.scopes.join(", ")}</p>
+      <p>{t.state}{t.expiresAt?` · expires ${date(t.expiresAt)}`:""} · max {money(t.maxTransferCents)} · daily {money(t.dailyBudgetCents)}</p>
+      {t.state==="active"&&<div style={{display:"flex",gap:8}}><button disabled={busy} onClick={()=>void action(t.id,"rotate")}>Rotate token</button><button disabled={busy} onClick={()=>void action(t.id,"revoke")}>Revoke immediately</button></div>}
+    </article>)}
+  </section>;
 }

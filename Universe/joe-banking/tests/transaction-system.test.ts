@@ -544,4 +544,57 @@ describe("Reformed JoeBank Transaction System", () => {
     const cfg = await getTransactionConfig(d1.env());
     expect(cfg.allowP2pRefunds).toBe(false);
   });
+
+  it("auto-confirms company wires after the configurable delay when enabled", async () => {
+    const d1 = new TestD1(true, true);
+    await setupAdminAndCompany(d1);
+    const alice = await loginAs(d1, "demo-alice");
+    const bob = await loginAs(d1, "demo-bob");
+    const admin = await loginAs(d1, "admin-1");
+    const aliceNum = (await v1(d1, alice, "GET", "/v1/core/accounts")).json.data[0].accountNumber;
+    const shopNum = (await v1(d1, bob, "GET", "/v1/core/accounts")).json.data.find((a: any) => a.ownerType === "company").accountNumber;
+
+    // Fund Joe Shop
+    await v1(d1, alice, "POST", "/v1/core/transfers", {
+      sourceAccountNumber: aliceNum,
+      destinationAccountNumber: shopNum,
+      amountCents: 30000,
+      settlementMode: "instant",
+    }, "fund-shop-autoconfirm");
+
+    // Configure company wire auto-confirm delay to 600s and enabled
+    const cfgRes = await v1(d1, admin, "PATCH", "/v1/core/config", {
+      companyWireAutoConfirmEnabled: true,
+      companyWireAutoConfirmSeconds: 600,
+    });
+    expect(cfgRes.status).toBe(200);
+    expect(cfgRes.json.data.companyWireAutoConfirmSeconds).toBe(600);
+
+    // Company initiates outbound wire (no explicit settlementMode) -> pending with ~600s settleAt
+    const t0 = Math.floor(Date.now() / 1000);
+    const wire = await v1(d1, bob, "POST", "/v1/core/transfers", {
+      sourceAccountNumber: shopNum,
+      destinationAccountNumber: aliceNum,
+      amountCents: 10000,
+      memo: "Vendor payout",
+    }, "company-wire-auto-1");
+    expect(wire.status).toBe(201);
+    expect(wire.json.data.status).toBe("pending");
+    expect(wire.json.data.settleAt).toBeGreaterThanOrEqual(t0 + 590);
+    expect(wire.json.data.settleAt).toBeLessThanOrEqual(t0 + 620);
+
+    // Before 600s, Cron does not confirm it
+    await clearDueTransfers(d1.env(), t0 + 300);
+    expect((await v1(d1, bob, "GET", `/v1/core/transfers/${wire.json.data.transactionNumber}`)).json.data.status).toBe("pending");
+
+    // If auto-confirm is disabled, Cron skips it even after settleAt
+    await v1(d1, admin, "PATCH", "/v1/core/config", { companyWireAutoConfirmEnabled: false });
+    await clearDueTransfers(d1.env(), wire.json.data.settleAt + 10);
+    expect((await v1(d1, bob, "GET", `/v1/core/transfers/${wire.json.data.transactionNumber}`)).json.data.status).toBe("pending");
+
+    // Re-enabling auto-confirm lets Cron automatically settle it
+    await v1(d1, admin, "PATCH", "/v1/core/config", { companyWireAutoConfirmEnabled: true });
+    await clearDueTransfers(d1.env(), wire.json.data.settleAt + 10);
+    expect((await v1(d1, bob, "GET", `/v1/core/transfers/${wire.json.data.transactionNumber}`)).json.data.status).toBe("settled");
+  });
 });

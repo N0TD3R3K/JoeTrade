@@ -1,4 +1,8 @@
 import {stage4Action,stage4View,stage4Installed} from "./stage4";
+import { gatewayInstalled } from "../gateway/config";
+import { expireDueCheckoutSessions } from "../gateway/checkout";
+import { runDueSubscriptions } from "../gateway/mandates";
+import { deliverDueWebhooks } from "../gateway/webhooks";
 import { transactionCoreInstalled } from "../transactions/config";
 import { clearDueTransfers } from "../transactions/transfers";
 import { markOverdueBills } from "../transactions/bills";
@@ -621,6 +625,11 @@ async function executeEconomyJobs(e: Env, now: number) {
   if (await transactionCoreInstalled(e)) {
     await clearDueTransfers(e, now);
     await markOverdueBills(e, now);
+  }
+  if (await gatewayInstalled(e)) {
+    await expireDueCheckoutSessions(e, now);
+    await runDueSubscriptions(e, now);
+    await deliverDueWebhooks(e, now);
   }
   const run = (key: string, action: string, input: Input) =>
     economyCommand(e, schedulerActor, key, action, input, now, true);

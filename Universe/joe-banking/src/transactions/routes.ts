@@ -38,6 +38,7 @@ import {
   requireAdmin,
   requireScope,
   revokeServiceCredential,
+  rotateServiceCredential,
   sessionAuthContext,
   type CoreAuthContext,
 } from "./service-auth";
@@ -270,6 +271,10 @@ export async function handleTransactionCore(
   const credRevoke = /^\/credentials\/([A-Za-z0-9_-]+)\/revoke$/.exec(path);
   if (credRevoke && r.method === "POST") {
     return json(await revokeServiceCredential(e, auth, credRevoke[1], now));
+  }
+  const credRotate = /^\/credentials\/([A-Za-z0-9_-]+)\/rotate$/.exec(path);
+  if (credRotate && r.method === "POST") {
+    return json(await rotateServiceCredential(e, auth, credRotate[1], now));
   }
 
   // Events (scoped to caller's accessible accounts/companies unless admin)

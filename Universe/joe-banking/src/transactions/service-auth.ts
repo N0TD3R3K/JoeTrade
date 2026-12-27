@@ -1,6 +1,6 @@
 import type { Customer, Env } from "../env";
 import { ApiError, sha256, textField } from "../http";
-import { seconds } from "../../../shared/economy/runtime";
+import { calendar, seconds } from "../../../shared/economy/runtime";
 
 export const CORE_SCOPES = [
   "core:config:read",
@@ -14,6 +14,20 @@ export const CORE_SCOPES = [
   "core:bills:write",
   "core:credentials:manage",
   "core:events:read",
+  "gateway:checkout:read",
+  "gateway:checkout:write",
+  "gateway:mandates:read",
+  "gateway:mandates:charge",
+  "gateway:subscriptions:manage",
+  "gateway:webhooks:manage",
+  "bank:company:profile:read",
+  "bank:company:profile:write",
+  "bank:company:accounts:read",
+  "bank:company:transactions:read",
+  "bank:company:pay",
+  "bank:company:products:manage",
+  "bank:company:subscriptions:manage",
+  "bank:company:events:read",
 ] as const;
 
 export type CoreScope = (typeof CORE_SCOPES)[number];
@@ -28,6 +42,7 @@ export interface CoreAuthContext {
   allowedAccountIds: string[] | null;
   scopes: Set<string> | null;
   credentialId: string | null;
+  createdByCustomerId?: string | null;
   maxTransferCents: number | null;
   dailyBudgetCents: number | null;
 }
@@ -152,13 +167,33 @@ export async function authenticateServiceCredential(
       daily_budget_cents: number;
       state: "active" | "revoked";
       expires_at: number | null;
+      created_by: string;
     }>();
 
   if (!row || row.state !== "active" || (row.expires_at !== null && row.expires_at <= now)) {
     throw new ApiError(401, "INVALID_CREDENTIAL", "This service API key is invalid, revoked, or expired.");
   }
 
-  await e.DB.prepare("UPDATE bank_service_credentials SET last_used_at = ? WHERE id = ?")
+  if (row.owner_type === "company") {
+    const company = await e.DB.prepare(
+      "SELECT state FROM economy_companies WHERE id = ?",
+    )
+      .bind(row.owner_id)
+      .first<{ state: string }>();
+    if (!company || company.state !== "active") {
+      throw new ApiError(403, "COMPANY_INACTIVE", "This company is not active.");
+    }
+    const mgr = await e.DB.prepare(
+      "SELECT 1 FROM economy_company_roles WHERE company_id = ? AND customer_id = ?",
+    )
+      .bind(row.owner_id, row.created_by)
+      .first();
+    if (!mgr) {
+      throw new ApiError(403, "MANAGER_AUTHORITY_LOST", "The manager who issued this token no longer has company access.");
+    }
+  }
+
+  await e.DB.prepare("UPDATE bank_service_credentials SET last_used_at = ?, usage_count = usage_count + 1 WHERE id = ?")
     .bind(now, row.id)
     .run();
 
@@ -177,6 +212,7 @@ export async function authenticateServiceCredential(
     allowedAccountIds,
     scopes,
     credentialId: row.id,
+    createdByCustomerId: row.created_by,
     maxTransferCents: row.max_transfer_cents,
     dailyBudgetCents: row.daily_budget_cents,
   };
@@ -260,15 +296,17 @@ export async function createServiceCredential(
   const secret = `jbk_live_${randomSecret(24)}`;
   const keyPrefix = secret.slice(0, 16);
   const keyHash = await sha256(secret);
+  const description = typeof input.description === "string" ? input.description.trim().slice(0, 300) : "";
 
-  await e.DB.batch([
+  const stmts: D1PreparedStatement[] = [
     e.DB.prepare(
       `INSERT INTO bank_service_credentials
-        (id, name, key_prefix, key_hash, owner_type, owner_id, allowed_account_ids_json, scopes_json, max_transfer_cents, daily_budget_cents, state, expires_at, created_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
+        (id, name, description, key_prefix, key_hash, owner_type, owner_id, allowed_account_ids_json, scopes_json, max_transfer_cents, daily_budget_cents, state, expires_at, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
     ).bind(
       id,
       name,
+      description,
       keyPrefix,
       keyHash,
       ownerType,
@@ -290,7 +328,35 @@ export async function createServiceCredential(
       JSON.stringify({ ownerType, ownerId, scopes, maxTransferCents, dailyBudgetCents }),
       now,
     ),
-  ]);
+  ];
+
+  // Mirror company tokens with bank:company:* scopes into bank_company_app_grants
+  // so legacy company transfer/refund spending tables and triggers enforce budgets without JoeAuth.
+  const companyScopes = scopes.filter((s) => s.startsWith("bank:company:"));
+  if (ownerType === "company" && companyScopes.length > 0) {
+    const grantExpiry = expiresAt ?? now + 90 * 86400;
+    const grantHash = await sha256(JSON.stringify({ id, ownerId, companyScopes, maxTransferCents, dailyBudgetCents, grantExpiry }));
+    stmts.push(
+      e.DB.prepare(
+        `INSERT INTO bank_company_app_grants
+          (id, company_id, source_client_id, granted_by, scopes_json, maximum_transfer_cents, daily_budget_cents, expires_at, created_at, state, terms_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+      ).bind(
+        id,
+        ownerId,
+        id,
+        auth.actorCustomerId,
+        JSON.stringify(companyScopes),
+        maxTransferCents,
+        dailyBudgetCents,
+        grantExpiry,
+        now,
+        grantHash,
+      ),
+    );
+  }
+
+  await e.DB.batch(stmts);
 
   return {
     id,
@@ -381,10 +447,167 @@ export async function revokeServiceCredential(
     return { id: row.id, state: "revoked" };
   }
   await e.DB.batch([
-    e.DB.prepare("UPDATE bank_service_credentials SET state = 'revoked' WHERE id = ?").bind(id),
+    e.DB.prepare("UPDATE bank_service_credentials SET state = 'revoked', revoked_at = ?, revoked_by = ? WHERE id = ?").bind(now, auth.initiatorId, id),
+    e.DB.prepare("UPDATE bank_company_app_grants SET state = 'revoked' WHERE id = ? AND state = 'active'").bind(id),
     e.DB.prepare(
       "INSERT INTO audit_log (id, actor_id, action, target_id, details_json, created_at) VALUES (?, ?, 'core.credential.revoked', ?, '{}', ?)",
     ).bind(`${id}:revoked:${now}`, auth.initiatorId, id, now),
   ]);
   return { id: row.id, state: "revoked" };
+}
+
+export async function rotateServiceCredential(
+  e: Env,
+  auth: CoreAuthContext,
+  id: string,
+  now = seconds(),
+) {
+  requireScope(auth, "core:credentials:manage");
+  if (!auth.actorCustomerId) {
+    throw new ApiError(403, "SESSION_REQUIRED", "Rotate API credentials from an authenticated session.");
+  }
+  const old = await e.DB.prepare("SELECT * FROM bank_service_credentials WHERE id = ?")
+    .bind(id)
+    .first<{
+      id: string;
+      name: string;
+      description: string;
+      owner_type: "member" | "company";
+      owner_id: string;
+      allowed_account_ids_json: string | null;
+      scopes_json: string;
+      max_transfer_cents: number;
+      daily_budget_cents: number;
+      state: string;
+      expires_at: number | null;
+    }>();
+  if (!old) throw new ApiError(404, "NOT_FOUND", "Service credential not found.");
+  await requireOwnerAccess(e, auth, old.owner_type, old.owner_id);
+  if (old.state !== "active") {
+    throw new ApiError(409, "INVALID_STATE", "Only active credentials can be rotated.");
+  }
+
+  const newId = `cred_${crypto.randomUUID().replaceAll("-", "")}`;
+  const secret = `jbk_live_${randomSecret(24)}`;
+  const keyPrefix = secret.slice(0, 16);
+  const keyHash = await sha256(secret);
+  const scopes = JSON.parse(old.scopes_json) as string[];
+  const companyScopes = scopes.filter((s) => s.startsWith("bank:company:"));
+
+  const stmts: D1PreparedStatement[] = [
+    e.DB.prepare("UPDATE bank_service_credentials SET state = 'revoked', revoked_at = ?, revoked_by = ? WHERE id = ?")
+      .bind(now, auth.initiatorId, old.id),
+    e.DB.prepare("UPDATE bank_company_app_grants SET state = 'revoked' WHERE id = ? AND state = 'active'")
+      .bind(old.id),
+    e.DB.prepare(
+      `INSERT INTO bank_service_credentials
+        (id, name, description, key_prefix, key_hash, owner_type, owner_id, allowed_account_ids_json, scopes_json, max_transfer_cents, daily_budget_cents, state, expires_at, created_by, created_at, rotated_from_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`,
+    ).bind(
+      newId,
+      old.name,
+      old.description ?? "",
+      keyPrefix,
+      keyHash,
+      old.owner_type,
+      old.owner_id,
+      old.allowed_account_ids_json,
+      old.scopes_json,
+      old.max_transfer_cents,
+      old.daily_budget_cents,
+      old.expires_at,
+      auth.actorCustomerId,
+      now,
+      old.id,
+    ),
+    e.DB.prepare(
+      "INSERT INTO audit_log (id, actor_id, action, target_id, details_json, created_at) VALUES (?, ?, 'core.credential.rotated', ?, ?, ?)",
+    ).bind(`${newId}:rotated`, auth.initiatorId, newId, JSON.stringify({ rotatedFromId: old.id }), now),
+  ];
+
+  if (old.owner_type === "company" && companyScopes.length > 0) {
+    const grantExpiry = old.expires_at ?? now + 90 * 86400;
+    const grantHash = await sha256(JSON.stringify({ id: newId, ownerId: old.owner_id, companyScopes, maxTransferCents: old.max_transfer_cents, dailyBudgetCents: old.daily_budget_cents, grantExpiry }));
+    stmts.push(
+      e.DB.prepare(
+        `INSERT INTO bank_company_app_grants
+          (id, company_id, source_client_id, granted_by, scopes_json, maximum_transfer_cents, daily_budget_cents, expires_at, created_at, state, terms_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+      ).bind(newId, old.owner_id, newId, auth.actorCustomerId, JSON.stringify(companyScopes), old.max_transfer_cents, old.daily_budget_cents, grantExpiry, now, grantHash),
+    );
+  }
+
+  await e.DB.batch(stmts);
+  return {
+    id: newId,
+    rotatedFromId: old.id,
+    name: old.name,
+    apiKey: secret,
+    keyPrefix,
+    ownerType: old.owner_type,
+    ownerId: old.owner_id,
+    scopes,
+    maxTransferCents: old.max_transfer_cents,
+    dailyBudgetCents: old.daily_budget_cents,
+    state: "active",
+    expiresAt: old.expires_at,
+    createdAt: now,
+  };
+}
+
+export async function getTokenInfo(e: Env, auth: CoreAuthContext, now = seconds()) {
+  if (!auth.credentialId) {
+    throw new ApiError(401, "CREDENTIAL_REQUIRED", "Present a self-maintained Bearer jbk_... token.");
+  }
+  const row = await e.DB.prepare(
+    "SELECT id, name, key_prefix, owner_type, owner_id, allowed_account_ids_json, scopes_json, max_transfer_cents, daily_budget_cents, state, expires_at, created_at, last_used_at, usage_count FROM bank_service_credentials WHERE id = ?",
+  )
+    .bind(auth.credentialId)
+    .first<{
+      id: string;
+      name: string;
+      key_prefix: string;
+      owner_type: string;
+      owner_id: string;
+      allowed_account_ids_json: string | null;
+      scopes_json: string;
+      max_transfer_cents: number;
+      daily_budget_cents: number;
+      state: string;
+      expires_at: number | null;
+      created_at: number;
+      last_used_at: number | null;
+      usage_count: number;
+    }>();
+  if (!row) throw new ApiError(404, "NOT_FOUND", "Token not found.");
+  const dayKey = calendar(now).dateKey;
+  const coreSpent = await e.DB.prepare(
+    "SELECT COALESCE(SUM(amount_cents), 0) AS n FROM bank_service_credential_spending WHERE credential_id = ? AND day_key = ?",
+  )
+    .bind(row.id, dayKey)
+    .first<{ n: number }>();
+  const appSpent = await e.DB.prepare(
+    "SELECT COALESCE(SUM(amount_cents), 0) AS n FROM bank_company_app_spending WHERE grant_id = ? AND day_key = ?",
+  )
+    .bind(row.id, dayKey)
+    .first<{ n: number }>();
+  const dailySpentCents = Number(coreSpent?.n ?? 0) + Number(appSpent?.n ?? 0);
+  return {
+    id: row.id,
+    name: row.name,
+    keyPrefix: row.key_prefix,
+    ownerType: row.owner_type,
+    ownerId: row.owner_id,
+    allowedAccountIds: row.allowed_account_ids_json ? JSON.parse(row.allowed_account_ids_json) : null,
+    scopes: JSON.parse(row.scopes_json),
+    maxTransferCents: row.max_transfer_cents,
+    dailyBudgetCents: row.daily_budget_cents,
+    dailySpentCents,
+    dailyRemainingCents: Math.max(0, row.daily_budget_cents - dailySpentCents),
+    state: row.state,
+    expiresAt: row.expires_at,
+    createdAt: row.created_at,
+    lastUsedAt: row.last_used_at,
+    usageCount: row.usage_count,
+  };
 }
