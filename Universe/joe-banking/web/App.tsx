@@ -1,3 +1,5 @@
+import { CheckoutPage } from "./CheckoutPage";
+import { GatewayPortal } from "./GatewayPortal";
 import {CompanyPayroll} from "./CompanyPayroll";
 import {BankPlanCheckout,ProgramNotices} from "./ProgramAccess";
 import { ReleasePrograms } from "./ReleasePrograms";
@@ -7,7 +9,7 @@ import { MyCompany } from "./CompanyWorkspace";
 import { RulesReader } from "./RulesReader";
 import { MemberGovernance } from "./MemberGovernance";
 import { DirectPayments, PublicPaymentSummary } from "./ReceivingPayments";
-import { bankPageForPath, bankPagePath, type BankPage as Page } from "./routes";
+import { BANK_DOCS_BASE, bankDocUrl, bankPageForPath, bankPagePath, type BankPage as Page } from "./routes";
 import { stockAccountUrl } from "../../shared/economy/links";
 import {
   useCallback,
@@ -20,6 +22,7 @@ import {
   Activity as ActivityIcon,
   Building2,
   Bell,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -34,7 +37,6 @@ import {
   MoreHorizontal,
   Send,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
   Wallet,
   X,
@@ -56,6 +58,7 @@ const navigation: Array<{ title: Page; icon: LucideIcon }> = [
   { title: "Account Balance", icon: Wallet },
   { title: "Transaction", icon: Send },
   { title: "My Company", icon: Building2 },
+  { title: "Subscriptions & Billing", icon: ShieldCheck },
   { title: "Notices & Agreements", icon: ShieldCheck },
   { title: "Tax Bills", icon: ActivityIcon },
   { title: "Assistance", icon: Coins },
@@ -71,7 +74,12 @@ const labels: Record<Wire["status"], string> = {
 };
 
 export default function App() {
-  if (window.location.pathname.replace(/\/+$/, "") === "/rules") return <RulesReader />;
+  const cleanPath = window.location.pathname.replace(/\/+$/, "");
+  if (cleanPath === "/rules") return <RulesReader />;
+  const embedMatch = /^\/embed\/checkout\/([A-Za-z0-9_-]+)$/.exec(cleanPath);
+  if (embedMatch) return <CheckoutPage sessionId={embedMatch[1]} embedded />;
+  const checkoutMatch = /^\/checkout\/([A-Za-z0-9_-]+)$/.exec(cleanPath);
+  if (checkoutMatch) return <CheckoutPage sessionId={checkoutMatch[1]} />;
   return <BankApp />;
 }
 
@@ -81,6 +89,7 @@ function BankApp() {
   const [history, setHistory] = useState<Activity[]>([]);
   const [wireList, setWireList] = useState<Wire[]>([]);
   const [page, setPage] = useState<Page>(() => bankPageForPath(window.location.pathname));
+  const [txTab, setTxTab] = useState<"direct" | "wire">("direct");
   const [menu, setMenu] = useState(false);
   const [profile, setProfile] = useState(false);
   const [error, setError] = useState("");
@@ -266,13 +275,9 @@ function BankApp() {
       <div className="welcome">
         <header>
           <Brand />
-          <span className="eyebrow">PART OF THE JOE UNIVERSE</span>
         </header>
         <main className="welcome-main">
           <div className="welcome-story">
-            <span className="tag">
-              <Sparkles size={14} /> YOUR UNIVERSE. YOUR JOELLARS.
-            </span>
             <h1>
               A home for
               <br />
@@ -291,16 +296,8 @@ function BankApp() {
                 <strong>Connected through JoeAuth.</strong>
               </span>
             </div>
-            <div className="orbit" aria-hidden="true">
-              <div className="orbit-ring" />
-              <div className="orbit-center">J$</div>
-              <span className="orbit-dot" />
-            </div>
           </div>
           <section className="signin-card">
-            <div className="icon-tile">
-              <Landmark size={26} />
-            </div>
             <h2>Welcome to Joe Banking</h2>
             <p>Your account, at home in the Joe Universe.</p>
             <p><a href="/rules">Read the public rules & policies draft</a></p>
@@ -386,21 +383,12 @@ function BankApp() {
         </nav>
         <div className="sidebar-bottom">
           <a className="rules-nav-link" href="/rules">Rules & policies</a>
-          <div className="universe-card">
-            <div className="mini-mark">J</div>
-            <p>
-              A whole universe.
-              <br />
-              <strong>One Joe identity.</strong>
-            </p>
-            <ShieldCheck size={16} />
-          </div>
+          <a className="rules-nav-link" href={BANK_DOCS_BASE} target="_blank" rel="noopener noreferrer">
+            User manual <ExternalLink size={13} />
+          </a>
           <p className="simulation-copy">
-            An economy of imagination.
-            <br />
-            J$ has no real-world value.
+            J$ is fictional and has no real-world value.
           </p>
-          <span className="sidebar-foot">JOETRADE / JOE BANKING</span>
         </div>
       </aside>
       <div className="main-shell">
@@ -413,14 +401,6 @@ function BankApp() {
               onClick={() => setMenu(!menu)}
             >
               <Menu size={21} />
-            </button>
-            <button
-              className="universe-back"
-              disabled
-              title="The Joe Universe homepage is not online yet."
-            >
-              <span className="universe-symbol">✦</span> Back to Universe{" "}
-              <ExternalLink size={13} />
             </button>
           </div>
           <div className="topbar-right">
@@ -506,12 +486,6 @@ function BankApp() {
             <>
               <div className="page-heading">
                 <div>
-                  <p className="eyebrow">
-                    JOE BANKING /{" "}
-                    {page === "Account Balance"
-                      ? "OVERVIEW"
-                      : page.toUpperCase()}
-                  </p>
                   <h1>
                     {page === "Account Balance"
                       ? `Good to see you, ${member.display_name.split(" ")[0]}.`
@@ -538,14 +512,25 @@ function BankApp() {
                               : "Room for your next chapter."}
                   </p>
                 </div>
-                {page === "Account Balance" && (
-                  <button
-                    className="button primary"
-                    onClick={() => navigate("Transaction")}
+                <div className="page-heading-actions">
+                  <a
+                    className="docs-link-btn"
+                    href={bankDocUrl(page)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`Open ${page} guide in the JoeBank User Manual`}
                   >
-                    <Send size={16} /> Send J$
-                  </button>
-                )}
+                    <BookOpen size={14} /> Guide
+                  </a>
+                  {page === "Account Balance" && (
+                    <button
+                      className="button primary"
+                      onClick={() => navigate("Transaction")}
+                    >
+                      <Send size={16} /> Send J$
+                    </button>
+                  )}
+                </div>
               </div>
               {member.status === "frozen" && (
                 <div className="message error" role="status">
@@ -649,7 +634,6 @@ function BankApp() {
                           <TrendingUp size={22} />
                         </div>
                         <div>
-                          <span className="eyebrow">ACROSS YOUR UNIVERSE</span>
                           <h3>JOE Stock Exchange</h3>
                           <p>
                             View your investments and company shares with this
@@ -682,37 +666,60 @@ function BankApp() {
               )}
               {page === "Company payment" && window.location.pathname.startsWith("/pay/plan/") && <BankPlanCheckout id={window.location.pathname.split("/")[3]??"invalid"} csrf={auth?.csrf_token??null} onChanged={load}/> }
               {page === "Company payment" && balance && !window.location.pathname.startsWith("/pay/plan/") && <DirectPayments key={`${member.id}:${window.location.pathname}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} linkId={window.location.pathname.startsWith("/pay/request/")?undefined:window.location.pathname.split("/")[2] ?? "invalid"} requestId={window.location.pathname.startsWith("/pay/request/")?window.location.pathname.split("/")[3]??"invalid":undefined} onChanged={load} />}
-              {page === "Transaction" && balance && <DirectPayments key={`receiving:${member.id}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} onChanged={load} />}
               {page === "Transaction" && balance && (
-                <div className="transaction-grid">
-                  <SendForm
-                    key={member.id}
-                    csrf={auth?.csrf_token ?? null}
-                    available={balance.available_cents}
-                    frozen={member.status !== "active"}
-                    onSent={async () => {
-                      setNotice(
-                        "Wire sent. Your J$ is held until the receiver decides.",
-                      );
-                      await load();
-                    }}
-                  />
-                  <section className="panel">
-                    <div className="section-heading">
-                      <div>
-                        <h2>Wire activity</h2>
-                        <p>Pending and completed transfers.</p>
-                      </div>
-                      <MoreHorizontal size={20} />
+                <>
+                  <div className="page-tabs" role="tablist" aria-label="Transaction type">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={txTab === "direct"}
+                      onClick={() => setTxTab("direct")}
+                    >
+                      Pay company &amp; bank
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={txTab === "wire"}
+                      onClick={() => setTxTab("wire")}
+                    >
+                      Member wires
+                    </button>
+                  </div>
+                  {txTab === "direct" ? (
+                    <DirectPayments key={`receiving:${member.id}`} csrf={auth?.csrf_token ?? null} available={balance.available_cents} onChanged={load} />
+                  ) : (
+                    <div className="transaction-grid">
+                      <SendForm
+                        key={member.id}
+                        csrf={auth?.csrf_token ?? null}
+                        available={balance.available_cents}
+                        frozen={member.status !== "active"}
+                        onSent={async () => {
+                          setNotice(
+                            "Wire sent. Your J$ is held until the receiver decides.",
+                          );
+                          await load();
+                        }}
+                      />
+                      <section className="panel">
+                        <div className="section-heading">
+                          <div>
+                            <h2>Wire activity</h2>
+                            <p>Pending and completed transfers.</p>
+                          </div>
+                          <MoreHorizontal size={20} />
+                        </div>
+                        <WireList
+                          wires={wireList}
+                          customerId={member.id}
+                          busy={busy || member.status !== "active"}
+                          resolve={resolve}
+                        />
+                      </section>
                     </div>
-                    <WireList
-                      wires={wireList}
-                      customerId={member.id}
-                      busy={busy || member.status !== "active"}
-                      resolve={resolve}
-                    />
-                  </section>
-                </div>
+                  )}
+                </>
               )}
               {page === "Inbox" && <CompanyPayroll csrf={auth?.csrf_token??null} onChanged={load}/>}
               {page === "Inbox" && <ProgramNotices/>}
@@ -751,6 +758,7 @@ function BankApp() {
                 />
               )}
               {page === "My Company" && <MyCompany available={balance?.available_cents ?? 0} key={member.id} memberId={member.id} csrf={auth?.csrf_token ?? null} onChanged={load} />}
+              {page === "Subscriptions & Billing" && <GatewayPortal csrf={auth?.csrf_token ?? null} />}
               {["Notices & Agreements", "Tax Bills", "Assistance"].includes(page) && <MemberGovernance key={`${member.id}:${page}`} memberId={member.id} csrf={auth?.csrf_token ?? null} section={page === "Tax Bills" ? "bills" : page === "Assistance" ? "assistance" : "cases"} />}
             </>
           )}

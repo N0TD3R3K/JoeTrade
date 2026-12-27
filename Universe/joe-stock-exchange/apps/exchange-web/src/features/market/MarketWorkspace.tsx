@@ -1,6 +1,10 @@
 import type { Asset, MarketComment, NewsEvent, PricePoint, UserPreferences, MarketHistory } from "@joese/contracts";
-import { formatJoellars, formatPercent, formatMarketTime } from "@joese/ui";
-import { ArrowDownRight, ArrowUpRight, Building2, Clock3, ExternalLink, Info, ShieldCheck } from "lucide-react";
+import {
+  formatJoellars,
+  formatPercent,
+  formatMarketTime,
+} from "@joese/ui";
+import { ArrowDownRight, ArrowUpRight, Clock3, ExternalLink, Info } from "lucide-react";
 import { useEffect, useState } from "react";
 import { parseLimitPriceCents } from "../../../../../../shared/releases/market-v101";
 import { NewsAndComments } from "../joe-wire/NewsAndComments";
@@ -74,7 +78,7 @@ export function MarketWorkspace({ asset, points, news, comments, preferences, ma
       {asset.priceModel==="trade"&&<div className="market-stat-strip"><div><span>Best bid</span><strong>{asset.bestBidCents==null?"—":formatJoellars(asset.bestBidCents)}</strong></div><div><span>Best ask</span><strong>{asset.bestAskCents==null?"—":formatJoellars(asset.bestAskCents)}</strong></div><div><span title="An estimate based on order depth and news. It is not a trade or a guaranteed price.">Indicative estimate (?)</span><strong>{asset.indicativePriceCents==null?"—":formatJoellars(asset.indicativePriceCents)}</strong></div><div><span>Session rule</span><strong>{asset.dailyHalt?"Halted until next session":asset.type==="stock"?(asset.firstPublicSession?"±20% from previous close; first session exempt":"±20%; first public session exempt"):"No stock daily band"}</strong></div></div>}
       <section className="chart-card">
         <div className="chart-toolbar">
-          <div><span className="eyebrow">PRICE FLUCTUATION</span><h2>{range === "1D" ? "Today's movement" : `${range} performance`}</h2></div>
+          <div><h2>{range === "1D" ? "Today's movement" : `${range} performance`}</h2></div>
           <div className="segmented">{["1D", "1W", "1M", "ALL"].map((value) => <button key={value} className={range === value ? "active" : ""} onClick={() => setRange(value as MarketHistory["range"])}>{value}</button>)}</div>
         </div>
         {asset.priceModel==="trade"?<TradeCandles ticker={asset.ticker} range={range} revision={asset.quoteAsOf??asset.updatedAt} growthColor={preferences.growthColor} fallColor={preferences.fallColor}/>:<><PriceChart points={points} positive={positive} growthColor={preferences.growthColor} fallColor={preferences.fallColor} /><p className="chart-note">Legacy quote history. Settled-trade candles become available after the reviewed market cutover.</p></>}
@@ -83,7 +87,7 @@ export function MarketWorkspace({ asset, points, news, comments, preferences, ma
 
       <section className="trade-and-about">
         <article className="company-card">
-          <div className="section-heading"><div><span className="eyebrow">COMPANY PROFILE</span><h2>About {asset.name}</h2></div><Building2 size={20} /></div>
+          <div className="section-heading"><div><h2>About {asset.name}</h2></div></div>
           <p className="company-lede">{asset.description}</p>
           <p>{asset.companyDetails.overview}</p>
           <dl className="company-facts">
@@ -94,11 +98,10 @@ export function MarketWorkspace({ asset, points, news, comments, preferences, ma
           </dl>
           {asset.companyDetails.focus && <div className="focus-tags">{asset.companyDetails.focus.map((focus) => <span key={focus}>{focus}</span>)}</div>}
           {asset.companyDetails.projectUrl && <a className="project-link" href={asset.companyDetails.projectUrl} target="_blank" rel="noreferrer">View project <ExternalLink size={14} /></a>}
-          <div className="fictional-notice"><ShieldCheck size={18} /><span><strong>Simulation listing</strong>This listing is fictional and carries no real-world ownership or cash value.</span></div>
         </article>
 
         <aside className="trade-ticket">
-          <span className="eyebrow">ORDER TICKET</span>
+          <h2>Order ticket</h2>
           <div className="trade-side"><button className={side === "buy" ? "buy active" : ""} onClick={() => setSide("buy")}>Buy</button><button className={side === "sell" ? "sell active" : ""} onClick={() => setSide("sell")}>Sell</button></div>
           <label><span>Quantity</span><input value={quantity} onChange={(event) => setQuantity(event.target.value)} inputMode="decimal" /></label>
           <label><span>{side === "buy" ? "Maximum buy price per share (J$)" : "Minimum sell price per share (J$)"}</span><input value={limitPrice} onChange={e=>setLimitPrice(e.target.value)} inputMode="decimal" /></label>

@@ -44,10 +44,13 @@ export function MyCompany({ csrf, memberId, onChanged, available }: { available:
   };
   useEffect(() => { void load(); }, []);
   const [selected, setSelected] = useState(""),
+    [showCreate, setShowCreate] = useState(false),
+    [section, setSection] = useState<"overview" | "payments" | "people" | "operations" | "services">("overview"),
     [busy, setBusy] = useState(false),
     [actionError, setActionError] = useState(""),
     [notice, setNotice] = useState("");
   const company = companies.find((c) => c.id === selected) ?? companies[0];
+  const activeSection = company?.bank?.manager ? section : "overview";
   const perform = async (action: () => Promise<unknown>, message: string) => {
     setBusy(true);
     setActionError("");
@@ -59,7 +62,7 @@ export function MyCompany({ csrf, memberId, onChanged, available }: { available:
           ? (result.reason ?? "The operation remains pending.")
           : message,
       );
-      if(result?.state === "created" && result.id?.startsWith("private_"))setSelected(result.id);
+      if(result?.state === "created" && result.id?.startsWith("private_")){setSelected(result.id);setShowCreate(false);}
       await Promise.all([load(), onChanged()]);
     } catch (e) {
       setActionError((e as Error).message);
@@ -83,14 +86,36 @@ export function MyCompany({ csrf, memberId, onChanged, available }: { available:
   }
   return (
     <section className="workspace-page company-workspace">
-      <div className="workspace-heading">
-        <span className="workspace-eyebrow">OWNERSHIP & REVENUE</span>
-        <h2>Company workspace</h2>
-        <p>
-          Run a private business with a separate bank account, or view companies you founded and settled frozen-share ownership. Ordinary stock-market investments stay in your portfolio.
-        </p>
-      </div>
-      <V2Form title="Create a private company" disabled={busy} button="Create separate company account" onSubmit={d=>perform(()=>economyAction("member","private.create",{name:d.get("name"),handle:d.get("handle"),description:d.get("description"),consent:d.get("consent")==="on"}),"Your private company is ready.")}><p>Start without a stock listing, share issue, fee or automatic funding. Company money stays separate from your personal cash.</p><Field name="name" title="Company name"/><Field name="handle" title="Public company handle (3–40 letters, numbers or hyphens; start with a letter)"/><Field name="description" title="Public description of the company and its services" type="textarea"/><Consent title="I understand that this creates a zero-balance private company, with no stock listing or new J$."/></V2Form>
+      {companies.length > 0 && (
+        <div className="company-toolbar">
+          <label className="economy-company-select">
+            Your company
+            <select
+              value={company?.id ?? ""}
+              onChange={(e) => setSelected(e.target.value)}
+            >
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.companyKind === "private" ? "Private" : c.ticker} · {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="company-toolbar-actions">
+            <button
+              type="button"
+              onClick={() => setShowCreate((open) => !open)}
+            >
+              {showCreate ? "Hide new company form" : "+ New private company"}
+            </button>
+          </div>
+        </div>
+      )}
+      {(showCreate || (!loading && !companies.length)) && (
+        <section className="workspace-card">
+          <V2Form title="Create a private company" disabled={busy} button="Create separate company account" onSubmit={d=>perform(()=>economyAction("member","private.create",{name:d.get("name"),handle:d.get("handle"),description:d.get("description"),consent:d.get("consent")==="on"}),"Your private company is ready.")}><p>Start without a stock listing, share issue, fee or automatic funding. Company money stays separate from your personal cash.</p><Field name="name" title="Company name"/><Field name="handle" title="Public company handle (3–40 letters, numbers or hyphens; start with a letter)"/><Field name="description" title="Public description of the company and its services" type="textarea"/><Consent title="I understand that this creates a zero-balance private company, with no stock listing or new J$."/></V2Form>
+        </section>
+      )}
       {loading&&!companies.length&&<p>Loading company reports… You can still create a private company.</p>}
       {exchangeWarning&&<p role="status" className="economy-alert">Listed-company reports are temporarily unavailable: {exchangeWarning} Private company accounts and Banking payments remain available.</p>}
       {(error || actionError) && (
@@ -110,20 +135,30 @@ export function MyCompany({ csrf, memberId, onChanged, available }: { available:
         </div>
       ) : (
         <>
-          <label className="economy-company-select">
-            Your company
-            <select
-              value={company.id}
-              onChange={(e) => setSelected(e.target.value)}
-            >
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.companyKind === "private" ? "Private" : c.ticker} · {c.name}
-                </option>
+          {company.bank?.manager && (
+            <div className="page-tabs" role="tablist" aria-label="Company sections">
+              {([
+                ["overview", "Overview"],
+                ["payments", "Payments & links"],
+                ["people", "People & payroll"],
+                ["operations", "Operations & contracts"],
+                ["services", "Services & listing"],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeSection === key}
+                  onClick={() => setSection(key)}
+                >
+                  {label}
+                </button>
               ))}
-            </select>
-          </label>
-          <div className="economy-metrics">
+            </div>
+          )}
+          {activeSection === "overview" && (
+            <>
+              <div className="economy-metrics">
             {company.companyKind !== "private" && <Metric
               label="Market capitalization"
               value={money(company.marketCapCents)}
@@ -233,22 +268,23 @@ export function MyCompany({ csrf, memberId, onChanged, available }: { available:
               locked capital are reported separately from share market value.
             </p>
           )}
-          {company.bank?.manager && !!company.bank.commitments?.length && <section className="workspace-card">
+          {activeSection === "overview" && company.bank?.manager && !!company.bank.commitments?.length && <section className="workspace-card">
             <h2>Outstanding company commitments</h2>
             <p>Amounts owed, counted once against new spending. A pending refund has not yet reached its customer.</p>
             {company.bank.commitments.map((item) => <div className="economy-line" key={item.id}>
               <span>{item.kind} · {item.source_reference}</span><strong>{money(item.amount_cents)}</strong>
             </div>)}
           </section>}
-          {company.bank?.manager && <CompanyReceiving key={`receiving:${company.id}`} companyId={company.id} csrf={csrf} memberId={memberId} available={available} onChanged={async()=>{await load();await onChanged();}}/>}
-          {company.bank?.manager && (
+            </>
+          )}
+          {activeSection === "payments" && company.bank?.manager && <CompanyReceiving key={`receiving:${company.id}`} companyId={company.id} csrf={csrf} memberId={memberId} available={available} onChanged={async()=>{await load();await onChanged();}}/>}
+          {activeSection === "operations" && company.bank?.manager && (
             <CompanyBusiness key={company.id} companyId={company.id} csrf={csrf} memberId={memberId} />
           )}
-          {company.bank?.manager&&<CompanyPayroll companyId={company.id} csrf={csrf} onChanged={load}/>}
-          {company.bank?.manager&&<CompanyAppAccess key={`apps:${company.id}`} companyId={company.id} csrf={csrf}/>}
-          {company.bank?.manager&&<CompanyAdmission key={`admission:${company.id}`} companyId={company.id} memberId={memberId} csrf={csrf} onChanged={async()=>{await load();await onChanged();}}/>}
-          {company.bank?.manager && (
-            <div className="company-manager-grid">
+          {activeSection === "people" && company.bank?.manager&&<CompanyPayroll companyId={company.id} csrf={csrf} onChanged={load}/>}
+          {activeSection === "services" && company.bank?.manager&&<CompanyAppAccess key={`apps:${company.id}`} companyId={company.id} csrf={csrf}/>}
+          {activeSection === "services" && company.bank?.manager&&<CompanyAdmission key={`admission:${company.id}`} companyId={company.id} memberId={memberId} csrf={csrf} onChanged={async()=>{await load();await onChanged();}}/>}
+          {activeSection === "services" && company.bank?.manager && (
               <section className="workspace-card">
                 <h2>Services & plans</h2>
                 <p>
@@ -364,6 +400,8 @@ export function MyCompany({ csrf, memberId, onChanged, available }: { available:
                 ))}
                 <FixedBillingReplacement plans={company.bank.plans??[]} csrf={csrf} onChanged={load}/>
               </section>
+          )}
+          {activeSection === "people" && company.bank?.manager && (
               <section className="workspace-card">
                 <h2>Employees & revenue allocation</h2>
                 <p>
@@ -506,7 +544,6 @@ export function MyCompany({ csrf, memberId, onChanged, available }: { available:
                   </form>
                 </details>
               </section>
-            </div>
           )}
         </>
       )}

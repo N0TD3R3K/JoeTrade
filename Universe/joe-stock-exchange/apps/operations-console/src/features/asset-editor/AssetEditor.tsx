@@ -103,7 +103,6 @@ export function AssetEditor({ assets, onSave, onAddListing }: Props) {
         )}
         <div className="form-title">
           <div>
-            <span className="eyebrow">LISTING EDITOR</span>
             <h2>
               {draft.ticker} · {draft.name}
             </h2>

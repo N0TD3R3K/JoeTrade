@@ -152,7 +152,6 @@ export function BankEconomyDesk() {
     <div className="bank-economy-desk">
       <header className="bank-section-header">
         <div>
-          <span className="eyebrow">JOE BANK</span>
           <h1>Economy & circulation</h1>
           <p>Reserve, weekly rates, approved lending and member income.</p>
         </div>

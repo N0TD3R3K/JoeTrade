@@ -436,7 +436,6 @@ function ConsoleLogin({
       <section>
         <span className="console-brand-mark large">J</span>
         <div>
-          <span className="eyebrow">RESTRICTED SYSTEM</span>
           <h1>Market Operations Console</h1>
           <p>
             Structured market events, listing details, member administration,
@@ -453,7 +452,6 @@ function ConsoleLogin({
       </section>
       <main>
         <div>
-          <span className="eyebrow">AUTHORIZED ACCESS</span>
           <h2>Operator sign in</h2>
           <p>Use an operator or administrator account.</p>
           <label>

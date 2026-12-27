@@ -28,7 +28,6 @@ export function BankRate() {
   }, []);
   return (
     <section className="panel banking-products">
-      <span className="eyebrow">WEEKLY JOE RATE</span>
       <h2>
         {loading
           ? "Loading weekly Joe Rate…"

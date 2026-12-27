@@ -557,6 +557,9 @@ export async function netTaxPaid(
 }
 export async function bankComponent(e: Context["e"], now: number) {
   const installed=await (await import("./release-v101")).releaseInstalled(e);
+  const coreInstalled=await (await import("../transactions/config")).transactionCoreInstalled(e);
+  const registryRows=coreInstalled?await all(e,"SELECT account_id,owner_type,account_type FROM bank_account_registry"):[];
+  const registryMap=new Map(registryRows.map(r=>[String(r.account_id),r]));
   const newSavings=installed?await all(e,"SELECT account_id FROM bank_savings_contracts"):[];
   const newLoans=installed?await all(e,"SELECT receivable_account_id,obligation_account_id FROM bank_credit_contracts"):[];
   const savingsIds=new Set(newSavings.map(s=>s.account_id));
@@ -610,15 +613,18 @@ export async function bankComponent(e: Context["e"], now: number) {
   const nonCashLoans = await all(e, "SELECT id FROM bank_loan_contracts");
   const excluded = new Set(["demo-opening-clearing", "economy-issuance", ...nonCashLoans.flatMap((l) => [`${l.id}:receivable`, `${l.id}:obligation`]),...newLoans.flatMap(l=>[l.receivable_account_id,l.obligation_account_id])]);
   const companyCapital=accounts.filter(a=>a.purpose==="company_capital");
-  const classified = new Set([...allMembers, ...company, ...deposits].map((a) => a.id));
+  const coreMemberCheck=accounts.filter(a=>{const reg=registryMap.get(a.id);return reg?.owner_type==="member"&&reg.account_type!=="savings"&&a.account_kind!=="transaction";});
+  const coreMemberSavings=accounts.filter(a=>{const reg=registryMap.get(a.id);return reg?.owner_type==="member"&&reg.account_type==="savings";});
+  const coreCompanyAccounts=accounts.filter(a=>{const reg=registryMap.get(a.id);return reg?.owner_type==="company"&&!company.some(c=>c.id===a.id);});
+  const classified = new Set([...allMembers, ...company, ...deposits, ...coreMemberCheck, ...coreMemberSavings, ...coreCompanyAccounts].map((a) => a.id));
   for (const id of ["economy-reserve", "joese-capital", "joese-clearing"]) classified.add(id);
   for(const a of companyCapital)classified.add(a.id);
   const other = accounts.filter((a) => (a.role !== "member" && !a.joe_auth_user_id) && a.customer_id && !classified.has(a.id));
   for (const a of other) classified.add(a.id);
   const unknown = accounts.filter((a) => !classified.has(a.id) && !excluded.has(a.id) && a.purpose !== "issuance" && a.purpose !== "loan_receivable" && a.posted_cents !== 0);
-  const buckets = { P: sum(allMembers, "posted_cents"), C: sum(company, "posted_cents"), R: reserve?.posted_cents ?? null,
+  const buckets = { P: sum(allMembers, "posted_cents")+sum(coreMemberCheck,"posted_cents"), C: sum(company, "posted_cents")+sum(coreCompanyAccounts,"posted_cents"), R: reserve?.posted_cents ?? null,
     K: (accounts.find((a) => a.id === "joese-capital")?.posted_cents ?? 0)+sum(companyCapital,"posted_cents"), X: accounts.find((a) => a.id === "joese-clearing")?.posted_cents ?? 0,
-    D: sum(deposits, "posted_cents"), O: sum(other, "posted_cents") };
+    D: sum(deposits, "posted_cents")+sum(coreMemberSavings,"posted_cents"), O: sum(other, "posted_cents") };
   const totalCurrency = unknown.length || buckets.R == null ? null : Object.values(buckets).reduce<number>((n,v) => n + (v ?? 0), 0);
   const metrics = {
     globalCurrencyCents: totalCurrency, classificationState: unknown.length ? "review_required" : buckets.R == null ? "reserve_uninitialized" : "complete",

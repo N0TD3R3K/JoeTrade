@@ -29,8 +29,7 @@
   min-height: 76px;
   padding: 14px max(24px, calc((100vw - 1220px) / 2));
   border-bottom: 1px solid #252b34;
-  background: #0b0e13f5;
-  backdrop-filter: blur(14px);
+  background: #0b0e13;
 }
 .guide-brand {
   display: flex;

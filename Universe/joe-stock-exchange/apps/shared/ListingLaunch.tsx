@@ -79,7 +79,6 @@ export function ListingLaunch({
       >
         <header>
           <div>
-            <span className="eyebrow">COMPANY LAUNCH</span>
             <h2 id="listing-title">Add a listing</h2>
           </div>
           <button

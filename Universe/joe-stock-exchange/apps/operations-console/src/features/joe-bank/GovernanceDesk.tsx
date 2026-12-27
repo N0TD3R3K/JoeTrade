@@ -20,7 +20,7 @@ export function GovernanceDesk() {
   useEffect(() => { void load(); }, []);
   const run = async (action: string, input: unknown) => { setBusy(true); setError(""); setNotice(""); try { const r = await economyAction("console", action, input) as Row; setNotice(r.reason ?? `Recorded: ${String(r.state ?? "complete").replaceAll("_", " ")}.`); await load(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } };
   const can = (p: string) => Boolean(data?.permissions.includes(p));
-  return <div className="bank-economy-desk governance-desk"><header className="bank-section-header"><div><span className="eyebrow">JOE BANKING / GOVERNANCE</span><h1>Rules, company review & cases</h1><p>Published authority, independent decisions and funded public spending.</p></div><button disabled={busy} onClick={() => void load()}>Refresh</button></header>
+  return <div className="bank-economy-desk governance-desk"><header className="bank-section-header"><div><h1>Rules, company review & cases</h1><p>Published authority, independent decisions and funded public spending.</p></div><button disabled={busy} onClick={() => void load()}>Refresh</button></header>
     {error && <p className="bank-alert" role="alert">{error}</p>}{notice && <p className="bank-notice" role="status">{notice}</p>}
     {!data ? <p>Loading reviewed access…</p> : <>
       <section className="bank-panel"><h2>Your authority</h2><p>{data.permissions.length ? data.permissions.join(" · ") : "No additional governance permissions are granted to this staff identity."}</p><p>Existing rate and Banking operations remain in Joe Bank. New privileges require an explicit Banking administrator grant; a report or anomaly never establishes guilt.</p>

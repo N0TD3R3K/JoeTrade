@@ -25,7 +25,6 @@ export function AccountOverview({
   return (
     <section className="workspace-page account-page">
       <div className="workspace-heading">
-        <span className="workspace-eyebrow">YOUR JOE UNIVERSE ACCOUNT</span>
         <h1>Account Overview</h1>
         <p>Your available J$, investments and company shares in one place.</p>
       </div>
@@ -85,7 +84,6 @@ export function MemberNews({ news }: { news: NewsEvent[] }) {
   return (
     <section className="workspace-page">
       <div className="workspace-heading">
-        <span className="workspace-eyebrow">THE JOE WIRE</span>
         <h1>News</h1>
         <p>
           Published events from across the exchange. Rate-operation bulletins
@@ -155,7 +153,6 @@ export function PlannedMemberPage({
   return (
     <section className="workspace-page">
       <div className="workspace-heading">
-        <span className="workspace-eyebrow">MEMBER WORKSPACE</span>
         <h1>Discussion</h1>
         <p>A future space for all members to share their opinions.</p>
       </div>

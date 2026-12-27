@@ -15,7 +15,7 @@ export function EventDesk({ assets, news, onCreate }: Props) {
   return (
     <div className="event-layout">
       <section className="console-card event-composer">
-        <div className="form-title"><div><span className="eyebrow">THE JOE WIRE</span><h2>New structured event</h2><p>Events influence future ticks. This form cannot set a price or percentage directly.</p></div><FilePlus2 size={22} /></div>
+        <div className="form-title"><div><h2>New structured event</h2><p>Events influence future ticks. This form cannot set a price or percentage directly.</p></div><FilePlus2 size={22} /></div>
         <label className="full-field"><span>Headline</span><input value={headline} onChange={(event) => setHeadline(event.target.value)} placeholder="What happened in the Joe Universe?" /></label>
         <label className="full-field"><span>Short lore article</span><textarea className="tall" value={article} onChange={(event) => setArticle(event.target.value)} /></label>
         <div className="console-form-grid three">
@@ -29,7 +29,7 @@ export function EventDesk({ assets, news, onCreate }: Props) {
         <div className="affected-assets"><span>Affected listings</span><div>{assets.map((asset) => <button key={asset.ticker} className={tickers.includes(asset.ticker) ? "active" : ""} onClick={() => toggleTicker(asset.ticker)}>{tickers.includes(asset.ticker) && <Check size={12} />}{asset.ticker}</button>)}</div></div>
         <footer className="form-footer"><span>{done && <><Check size={14} /> Event created</>}</span><button disabled={busy || headline.length < 5 || article.length < 20 || tickers.length === 0 || (status === "scheduled" && !publishAt)} onClick={submit}><Send size={15} />{busy ? "Submitting…" : status === "published" ? "Publish to all members" : status === "scheduled" ? "Schedule event" : "Save draft"}</button></footer>
       </section>
-      <aside className="event-history console-card"><div className="compact-title"><div><span className="eyebrow">RECENT</span><h3>Event desk</h3></div><CalendarClock size={18} /></div>{news.map((item) => <article key={item.id}><div><span className={`status-tag ${item.status}`}>{item.status}</span><span>{item.severity}</span></div><strong>{item.headline}</strong><p>{item.affectedTickers.join(" · ")}</p></article>)}</aside>
+      <aside className="event-history console-card"><div className="compact-title"><div><h3>Event desk</h3></div><CalendarClock size={18} /></div>{news.map((item) => <article key={item.id}><div><span className={`status-tag ${item.status}`}>{item.status}</span><span>{item.severity}</span></div><strong>{item.headline}</strong><p>{item.affectedTickers.join(" · ")}</p></article>)}</aside>
     </div>
   );
 }

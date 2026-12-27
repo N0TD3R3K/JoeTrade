@@ -2,8 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: #000b;
-  backdrop-filter: blur(5px);
+  background: rgba(4, 6, 9, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -19,7 +18,7 @@
   border: 1px solid #343c48;
   border-radius: 16px;
   padding: 28px;
-  box-shadow: 0 25px 100px #0008;
+  box-shadow: var(--shadow);
 }
 .listing-dialog header {
   display: flex;

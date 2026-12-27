@@ -32,7 +32,7 @@
 .rules-reader .rules-index { background: #fff; padding: 16px 20px; border: 1px solid #dce5e0; border-radius: 8px; margin-bottom: 30px; }
 .rules-reader summary { cursor: pointer; font-size: .875rem; font-weight: 600; }
 .rules-reader .rules-index>div { display: grid; gap: 10px; padding-top: 18px; font-size: .875rem; }
-.rules-reader .rules-notice { padding: 20px; background: #fff4df; border-left: 3px solid #c59740; margin: 24px 0; }
+.rules-reader .rules-notice { padding: 20px; background: #fff4df; border: 1px solid #e0c892; border-radius: 8px; margin: 24px 0; }
 .rules-reader .rules-notice p { margin: 10px 0 0; }
 .rules-reader .rules-back { font-size: .875rem; }
 .rules-reader footer { max-width: 1260px; margin: 0 auto; padding: 0 24px 32px; color: #61776c; font-size: .875rem; }

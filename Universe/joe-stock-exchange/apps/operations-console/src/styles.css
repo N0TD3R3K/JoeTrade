@@ -70,7 +70,7 @@ select:focus {
   font-family: Georgia, serif;
   font-size: 21px;
   font-weight: 900;
-  background: linear-gradient(145deg, #ffe6a5, #e9a82b);
+  background: var(--accent);
 }
 .console-brand-mark.large {
   width: 46px;
@@ -112,6 +112,7 @@ select:focus {
   gap: 10px;
   width: 100%;
   padding: 9px 10px;
+  border: 1px solid transparent;
   border-radius: 8px;
   color: var(--muted);
   background: transparent;
@@ -126,8 +127,8 @@ select:focus {
 }
 .console-sidebar nav button.active {
   color: #f3ddb0;
-  background: rgba(242, 191, 86, 0.07);
-  box-shadow: inset 2px 0 var(--accent);
+  background: rgba(242, 191, 86, 0.08);
+  border-color: rgba(242, 191, 86, 0.24);
 }
 .console-sidebar nav button b {
   display: grid;
@@ -196,8 +197,7 @@ select:focus {
   gap: 20px;
   padding: 0 24px;
   border-bottom: 1px solid var(--line-soft);
-  background: rgba(9, 11, 14, 0.93);
-  backdrop-filter: blur(18px);
+  background: #090b0e;
 }
 .console-header > div:first-of-type > span {
   color: var(--dim);
@@ -250,7 +250,6 @@ select:focus {
   height: 6px;
   border-radius: 50%;
   background: var(--growth);
-  box-shadow: 0 0 10px rgba(56, 211, 159, 0.45);
 }
 .console-header-actions > button {
   display: grid;
@@ -269,7 +268,6 @@ select:focus {
   border: 1px solid var(--line-soft);
   border-radius: 13px;
   background: #0f1217;
-  box-shadow: 0 14px 46px rgba(0, 0, 0, 0.16);
 }
 .connected-bank-card {
   width: 100%;
@@ -398,7 +396,8 @@ select:focus {
 }
 .editor-list button.active {
   background: rgba(242, 191, 86, 0.06);
-  box-shadow: inset 2px 0 var(--accent);
+  background: rgba(242, 191, 86, 0.08);
+  border-color: rgba(242, 191, 86, 0.24);
 }
 .listing-dot {
   display: grid;
@@ -507,7 +506,7 @@ select:focus {
   padding: 9px 13px;
   border-radius: 8px;
   color: #17130c;
-  background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+  background: var(--accent);
   font-size: 14px;
   font-weight: 850;
 }

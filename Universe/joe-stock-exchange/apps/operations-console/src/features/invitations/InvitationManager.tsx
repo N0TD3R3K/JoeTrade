@@ -42,7 +42,7 @@ export function InvitationManager({ onCreate }: { onCreate: (input: { maxUses: n
   };
 
   return <section className="console-card invitation-manager">
-    <div className="form-title"><div><span className="eyebrow">CLOSED BETA</span><h2>Create an invitation</h2><p>Issue a limited-use code for approved school-email registration.</p></div><TicketCheck size={21}/></div>
+    <div className="form-title"><div><h2>Create an invitation</h2><p>Issue a limited-use code for approved school-email registration.</p></div><TicketCheck size={21}/></div>
     <div className="invitation-form">
       <label><span>Maximum registrations</span><input type="number" min="1" max="100" value={maxUses} onChange={(event) => setMaxUses(event.target.value)} /></label>
       <label><span>Expires at <small>(optional)</small></span><input type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} /></label>
@@ -50,7 +50,7 @@ export function InvitationManager({ onCreate }: { onCreate: (input: { maxUses: n
     </div>
     {error && <div className="console-inline-error">{error}</div>}
     {created && <div className="invitation-result">
-      <div><span className="eyebrow">SHOWN ONCE</span><strong>Copy this code before leaving the page.</strong><small>{created.maxUses} use{created.maxUses === 1 ? "" : "s"}{created.expiresAt ? ` · expires ${new Date(created.expiresAt).toLocaleString()}` : " · no expiration"}</small></div>
+      <div><strong>Copy this code before leaving the page.</strong><small>{created.maxUses} use{created.maxUses === 1 ? "" : "s"}{created.expiresAt ? ` · expires ${new Date(created.expiresAt).toLocaleString()}` : " · no expiration"}</small></div>
       <div className="invitation-code"><code>{created.code}</code><button onClick={() => void copy()}>{copied ? <Check size={15}/> : <Copy size={15}/>} {copied ? "Copied" : "Copy"}</button></div>
     </div>}
     <p className="invitation-note">Only administrators can create invitations. Recipients must still verify an approved school email, and each person may hold only one account.</p>

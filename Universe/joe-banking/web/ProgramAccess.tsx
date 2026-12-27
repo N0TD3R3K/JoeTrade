@@ -1,27 +1,492 @@
-import {useEffect,useRef,useState} from "react";
-import {api,money,date,parseCents} from "./api";
-import type {ProgramView} from "../../shared/releases/program-view";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, RefreshCw, ShieldOff } from "lucide-react";
+import { api, money, date, parseCents } from "./api";
+import type { ProgramView } from "../../shared/releases/program-view";
 
-export function BankPlanCheckout({id,csrf,onChanged}:{id:string;csrf:string|null;onChanged:()=>Promise<void>}) {
-  const [plan,setPlan]=useState<Record<string,any>|null>(null),[error,setError]=useState(""),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[posted,setPosted]=useState(false),key=useRef(crypto.randomUUID());
-  useEffect(()=>{setPlan(null);setError("");setConsent(false);setPosted(false);key.current=crypto.randomUUID();void api<Record<string,any>>(`/economy/plans/${encodeURIComponent(id)}`).then(setPlan).catch(e=>setError((e as Error).message));},[id]);
-  async function accept(){if(!plan)return;setBusy(true);setError("");try{await api("/economy/commands",{csrf,key:key.current,body:{action:"checkout.accept",input:{planId:plan.id,termsHash:plan.terms_hash,consent:true,...(new URLSearchParams(location.search).get("checkout")?{checkoutId:new URLSearchParams(location.search).get("checkout")}: {})}}});setPosted(true);await onChanged();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
-  return <section className="panel release-programs"><h2>Review company payment</h2>{error&&<p role="alert">{error}</p>}{posted?<p role="status">Payment recorded. {plan?.kind==="subscription"?"Your fixed subscription is active. You can cancel future renewals in Loans & subscriptions.":"The company has received the one-time payment."}</p>:plan?<><h3>{plan.title}</h3><p>Company: {plan.merchant_name}</p><p><strong>{money(plan.amount_cents)}</strong> {plan.kind==="subscription"?`now and every ${plan.interval_days} calendar days until canceled`:"once"}.</p><p className="plan-terms">{plan.terms}</p><p>This payment uses your disposable Banking balance. A changed price requires a new offer and your fresh approval. Canceling stops future charges and preserves the already-paid service period.</p><label className="consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I accept these exact fixed terms and authorize {plan.kind==="subscription"?"this payment and the scheduled renewals":"this one-time payment"}.</label><button disabled={busy||!consent} onClick={()=>void accept()}>{busy?"Recording…":"Confirm payment"}</button></>:!error?<p>Loading fixed terms…</p>:null}</section>;
+export function BankPlanCheckout({
+  id,
+  csrf,
+  onChanged,
+}: {
+  id: string;
+  csrf: string | null;
+  onChanged: () => Promise<void>;
+}) {
+  const [plan, setPlan] = useState<Record<string, any> | null>(null);
+  const [error, setError] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [posted, setPosted] = useState(false);
+  const key = useRef(crypto.randomUUID());
+
+  useEffect(() => {
+    setPlan(null);
+    setError("");
+    setConsent(false);
+    setPosted(false);
+    key.current = crypto.randomUUID();
+    void api<Record<string, any>>(`/economy/plans/${encodeURIComponent(id)}`)
+      .then(setPlan)
+      .catch((e) => setError((e as Error).message));
+  }, [id]);
+
+  async function accept() {
+    if (!plan) return;
+    setBusy(true);
+    setError("");
+    try {
+      const checkout = new URLSearchParams(location.search).get("checkout");
+      await api("/economy/commands", {
+        csrf,
+        key: key.current,
+        body: {
+          action: "checkout.accept",
+          input: {
+            planId: plan.id,
+            termsHash: plan.terms_hash,
+            consent: true,
+            ...(checkout ? { checkoutId: checkout } : {}),
+          },
+        },
+      });
+      setPosted(true);
+      await onChanged();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel release-programs">
+      <h2>Review company payment</h2>
+      {error && (
+        <p role="alert" className="gateway-error">
+          {error}
+        </p>
+      )}
+      {posted ? (
+        <p role="status" className="checkout-status is-success">
+          Payment recorded.{" "}
+          {plan?.kind === "subscription"
+            ? "Your fixed subscription is active. You can cancel future renewals in Subscriptions & Billing."
+            : "The company has received the one-time payment."}
+        </p>
+      ) : plan ? (
+        <>
+          <h3>{plan.title}</h3>
+          <p>Company: {plan.merchant_name}</p>
+          <p>
+            <strong>{money(plan.amount_cents)}</strong>{" "}
+            {plan.kind === "subscription"
+              ? `now and every ${plan.interval_days} calendar days until canceled`
+              : "once"}
+            .
+          </p>
+          <p className="plan-terms">{plan.terms}</p>
+          <p>
+            This payment uses your disposable Banking balance. A changed price
+            requires a new offer and your fresh approval. Canceling stops future
+            charges and preserves the already-paid service period.
+          </p>
+          <label className="consent">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
+            <span>
+              I accept these exact fixed terms and authorize{" "}
+              {plan.kind === "subscription"
+                ? "this payment and the scheduled renewals"
+                : "this one-time payment"}
+              .
+            </span>
+          </label>
+          <button
+            className="btn-primary"
+            disabled={busy || !consent}
+            onClick={() => void accept()}
+          >
+            {busy ? "Recording…" : "Confirm payment"}
+          </button>
+        </>
+      ) : !error ? (
+        <p>Loading fixed terms…</p>
+      ) : null}
+    </section>
+  );
 }
 
-export function ProgramNotices(){
-  const [items,setItems]=useState<ProgramView["notices"]>([]),[error,setError]=useState("");
-  useEffect(()=>{void api<ProgramView>("/economy/v101/me").then(v=>setItems(v.notices??[])).catch(e=>setError((e as Error).message));},[]);
-  return <section className="panel"><h2>Banking notices</h2>{error&&<p role="alert">{error}</p>}{!items.length&&!error&&<p>No loan, savings, admission or billing notices.</p>}{items.map(n=>{const next=/Replacement: ([a-zA-Z0-9:_-]+)/.exec(n.message)?.[1];return <article className="release-position" key={n.id}><p>{n.message}</p><small>{date(n.created_at)} · New York time</small>{next&&<p><a href={`/pay/plan/${encodeURIComponent(next)}`}>Review the new fixed-price offer</a></p>}</article>;})}</section>;
+export function ProgramNotices() {
+  const [items, setItems] = useState<ProgramView["notices"]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    void api<ProgramView>("/economy/v101/me")
+      .then((v) => setItems(v.notices ?? []))
+      .catch((e) => setError((e as Error).message));
+  }, []);
+  return (
+    <section className="panel">
+      <h2>Banking notices</h2>
+      {error && (
+        <p role="alert" className="gateway-error">
+          {error}
+        </p>
+      )}
+      {!items.length && !error && (
+        <p className="gateway-empty">
+          No loan, savings, admission or billing notices.
+        </p>
+      )}
+      {items.map((n) => {
+        const next = /Replacement: ([a-zA-Z0-9:_-]+)/.exec(n.message)?.[1];
+        return (
+          <article className="release-position" key={n.id}>
+            <p>{n.message}</p>
+            <small>{date(n.created_at)} · New York time</small>
+            {next && (
+              <p>
+                <a href={`/pay/plan/${encodeURIComponent(next)}`}>
+                  Review the new fixed-price offer
+                </a>
+              </p>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  );
 }
 
-type Grant={id:string;source_client_id:string;granted_by:string;scopes_json:string;maximum_transfer_cents:number;daily_budget_cents:number;expires_at:number;state:string};
-const labels:Record<string,string>={"profile:read":"Read company profile","accounts:read":"Read company balances","transactions:read":"Read company transaction history","pay":"Send company payments and original-payer refunds","products:manage":"Manage fixed products and checkout links","subscriptions:manage":"Manage consented subscriptions","profile:write":"Edit public description","events:read":"Read company event receipts"};
-export function CompanyAppAccess({companyId,csrf}:{companyId:string;csrf:string|null}){
-  const [view,setView]=useState<{installed:boolean;scopes:string[];grants:Grant[]}|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[client,setClient]=useState(""),[scopes,setScopes]=useState<string[]>([]),[max,setMax]=useState("10.00"),[daily,setDaily]=useState("50.00"),[days,setDays]=useState("30"),[consent,setConsent]=useState(false),keys=useRef(new Map<string,string>()),grantClock=useRef(Math.floor(Date.now()/1000));
-  const load=()=>api<NonNullable<typeof view>>(`/economy/v101/apps?companyId=${encodeURIComponent(companyId)}`).then(setView);
-  useEffect(()=>{void load().catch(e=>setError((e as Error).message));},[companyId]);
-  async function run(action:string,input:unknown){setBusy(true);setError("");const signature=JSON.stringify({action,input});if(!keys.current.has(signature))keys.current.set(signature,crypto.randomUUID());try{await api("/economy/commands",{csrf,key:keys.current.get(signature),body:{action,input}});keys.current.delete(signature);setConsent(false);await load();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
-  const spending=scopes.includes("bank:company:pay");
-  return <section className="workspace-card release-programs"><h2>Company app permissions</h2><p>Approve a JoeAuth application's exact client ID and company permissions. Personal account access is separately consented through JoeAuth. Revoke an existing grant before changing its terms; permissions also stop when the granting manager loses company access.</p>{error&&<p role="alert">{error}</p>}{view?.installed&&<><form className="economy-form" onSubmit={e=>{e.preventDefault();void run("v101.apps.grant",{companyId,clientId:client.trim(),scopes,maximumTransferCents:spending?parseCents(max):0,dailyBudgetCents:spending?parseCents(daily):0,expiresAt:grantClock.current+Number(days)*86400,consent:true});}}><label>JoeAuth client ID<input required value={client} onChange={e=>{setClient(e.target.value);setConsent(false);}}/></label><fieldset><legend>Allowed company actions</legend>{view.scopes.map(scope=><label className="consent" key={scope}><input type="checkbox" checked={scopes.includes(scope)} onChange={e=>{setScopes(s=>e.target.checked?[...s,scope]:s.filter(x=>x!==scope));setConsent(false);}}/>{labels[scope.replace("bank:company:","")]??scope}</label>)}</fieldset>{spending&&<><label>Maximum single payment (J$)<input required inputMode="decimal" value={max} onChange={e=>{setMax(e.target.value);setConsent(false);}}/></label><label>Daily budget (J$, New York day)<input required inputMode="decimal" value={daily} onChange={e=>{setDaily(e.target.value);setConsent(false);}}/></label></>}<label>Expires in days<input type="number" min="1" max="90" value={days} onChange={e=>{setDays(e.target.value);setConsent(false);}} required/></label><label className="consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/>I approve this app's selected actions and any spending limits for this company.</label><button disabled={busy||!consent||!scopes.length}>Grant company access</button></form><h3>Current and revoked grants</h3>{!view.grants.length&&<p>No company apps approved.</p>}{view.grants.map(g=><article className="release-position" key={g.id}><strong>{g.source_client_id}</strong><p>{JSON.parse(g.scopes_json).map((s:string)=>labels[s.replace("bank:company:","")]??s).join(", ")}</p><p>{g.state} · expires {date(g.expires_at)} · payment ceiling {money(g.maximum_transfer_cents)} · daily {money(g.daily_budget_cents)}</p>{g.state==="active"&&<button disabled={busy} onClick={()=>void run("v101.apps.revoke",{id:g.id})}>Revoke immediately</button>}</article>)}</>}</section>;
+type CompanyToken = {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  scopes: string[];
+  maxTransferCents: number;
+  dailyBudgetCents: number;
+  expiresAt: number | null;
+  state: string;
+  createdAt: number;
+  lastUsedAt: number | null;
+};
+
+const SCOPE_GROUPS: Array<{
+  title: string;
+  items: Array<{ key: string; label: string }>;
+}> = [
+  {
+    title: "Company Account",
+    items: [
+      { key: "bank:company:profile:read", label: "Read company profile" },
+      { key: "bank:company:profile:write", label: "Edit public description" },
+      { key: "bank:company:accounts:read", label: "Read company balances" },
+      { key: "bank:company:transactions:read", label: "Read transaction history" },
+      { key: "bank:company:pay", label: "Send payments & refunds" },
+      { key: "bank:company:products:manage", label: "Manage products & checkouts" },
+      { key: "bank:company:subscriptions:manage", label: "Manage subscriptions" },
+      { key: "bank:company:events:read", label: "Read company events" },
+    ],
+  },
+  {
+    title: "Transaction Core",
+    items: [
+      { key: "core:transfers:write", label: "Create & manage transfers" },
+      { key: "core:bills:write", label: "Create & manage bills" },
+      { key: "core:refunds:write", label: "Issue refunds" },
+    ],
+  },
+  {
+    title: "Payment Gateway",
+    items: [
+      { key: "gateway:checkout:write", label: "Checkout sessions" },
+      { key: "gateway:mandates:charge", label: "Charge billing mandates" },
+      { key: "gateway:webhooks:manage", label: "Manage webhooks" },
+    ],
+  },
+];
+
+export function CompanyAppAccess({
+  companyId,
+  csrf,
+}: {
+  companyId: string;
+  csrf: string | null;
+}) {
+  const [tokens, setTokens] = useState<CompanyToken[]>([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState("");
+  const [scopes, setScopes] = useState<string[]>(["bank:company:accounts:read"]);
+  const [max, setMax] = useState("10.00");
+  const [daily, setDaily] = useState("50.00");
+  const [days, setDays] = useState("30");
+  const [permanent, setPermanent] = useState(false);
+  const [issuedKey, setIssuedKey] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const load = () =>
+    api<CompanyToken[]>(
+      `/core/credentials?ownerType=company&ownerId=${encodeURIComponent(companyId)}`,
+    ).then(setTokens);
+
+  useEffect(() => {
+    void load().catch((e) => setError((e as Error).message));
+  }, [companyId]);
+
+  const spending =
+    scopes.includes("bank:company:pay") ||
+    scopes.includes("core:transfers:write") ||
+    scopes.includes("gateway:mandates:charge");
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setIssuedKey(null);
+    setCopied(false);
+    try {
+      const created = await api<{ apiKey: string }>("/core/credentials", {
+        csrf,
+        body: {
+          ownerType: "company",
+          ownerId: companyId,
+          name: name.trim(),
+          scopes,
+          maxTransferCents: spending ? parseCents(max) : 0,
+          dailyBudgetCents: spending ? parseCents(daily) : 0,
+          expiresAt: permanent
+            ? null
+            : Math.floor(Date.now() / 1000) + Number(days) * 86400,
+        },
+      });
+      setIssuedKey(created.apiKey);
+      setName("");
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function action(id: string, kind: "rotate" | "revoke") {
+    setBusy(true);
+    setError("");
+    setIssuedKey(null);
+    setCopied(false);
+    try {
+      const res = await api<{ apiKey?: string }>(
+        `/core/credentials/${encodeURIComponent(id)}/${kind}`,
+        { csrf, body: {} },
+      );
+      if (res.apiKey) setIssuedKey(res.apiKey);
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyIssuedKey() {
+    if (!issuedKey) return;
+    try {
+      await navigator.clipboard.writeText(issuedKey);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <section className="workspace-card release-programs token-manager">
+      <div>
+        <h2>Company API tokens</h2>
+        <p>
+          Create and manage self-maintained JoeBank API tokens (
+          <code>jbk_live_…</code>) for this company. No JoeAuth delegation is
+          required. Tokens stop working immediately when revoked or if the
+          issuing manager loses company access.
+        </p>
+      </div>
+
+      {error && (
+        <p role="alert" className="gateway-error">
+          {error}
+        </p>
+      )}
+
+      {issuedKey && (
+        <div role="status" className="token-secret-banner">
+          <strong>Copy this API token now (shown once)</strong>
+          <div className="token-secret-row">
+            <code>{issuedKey}</code>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => void copyIssuedKey()}
+            >
+              {copied ? <Check size={15} /> : <Copy size={15} />}
+              {copied ? "Copied" : "Copy token"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <form className="economy-form" onSubmit={(e) => void create(e)}>
+        <label>
+          Token name
+          <input
+            required
+            placeholder="e.g. Joe Shop Backend"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+
+        <div className="token-scope-groups">
+          {SCOPE_GROUPS.map((group) => (
+            <fieldset className="token-scope-group" key={group.title}>
+              <legend>{group.title}</legend>
+              {group.items.map((s) => (
+                <label className="consent" key={s.key}>
+                  <input
+                    type="checkbox"
+                    checked={scopes.includes(s.key)}
+                    onChange={(e) =>
+                      setScopes((prev) =>
+                        e.target.checked
+                          ? [...prev, s.key]
+                          : prev.filter((x) => x !== s.key),
+                      )
+                    }
+                  />
+                  <span>{s.label}</span>
+                </label>
+              ))}
+            </fieldset>
+          ))}
+        </div>
+
+        {spending && (
+          <>
+            <label>
+              Maximum single payment (J$)
+              <input
+                required
+                inputMode="decimal"
+                value={max}
+                onChange={(e) => setMax(e.target.value)}
+              />
+            </label>
+            <label>
+              Daily budget (J$, New York day)
+              <input
+                required
+                inputMode="decimal"
+                value={daily}
+                onChange={(e) => setDaily(e.target.value)}
+              />
+            </label>
+          </>
+        )}
+
+        <label className="consent">
+          <input
+            type="checkbox"
+            checked={permanent}
+            onChange={(e) => setPermanent(e.target.checked)}
+          />
+          <span>Permanent (never expires)</span>
+        </label>
+
+        {!permanent && (
+          <label>
+            Expires in days
+            <input
+              type="number"
+              min="1"
+              max="365"
+              value={days}
+              onChange={(e) => setDays(e.target.value)}
+              required
+            />
+          </label>
+        )}
+
+        <button
+          className="btn-primary"
+          disabled={busy || !name.trim() || !scopes.length}
+        >
+          {busy ? "Creating…" : "Create API token"}
+        </button>
+      </form>
+
+      <div>
+        <h3>Active and revoked tokens</h3>
+        {!tokens.length ? (
+          <p className="gateway-empty">No company API tokens created yet.</p>
+        ) : (
+          <div className="token-list">
+            {tokens.map((t) => (
+              <article className="token-card" key={t.id}>
+                <div className="token-card-head">
+                  <strong>{t.name}</strong>
+                  <code>{t.keyPrefix}…</code>
+                  <span
+                    className={`status-pill ${
+                      t.state === "active" ? "is-active" : "is-revoked"
+                    }`}
+                  >
+                    {t.state}
+                  </span>
+                </div>
+                <div className="token-meta">
+                  <span>
+                    {t.expiresAt ? `Expires ${date(t.expiresAt)}` : "Permanent"}
+                  </span>
+                  <span>Max {money(t.maxTransferCents)}</span>
+                  <span>Daily {money(t.dailyBudgetCents)}</span>
+                  {t.lastUsedAt && <span>Last used {date(t.lastUsedAt)}</span>}
+                </div>
+                <div className="token-scope-list">
+                  {t.scopes.map((s) => (
+                    <span className="token-scope-chip" key={s}>
+                      {s}
+                    </span>
+                  ))}
+                </div>
+                {t.state === "active" && (
+                  <div className="token-actions">
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={busy}
+                      onClick={() => void action(t.id, "rotate")}
+                    >
+                      <RefreshCw size={14} />
+                      Rotate token
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      disabled={busy}
+                      onClick={() => void action(t.id, "revoke")}
+                    >
+                      <ShieldOff size={14} />
+                      Revoke immediately
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }

@@ -85,7 +85,6 @@ export function CompanyPosts() {
   return (
     <section className="workspace-page">
       <div className="workspace-heading">
-        <span className="workspace-eyebrow">COMPANY UPDATES</span>
         <h1>Posts</h1>
         <p>
           Progress and information from company developers and shareholders.

@@ -6,19 +6,20 @@ import {economyCommand} from "../src/economy/routes";
 import {V101_POLICY} from "../../shared/releases/v101";
 import {sha256} from "../src/http";
 import {companyAppScopes} from "../src/economy/app-access";
+import {createServiceCredential,revokeServiceCredential,rotateServiceCredential,sessionAuthContext} from "../src/transactions/service-auth";
 import {reserveCapacity} from "../src/economy/release-v101";
 import {bankComponent} from "../src/economy/circulation";
 import type {Customer,Env} from "../src/env";
 import {safeReturnPath} from "../src/auth";
-let db:TestD1,e:Env,owner:Customer,peer:Customer,staff:Customer,privateKey:CryptoKey,live=true,liveScope:string|undefined,n=0;
+let db:TestD1,e:Env,owner:Customer,peer:Customer,staff:Customer,privateKey:CryptoKey,live=true,liveScope:string|undefined,n=0,companyToken="";
 const companyId="fixture-api-company",scopes=["bank:account:read","bank:transactions:read","bank:companies:read","bank:subscriptions:cancel",...companyAppScopes].join(" ");
 const now=()=>Math.floor(Date.now()/1000);
 function person(id:string,role="member") {db.db.prepare("INSERT INTO bank_customers(id,joe_auth_user_id,display_name,username,email,role,status) VALUES(?,?,?,?,?,?,'active')").run(id,`subject-${id}`,id,id,`${id}@example.test`,role);db.db.prepare("INSERT INTO bank_accounts(id,customer_id,account_kind) VALUES(?,?,'transaction')").run(`${id}:cash`,id);return db.db.prepare("SELECT * FROM bank_customers WHERE id=?").get(id) as unknown as Customer;}
 function funds(account:string,amount:number){const id=crypto.randomUUID();db.db.prepare("INSERT INTO ledger_transactions(id,transaction_type,business_reference,description) VALUES(?,'opening_grant',?,'Isolated API fixture')").run(id,id);for(const [a,v]of [["economy-issuance",-amount],[account,amount]] as const)db.db.prepare("INSERT INTO ledger_lines(id,transaction_id,account_id,amount_cents) VALUES(?,?,?,?)").run(crypto.randomUUID(),id,a,v);db.db.prepare("UPDATE ledger_transactions SET state='posted' WHERE id=?").run(id);}
 const command=(actor:Customer,action:string,input:Record<string,unknown>,time=now(),internal=false)=>economyCommand(e,actor,`fixture_native_${++n}`,action,input,time,internal) as Promise<any>;
 async function token(extra:Record<string,unknown>={},typ="delegated+jwt") {return new SignJWT({token_type:"delegated",act:{sub:"fixture-source-app",client_id:"fixture-source-client"},scope:scopes,...extra}).setProtectedHeader({alg:"EdDSA",kid:"fixture-v101-key",typ}).setIssuer(e.JOEAUTH_ISSUER).setAudience(e.JOEAUTH_CLIENT_ID!).setSubject(owner.joe_auth_user_id!).setIssuedAt().setExpirationTime("10m").setJti(crypto.randomUUID()).sign(privateKey);}
-async function call(path:string,body?:unknown,key=crypto.randomUUID(),t?:string) {const response=await worker.fetch(new Request(`${e.APP_ORIGIN}/v2${path}`,{method:body===undefined?"GET":"POST",headers:{authorization:`Bearer ${t??await token()}`,"content-type":"application/json","idempotency-key":key},...(body===undefined?{}:{body:JSON.stringify(body)})}),e);return {status:response.status,...await response.json() as any};}
-async function grant(company=companyId){return command(owner,"v101.apps.grant",{companyId:company,clientId:"fixture-source-client",scopes:companyAppScopes,maximumTransferCents:10000,dailyBudgetCents:15000,expiresAt:now()+30*86400,consent:true});}
+async function call(path:string,body?:unknown,key=crypto.randomUUID(),t?:string) {const authToken=t??(path.startsWith("/companies/")?companyToken:await token());const response=await worker.fetch(new Request(`${e.APP_ORIGIN}/v2${path}`,{method:body===undefined?"GET":"POST",headers:{authorization:`Bearer ${authToken}`,"content-type":"application/json","idempotency-key":key},...(body===undefined?{}:{body:JSON.stringify(body)})}),e);return {status:response.status,...await response.json() as any};}
+async function grant(company=companyId){const created=await createServiceCredential(e,sessionAuthContext(owner),{name:"Company API Token",ownerType:"company",ownerId:company,scopes:[...companyAppScopes],maxTransferCents:10000,dailyBudgetCents:15000,expiresAt:now()+30*86400},now());companyToken=created.apiKey;return created;}
 async function total(){return (await bankComponent(e,now()) as any).metrics.globalCurrencyCents;}
 beforeEach(async()=>{
  db=new TestD1(true,false);e={...db.env(),JOEAUTH_ISSUER:`https://auth-${crypto.randomUUID()}.example.test`,JOEAUTH_CLIENT_ID:"fixture-bank-target",JOEAUTH_CLIENT_SECRET:"fixture-target-secret",APP_ORIGIN:"https://bank.joe-univer.se"};owner=person("fixture-api-owner");peer=person("fixture-api-peer");staff=person("fixture-api-staff","administrator");n=0;live=true;liveScope=undefined;
@@ -37,11 +38,43 @@ it("checks real delegated signatures, exact scope and live revocation; personal 
  expect((await call("/me",undefined,undefined,await token({},"JWT"))).status).toBe(401);
  liveScope="bank:transactions:read";expect((await call("/me")).status).toBe(403);liveScope=undefined;live=false;expect((await call("/me")).status).toBe(401);
 });
-it("requires revocable native company grants and rechecks current manager authority",async()=>{
- expect((await call(`/companies/${companyId}/accounts`)).status).toBe(403);const g=await grant();
+it("uses self-maintained company tokens (no JoeAuth), supports info/rotation/revocation, and rechecks manager authority",async()=>{
+ companyToken="";
+ // Missing or JoeAuth delegated JWT is rejected on /v2/companies/*
+ expect((await call(`/companies/${companyId}/accounts`,undefined,undefined,await token())).status).toBe(401);
+ const g=await grant();
+ // Self-introspection works locally with zero JoeAuth calls
+ vi.mocked(fetch).mockClear();
+ const info=await call("/token/info",undefined,undefined,g.apiKey);
+ expect(info.status).toBe(200);
+ expect(info.data).toMatchObject({id:g.id,ownerType:"company",ownerId:companyId,dailySpentCents:0,dailyRemainingCents:15000});
  expect((await call(`/companies/${companyId}/accounts`)).data.availableCents).toBe(100000);
- await command(owner,"v101.apps.revoke",{id:g.id});expect((await call(`/companies/${companyId}/accounts`)).status).toBe(403);
- await grant();db.db.exec("DELETE FROM economy_company_roles");expect((await call(`/companies/${companyId}/accounts`)).status).toBe(403);
+ expect(fetch).not.toHaveBeenCalled();
+ // Rotation immediately revokes old token and issues a working replacement
+ const rotated=await rotateServiceCredential(e,sessionAuthContext(owner),g.id,now());
+ expect((await call(`/companies/${companyId}/accounts`,undefined,undefined,g.apiKey)).status).toBe(401);
+ companyToken=rotated.apiKey;
+ expect((await call(`/companies/${companyId}/accounts`)).data.availableCents).toBe(100000);
+ // Revoking immediately blocks access
+ await revokeServiceCredential(e,sessionAuthContext(owner),rotated.id,now());
+ expect((await call(`/companies/${companyId}/accounts`)).status).toBe(401);
+ // Removing the issuing manager immediately invalidates their company tokens
+ await grant();db.db.exec("DELETE FROM economy_company_roles");
+ expect((await call(`/companies/${companyId}/accounts`)).status).toBe(403);
+});
+it("supports permanent company API tokens with no expiration across calls and rotation",async()=>{
+ const perm=await createServiceCredential(e,sessionAuthContext(owner),{name:"Permanent Token",ownerType:"company",ownerId:companyId,scopes:[...companyAppScopes],maxTransferCents:10000,dailyBudgetCents:15000,expiresAt:null},now());
+ expect(perm.expiresAt).toBeNull();
+ const info=await call("/token/info",undefined,undefined,perm.apiKey);
+ expect(info.status).toBe(200);
+ expect(info.data.expiresAt).toBeNull();
+ const grantRow=db.db.prepare("SELECT expires_at FROM bank_company_app_grants WHERE id=?").get(perm.id) as {expires_at:number};
+ expect(grantRow.expires_at).toBeGreaterThan(now()+365*86400*10);
+ const rotated=await rotateServiceCredential(e,sessionAuthContext(owner),perm.id,now());
+ expect(rotated.expiresAt).toBeNull();
+ const rotatedGrant=db.db.prepare("SELECT expires_at FROM bank_company_app_grants WHERE id=?").get(rotated.id) as {expires_at:number};
+ expect(rotatedGrant.expires_at).toBeGreaterThan(now()+365*86400*10);
+ expect((await call(`/companies/${companyId}/accounts`,undefined,undefined,rotated.apiKey)).status).toBe(200);
 });
 it("pays once from company cash, enforces per-payment/day budgets and conserves all currency",async()=>{
  await grant();const before=await total(),body={recipient:{type:"member",id:peer.id},amountCents:10000,description:"Agreed service invoice"},key=crypto.randomUUID();

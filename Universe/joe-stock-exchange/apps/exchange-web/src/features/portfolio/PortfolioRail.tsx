@@ -3,7 +3,6 @@ import { StatHelp } from "../../../../shared/StatHelp";
 import { formatJoellars, formatPercent, formatQuantity } from "@joese/ui";
 import {
   ArrowLeftRight,
-  Bell,
   ChevronRight,
   CreditCard,
   Inbox,
@@ -224,9 +223,6 @@ export function PortfolioRail({
           title="Crypto holdings"
           holdings={holdings.filter((holding) => holding.kind === "crypto")}
         />
-      </div>
-      <div className="rail-footer">
-        <Bell size={14} /> Updates settle on official market ticks
       </div>
     </aside>
   );

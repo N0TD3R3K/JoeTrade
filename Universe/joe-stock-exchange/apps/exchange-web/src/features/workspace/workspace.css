@@ -46,13 +46,14 @@
   min-height: 48px;
   font-size: 14px;
   color: #b5c1d1;
+  border: 1px solid transparent;
   border-radius: 8px;
   line-height: 1.5;
 }
 .member-navigation nav a[aria-current="page"] {
   color: #f4d18a;
-  background: #282217;
-  box-shadow: inset 3px 0 #f2bf56;
+  background: rgba(242, 191, 86, 0.08);
+  border-color: rgba(242, 191, 86, 0.24);
 }
 .member-navigation nav a:hover {
   background: #1a212c;

@@ -1,5 +1,6 @@
 import type {Customer,Env} from "./env";
 import {ApiError,json,readBody,idempotencyKey,sha256} from "./http";
+import {authenticateServiceCredential,getTokenInfo,requireScope} from "./transactions/service-auth";
 import {delegatedActor,handleDelegated} from "./delegation";
 import {summary,rateLimit} from "./banking";
 import {all,one,str,fail,type Row} from "./economy/core";
@@ -32,6 +33,11 @@ export async function handleApiV2(r:Request,e:Env):Promise<Response|null> {
   if(u.pathname==="/v2/openapi.json"&&r.method==="GET")return json({...bankingApiV2OpenApi,servers:[{url:e.APP_ORIGIN+"/v2"}]});
   if(!await appsInstalled(e))throw new ApiError(503,"API_MIGRATION_REQUIRED","Banking API v2 needs its complete database migration chain.");
   const path=u.pathname.slice(3);
+  if(path==="/token/info"&&r.method==="GET") {
+    const cred=await authenticateServiceCredential(r,e);
+    if(!cred)throw new ApiError(401,"COMPANY_TOKEN_REQUIRED","Provide a valid self-maintained Bearer jbk_... token.");
+    return json(await getTokenInfo(e,cred));
+  }
   if(/^\/payment-requests(?:\/[a-f0-9]{32})?$/.test(path)) {
     const target=new URL(r.url);target.pathname="/v1/delegated"+path;return handleDelegated(new Request(target,r),e);
   }
@@ -40,7 +46,20 @@ export async function handleApiV2(r:Request,e:Env):Promise<Response|null> {
   let scope:string;
   if(company){const resource=company[2]??"";scope=resource.startsWith("accounts")?"bank:company:accounts:read":resource.startsWith("transactions")||resource.startsWith("refunds")||resource.startsWith("transfers")&&r.method==="GET"?"bank:company:transactions:read":resource==="transfers"||resource.startsWith("payments/")?"bank:company:pay":resource.startsWith("products")||resource.startsWith("checkouts")?"bank:company:products:manage":resource.startsWith("subscriptions")?"bank:company:subscriptions:manage":resource.startsWith("events")||resource.startsWith("receipts")?"bank:company:events:read":r.method==="PATCH"?"bank:company:profile:write":"bank:company:profile:read";}
   else scope=path.startsWith("/me/transactions")?"bank:transactions:read":["/me/companies","/companies"].includes(path)?"bank:companies:read":cancellation?"bank:subscriptions:cancel":path==="/receivers"?"bank:payments:request":"bank:account:read";
-  const auth=await delegatedActor(r,e,scope),{actor,sourceClientId}=auth;
+  let actor:Customer,sourceClientId:string;
+  if(company) {
+    // Company API access uses JoeBank's self-maintained Bearer jbk_... tokens only (no JoeAuth).
+    const cred=await authenticateServiceCredential(r,e);
+    if(!cred)throw new ApiError(401,"COMPANY_TOKEN_REQUIRED","Company API access requires a self-maintained Bearer jbk_... token.");
+    const companyId=decodeURIComponent(company[1]);
+    if(cred.ownerScope?.ownerType!=="company"||cred.ownerScope.ownerId!==companyId)throw new ApiError(403,"FORBIDDEN","This token does not belong to the requested company.");
+    requireScope(cred,scope as any);
+    const manager=await one<Customer>(e,"SELECT * FROM bank_customers WHERE id=? AND status='active'",cred.createdByCustomerId??"");
+    if(!manager)throw new ApiError(403,"MANAGER_AUTHORITY_LOST","The issuing company manager is unavailable.");
+    actor=manager;sourceClientId=cred.credentialId!;
+  } else {
+    const auth=await delegatedActor(r,e,scope);actor=auth.actor;sourceClientId=auth.sourceClientId;
+  }
   await rateLimit(e,`${actor.id}:${sourceClientId}`,"api-v2",60);
   const command=async(action:string,input:Row)=>{
     const key=`app_${await sha256(`${sourceClientId}:${idempotencyKey(r)}`)}`;
