@@ -1,3 +1,5 @@
+import { handleTransactionCore } from "./transactions/routes";
+import { transactionCoreInstalled } from "./transactions/config";
 import {stage4Installed} from "./economy/stage4";
 import { publicPaymentLink } from "./economy/receiving";
 import { contactsInstalled, handleContacts } from "./contacts";
@@ -50,7 +52,10 @@ async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   if(request.method==="GET" && url.pathname==="/v1/capabilities") {
     const installed=Boolean(await releaseInstalled(env));
-    return json({...V101_CAPABILITIES,stage:await stage4Installed(env)?"stage4-company-payroll":installed?"stage2-programs":"stage1-foundations",weeklyPayroll:Boolean(await stage4Installed(env)),service:"joe-banking",contacts:await contactsInstalled(env),companyLoans:installed,privateToPublic:Boolean(await admissionInstalled(env)),fundedDeposits:installed,reserveCapitalCommand:installed,programsActive:installed&&Boolean(await releasePolicy(env)),apiV2:Boolean(await appsInstalled(env)),externalCompanySpending:Boolean(await appsInstalled(env))});
+    return json({...V101_CAPABILITIES,stage:await stage4Installed(env)?"stage4-company-payroll":installed?"stage2-programs":"stage1-foundations",weeklyPayroll:Boolean(await stage4Installed(env)),service:"joe-banking",contacts:await contactsInstalled(env),companyLoans:installed,privateToPublic:Boolean(await admissionInstalled(env)),fundedDeposits:installed,reserveCapitalCommand:installed,programsActive:installed&&Boolean(await releasePolicy(env)),apiV2:Boolean(await appsInstalled(env)),externalCompanySpending:Boolean(await appsInstalled(env)),transactionCore:await transactionCoreInstalled(env)});
+  }
+  if(url.pathname.startsWith("/v2/core")){
+    const coreV2=await handleTransactionCore(request,env);if(coreV2)return coreV2;
   }
   const apiV2=await handleApiV2(request,env);if(apiV2)return apiV2;
   const delegated = await handleDelegated(request,env);
@@ -68,7 +73,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "POST" && url.pathname === "/v1/auth/webhook")
     return lifecycleWebhook(request, env);
   const contactMutation=["PATCH","DELETE"].includes(request.method)&&/^\/v1\/contacts\/[1-9]\d{0,14}$/.test(url.pathname);
-  if (!["GET", "POST"].includes(request.method) && !contactMutation)
+  const coreMutation=request.method==="PATCH"&&url.pathname.startsWith("/v1/core/");
+  if (!["GET", "POST"].includes(request.method) && !contactMutation && !coreMutation)
     throw new ApiError(
       405,
       "METHOD_NOT_ALLOWED",
@@ -152,6 +158,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     return logout(await requireSession(request, env), env);
 
   const session = await requireSession(request, env, !["GET", "HEAD", "OPTIONS"].includes(request.method));
+  if (url.pathname.startsWith("/v1/core")) {
+    const coreV1 = await handleTransactionCore(request, env, session.customer);
+    if (coreV1) return coreV1;
+  }
   const economy = await handleEconomyMember(request, env, session.customer);
   if (economy) return economy;
   if (

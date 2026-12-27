@@ -1,4 +1,7 @@
 import {stage4Action,stage4View,stage4Installed} from "./stage4";
+import { transactionCoreInstalled } from "../transactions/config";
+import { clearDueTransfers } from "../transactions/transfers";
+import { markOverdueBills } from "../transactions/bills";
 import { receivingAction, lookupReceivers, previewDirectPayment, receivingMemberView, receivingCompanyView, bankIncomingView } from "./receiving";
 import { paymentRequestView } from "../delegation";
 import { catchUpPeriods } from "./catch-up";
@@ -615,6 +618,10 @@ export async function runEconomyJobs(e: Env, now = seconds()) {
   }
 }
 async function executeEconomyJobs(e: Env, now: number) {
+  if (await transactionCoreInstalled(e)) {
+    await clearDueTransfers(e, now);
+    await markOverdueBills(e, now);
+  }
   const run = (key: string, action: string, input: Input) =>
     economyCommand(e, schedulerActor, key, action, input, now, true);
   const hash = async (value: string) => (await import("../http")).sha256(value);
