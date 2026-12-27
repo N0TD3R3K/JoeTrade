@@ -1,6 +1,6 @@
 import type { Asset } from "@joese/contracts";
 import { formatJoellars, formatPercent } from "@joese/ui";
-import { Search, Sparkles } from "lucide-react";
+import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 interface Props {
@@ -68,15 +68,6 @@ export function AssetRail({
 
   return (
     <aside className="asset-rail">
-      <div className="rail-intro">
-        <div className="rail-intro-icon">
-          <Sparkles size={15} />
-        </div>
-        <div>
-          <strong>Joe Universe</strong>
-          <small>Official listings</small>
-        </div>
-      </div>
       <label className="search-box">
         <Search size={16} />
         <input
@@ -92,9 +83,6 @@ export function AssetRail({
       </button>
       {renderGroup("Equities", "stock")}
       {renderGroup("Crypto", "crypto")}
-      <div className="rail-disclaimer">
-        Fictional market · J$ has no cash value
-      </div>
     </aside>
   );
 }

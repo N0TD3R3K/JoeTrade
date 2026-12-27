@@ -61,7 +61,6 @@ function RatePreview({ onClose }: { onClose: () => void }) {
       >
         <header>
           <div>
-            <span className="eyebrow">CALCULATION ONLY</span>
             <h2 id="rate-preview-title">Rate adjustment preview</h2>
           </div>
           <button aria-label="Close rate preview" onClick={onClose}>
@@ -149,7 +148,6 @@ export function BankEconomyFoundation() {
             <Landmark size={26} />
           </span>
           <div>
-            <span className="eyebrow">SHARED ECONOMY</span>
             <h2>Joe Banking</h2>
           </div>
         </header>

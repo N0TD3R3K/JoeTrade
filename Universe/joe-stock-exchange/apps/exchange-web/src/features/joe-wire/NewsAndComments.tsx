@@ -1,6 +1,6 @@
 import type { MarketComment, NewsEvent } from "@joese/contracts";
 import { timeAgo } from "@joese/ui";
-import { ArrowUpRight, MessageSquare, Newspaper, Send } from "lucide-react";
+import { MessageSquare, Newspaper, Send } from "lucide-react";
 import { useMemo, useState } from "react";
 
 interface Props {
@@ -31,7 +31,7 @@ export function NewsAndComments({ ticker, news, comments, onComment }: Props) {
   return (
     <section className="feed-card">
       <div className="section-heading feed-heading">
-        <div><span className="eyebrow">MARKET PULSE</span><h2>News & discussion</h2></div>
+        <div><h2>News & discussion</h2></div>
         <div className="segmented compact">
           <button className={tab === "news" ? "active" : ""} onClick={() => setTab("news")}><Newspaper size={14} /> News</button>
           <button className={tab === "comments" ? "active" : ""} onClick={() => setTab("comments")}><MessageSquare size={14} /> Comments</button>
@@ -46,7 +46,7 @@ export function NewsAndComments({ ticker, news, comments, onComment }: Props) {
                 <div className="news-meta"><span>THE JOE WIRE</span><time>{timeAgo(item.publishedAt)}</time></div>
                 <h3>{item.headline}</h3>
                 <p>{item.article}</p>
-                <div className="news-tags">{item.affectedTickers.map((affected) => <span key={affected}>{affected}</span>)}<ArrowUpRight size={15} /></div>
+                <div className="news-tags">{item.affectedTickers.map((affected) => <span key={affected}>{affected}</span>)}</div>
               </div>
             </article>
           ))}

@@ -562,12 +562,10 @@ export function App() {
 
 function ModalShell({
   title,
-  eyebrow,
   onClose,
   children,
 }: {
   title: string;
-  eyebrow: string;
   onClose: () => void;
   children: React.ReactNode;
 }) {
@@ -584,7 +582,6 @@ function ModalShell({
       >
         <header>
           <div>
-            <span className="eyebrow">{eyebrow}</span>
             <h2>{title}</h2>
           </div>
           <button aria-label={`Close ${title}`} onClick={onClose}>
@@ -619,7 +616,6 @@ function TransactionModal({
   return (
     <ModalShell
       title="Send a transaction"
-      eyebrow="RECEIVER APPROVAL REQUIRED"
       onClose={onClose}
     >
       <p className="modal-intro">
@@ -703,7 +699,6 @@ function ShareOfferModal({
   return (
     <ModalShell
       title={`Offer ${holding.ticker} shareholding`}
-      eyebrow="SELLER-INITIATED ONLY"
       onClose={onClose}
     >
       <p className="modal-intro">
@@ -808,7 +803,6 @@ function InboxModal({
   return (
     <ModalShell
       title="Inbox"
-      eyebrow="PENDING FOR YOUR DECISION"
       onClose={onClose}
     >
       {error && (
@@ -948,7 +942,6 @@ function JoeBankModal({
   return (
     <ModalShell
       title="Joe Bank"
-      eyebrow="SIMULATED RECOVERY LENDING"
       onClose={onClose}
     >
       {!bank ? (
@@ -981,7 +974,6 @@ function JoeBankModal({
           </div>
           {awaiting && (
             <section className="bank-panel">
-              <span className="eyebrow">UNDER REVIEW</span>
               <h3>{formatJoellars(awaiting.principalCents)} requested</h3>
               <p>
                 Joe Bank has not offered terms yet. You may withdraw this
@@ -1003,7 +995,6 @@ function JoeBankModal({
           )}
           {offered && (
             <section className="bank-panel offered">
-              <span className="eyebrow">TERMS READY</span>
               <div className="bank-offer-grid">
                 <div>
                   <small>Loan amount</small>
@@ -1046,7 +1037,6 @@ function JoeBankModal({
           )}
           {active && (
             <section className="bank-panel active">
-              <span className="eyebrow">ACTIVE LIABILITY</span>
               <div className="bank-offer-grid">
                 <div>
                   <small>Outstanding</small>
@@ -1091,7 +1081,6 @@ function JoeBankModal({
           )}
           {bank.canApply && (
             <section className="bank-panel">
-              <span className="eyebrow">NEW APPLICATION</span>
               <h3>Request recovery funds</h3>
               <p>
                 An operator will review the request and offer a rate. No J$ is

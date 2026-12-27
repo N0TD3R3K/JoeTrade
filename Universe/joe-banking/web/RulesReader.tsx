@@ -42,7 +42,6 @@ export function RulesReader() {
       </aside>
       <main id="rules-content">
         <div className="rules-hero">
-          <span className="eyebrow">A SHARED ECONOMY. CLEAR RULES.</span>
           <h1>Know the rules.<br/>Understand your rights.</h1>
           <p>The public rulebook and review drafts for Joe Universe's fictional J$ economy. Read without signing in.</p>
         </div>
@@ -56,7 +55,7 @@ export function RulesReader() {
           <div className="rules-versions">{draftRules.map((rule) => <div key={rule.id}><strong>{rule.layer}</strong><span>V{rule.version} · Draft · No effective date</span><p>{rule.scope}</p></div>)}</div>
         </section>
         <section id="jutl" className="rules-section">
-          <span className="eyebrow">TIER ONE</span><h2>Joe Universe Trading Laws</h2>
+          <h2>Joe Universe Trading Laws</h2>
           <p>The complete English JUTL V2 draft follows, including all 26 offenses and the procedures in Chapter VII. These are internal participation rules; external references do not imply agency endorsement.</p>
           <label className="rules-search">Find an offense by article or name<input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="For example: payroll or 3.02" /></label>
           <details className="rules-index" open={Boolean(search.trim()) || undefined}>
@@ -70,7 +69,7 @@ export function RulesReader() {
           <a className="rules-back" href="#status">Back to contents</a>
         </section>)}
         <section id="economic-policy" className="rules-section">
-          <span className="eyebrow">TIER TWO · COMPLETE REVIEW DRAFT</span><h2>Joe Universe Economic Policy</h2>
+          <h2>Joe Universe Economic Policy</h2>
           <p>The review draft follows the blueprint. It remains subject to exact version approval, publication and its effective time. These are the main provisions:</p>
           <ul><li>Standard J$5,000 formation: J$1,000 locked founding capital and J$4,000 company operating cash.</li>
             <li>Company cash may fund authorized genuine payroll and B2B services; it is not the owner's wallet.</li>
@@ -80,7 +79,7 @@ export function RulesReader() {
           <p>The current whole-income weekly tax brackets remain 0%, 2%, 3%, 5% and 10% at the existing J$500 / 2,000 / 3,500 / 5,000 boundaries. New corporate taxes and UBI tax treatment have not been decided.</p><details className="rules-index"><summary>Read the complete JUEP review draft</summary><Paragraphs text={policyText} /></details>
         </section>
         <section id="operations" className="rules-section">
-          <span className="eyebrow">TIER THREE · COMPLETE REVIEW DRAFT</span><h2>Operational Regulations</h2>
+          <h2>Operational Regulations</h2>
           <p>The complete review draft below governs exact contract consent, invoice and original-payment receipts, employee agreements, payroll sources, spending commitments, independent approvals, evidence access and recoverable settlement.</p>
           <p>Operational procedures cannot create a new fine, extend a freeze, change tax policy or authorize issuance. Reports and alerts require manual investigation; they do not establish guilt. Missing staff or a pending appeal cannot extend a temporary hold indefinitely.</p>
           <p>Signed-in members can submit reports, answer their own cases and appeal through Banking’s Notices & Agreements page. Detailed evidence and personal finances require authorized access.</p><details className="rules-index"><summary>Read the complete Operational Regulations review draft</summary><Paragraphs text={operationsText} /></details>

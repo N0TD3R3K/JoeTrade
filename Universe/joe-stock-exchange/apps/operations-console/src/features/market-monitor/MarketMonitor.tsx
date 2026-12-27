@@ -69,7 +69,6 @@ export function MarketMonitor({ assets, news, members, market }: Props) {
         <section className="console-card">
           <div className="compact-title">
             <div>
-              <span className="eyebrow">LIVE BOARD</span>
               <h3>Listing status</h3>
             </div>
             <Activity size={18} />
@@ -106,7 +105,6 @@ export function MarketMonitor({ assets, news, members, market }: Props) {
           <section className="console-card system-health">
             <div className="compact-title">
               <div>
-                <span className="eyebrow">CLOUDFLARE</span>
                 <h3>System health</h3>
               </div>
               <ServerCog size={18} />
@@ -143,7 +141,6 @@ export function MarketMonitor({ assets, news, members, market }: Props) {
             ))}
           </section>
           <section className="console-card last-tick">
-            <span className="eyebrow">LAST MARKET TICK</span>
             <strong>
               {String(market.ticks[0]?.tick_key ?? "No tick yet")}
             </strong>

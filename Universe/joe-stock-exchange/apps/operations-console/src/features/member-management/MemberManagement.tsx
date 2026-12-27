@@ -41,7 +41,6 @@ export function MemberManagement({ members, onResend, onCancel }: Props) {
     <section className="console-card members">
       <div className="form-title">
         <div>
-          <span className="eyebrow">ACCOUNTS</span>
           <h2>Member management</h2>
           <p>
             {centralMode

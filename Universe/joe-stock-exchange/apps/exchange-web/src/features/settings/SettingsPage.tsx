@@ -23,7 +23,7 @@ export function SettingsPage({ portfolio, onBack, onSave }: Props) {
     <div className="settings-page">
       <header className="settings-header"><button onClick={onBack}><ArrowLeft size={18} /> Back to exchange</button><div className="brand-lockup"><span className="brand-gem">J</span><strong>JOESE</strong></div></header>
       <main className="settings-shell">
-        <div className="settings-title"><span className="eyebrow">PERSONAL ACCOUNT</span><h1>Settings</h1><p>Control how your JOESE account and market colors appear.</p></div>
+        <div className="settings-title"><h1>Settings</h1><p>Control how your JOESE account and market colors appear.</p></div>
         <section className="settings-card">
           <div className="settings-card-title"><UserRound size={20} /><div><h2>Profile</h2><p>Your visible JOESE identity</p></div></div>
           <label className="form-field"><span>Username</span><input value={username} onChange={(event) => setUsername(event.target.value)} /></label>

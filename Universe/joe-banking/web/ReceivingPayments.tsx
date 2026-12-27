@@ -15,7 +15,7 @@ export function DirectPayments({csrf,available,onChanged,linkId,requestId,fundin
   };
   const pay=async()=>{if(!review)return;const result=await v.run("direct.pay",{...review.input,termsHash:review.termsHash,consent:true});if(result?.state === "paid"){setReceipt(result);setReview(null);await onChanged();}};
   const busy=v.busy||finding;
-  return <section className="company-workspace receiving-payments"><div className="workspace-card">
+  return <section className={`company-workspace receiving-payments${fundingReceiver ? "" : " transaction-grid"}`}><div className="workspace-card">
     <h2>{fundingReceiver?"Add personal operating funds":linkId||requestId?"Company payment link":"Pay a company or Joe Banking"}</h2>
     <p>{fundingReceiver?"Move your own J$ into your private company's separate operating account. This does not create shares, revenue or new money.":"Use a verified receiving account for a one-time service payment. Member-to-member wires remain separate."}</p>
     <Outcome error={error||v.error} notice={v.notice}/>
