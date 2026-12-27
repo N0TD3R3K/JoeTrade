@@ -135,6 +135,8 @@ export async function requireAccountAccess(
   }
 }
 
+const PERMANENT_GRANT_EXPIRES_AT = 4102444800; // 2100-01-01T00:00:00Z (sentinel for non-expiring mirrored grant)
+
 function randomSecret(bytes = 24): string {
   const buf = new Uint8Array(bytes);
   crypto.getRandomValues(buf);
@@ -334,7 +336,7 @@ export async function createServiceCredential(
   // so legacy company transfer/refund spending tables and triggers enforce budgets without JoeAuth.
   const companyScopes = scopes.filter((s) => s.startsWith("bank:company:"));
   if (ownerType === "company" && companyScopes.length > 0) {
-    const grantExpiry = expiresAt ?? now + 90 * 86400;
+    const grantExpiry = expiresAt ?? PERMANENT_GRANT_EXPIRES_AT;
     const grantHash = await sha256(JSON.stringify({ id, ownerId, companyScopes, maxTransferCents, dailyBudgetCents, grantExpiry }));
     stmts.push(
       e.DB.prepare(
@@ -526,7 +528,7 @@ export async function rotateServiceCredential(
   ];
 
   if (old.owner_type === "company" && companyScopes.length > 0) {
-    const grantExpiry = old.expires_at ?? now + 90 * 86400;
+    const grantExpiry = old.expires_at ?? PERMANENT_GRANT_EXPIRES_AT;
     const grantHash = await sha256(JSON.stringify({ id: newId, ownerId: old.owner_id, companyScopes, maxTransferCents: old.max_transfer_cents, dailyBudgetCents: old.daily_budget_cents, grantExpiry }));
     stmts.push(
       e.DB.prepare(

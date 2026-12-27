@@ -62,6 +62,20 @@ it("uses self-maintained company tokens (no JoeAuth), supports info/rotation/rev
  await grant();db.db.exec("DELETE FROM economy_company_roles");
  expect((await call(`/companies/${companyId}/accounts`)).status).toBe(403);
 });
+it("supports permanent company API tokens with no expiration across calls and rotation",async()=>{
+ const perm=await createServiceCredential(e,sessionAuthContext(owner),{name:"Permanent Token",ownerType:"company",ownerId:companyId,scopes:[...companyAppScopes],maxTransferCents:10000,dailyBudgetCents:15000,expiresAt:null},now());
+ expect(perm.expiresAt).toBeNull();
+ const info=await call("/token/info",undefined,undefined,perm.apiKey);
+ expect(info.status).toBe(200);
+ expect(info.data.expiresAt).toBeNull();
+ const grantRow=db.db.prepare("SELECT expires_at FROM bank_company_app_grants WHERE id=?").get(perm.id) as {expires_at:number};
+ expect(grantRow.expires_at).toBeGreaterThan(now()+365*86400*10);
+ const rotated=await rotateServiceCredential(e,sessionAuthContext(owner),perm.id,now());
+ expect(rotated.expiresAt).toBeNull();
+ const rotatedGrant=db.db.prepare("SELECT expires_at FROM bank_company_app_grants WHERE id=?").get(rotated.id) as {expires_at:number};
+ expect(rotatedGrant.expires_at).toBeGreaterThan(now()+365*86400*10);
+ expect((await call(`/companies/${companyId}/accounts`,undefined,undefined,rotated.apiKey)).status).toBe(200);
+});
 it("pays once from company cash, enforces per-payment/day budgets and conserves all currency",async()=>{
  await grant();const before=await total(),body={recipient:{type:"member",id:peer.id},amountCents:10000,description:"Agreed service invoice"},key=crypto.randomUUID();
  const first=await call(`/companies/${companyId}/transfers`,body,key);expect(first.status).toBe(201);expect(first.data.state).toBe("posted");expect((await call(`/companies/${companyId}/transfers`,body,key)).data).toEqual(first.data);
